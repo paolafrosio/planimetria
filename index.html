@@ -2183,7 +2183,7 @@ class FloorPlanApp {
             { x: w.x2, y: w.y2, t: 1 }
         ]);
 
-        const EPS = 4;
+        const EPS = 12; // Tolleranza in cm per giunzioni a T e angoli quasi chiusi
         for (let i = 0; i < walls.length; i++) {
             const w1 = walls[i];
             const dx1 = w1.x2 - w1.x1;
@@ -2201,7 +2201,7 @@ class FloorPlanApp {
                 // 1. Giunzioni a T (estremità di un muro che appoggia su un altro muro)
                 const checkT = (pt, wa, dxa, dya, lenSqa, listA) => {
                     const t = ((pt.x - wa.x1) * dxa + (pt.y - wa.y1) * dya) / lenSqa;
-                    if (t > 0.01 && t < 0.99) {
+                    if (t > 0.005 && t < 0.995) {
                         const projX = wa.x1 + t * dxa;
                         const projY = wa.y1 + t * dya;
                         if (Math.hypot(pt.x - projX, pt.y - projY) <= EPS) {
@@ -2219,7 +2219,7 @@ class FloorPlanApp {
                 if (Math.abs(denom) > 1e-4) {
                     const t = ((w2.x1 - w1.x1) * dy2 - (w2.y1 - w1.y1) * dx2) / denom;
                     const u = ((w2.x1 - w1.x1) * dy1 - (w2.y1 - w1.y1) * dx1) / denom;
-                    if (t > 0.01 && t < 0.99 && u > 0.01 && u < 0.99) {
+                    if (t > 0.005 && t < 0.995 && u > 0.005 && u < 0.995) {
                         const ix = w1.x1 + t * dx1;
                         const iy = w1.y1 + t * dy1;
                         splitPoints[i].push({ x: ix, y: iy, t });
@@ -2242,19 +2242,28 @@ class FloorPlanApp {
         for (let i = 0; i < walls.length; i++) {
             const pts = splitPoints[i].sort((a, b) => a.t - b.t);
             for (let k = 0; k < pts.length - 1; k++) {
-                if (pts[k + 1].t - pts[k].t < 0.005) continue;
+                if (pts[k + 1].t - pts[k].t < 0.002) continue;
                 const u = getVertexId(pts[k].x, pts[k].y);
                 const v = getVertexId(pts[k + 1].x, pts[k + 1].y);
                 if (u === v) continue;
 
-                // Evita archi duplicati sovrapposti
                 const exists = vertices[u].adj.some(idx => halfEdges[idx].to === v);
                 if (exists) continue;
 
                 const e1 = halfEdges.length;
-                halfEdges.push({ from: u, to: v, angle: Math.atan2(vertices[v].y - vertices[u].y, vertices[v].x - vertices[u].x), visited: false });
+                halfEdges.push({
+                    from: u,
+                    to: v,
+                    angle: Math.atan2(vertices[v].y - vertices[u].y, vertices[v].x - vertices[u].x),
+                    visited: false
+                });
                 const e2 = halfEdges.length;
-                halfEdges.push({ from: v, to: u, angle: Math.atan2(vertices[u].y - vertices[v].y, vertices[u].x - vertices[v].x), visited: false });
+                halfEdges.push({
+                    from: v,
+                    to: u,
+                    angle: Math.atan2(vertices[u].y - vertices[v].y, vertices[u].x - vertices[v].x),
+                    visited: false
+                });
 
                 vertices[u].adj.push(e1);
                 vertices[v].adj.push(e2);
@@ -2271,7 +2280,7 @@ class FloorPlanApp {
             const cycle = [];
             let curr = i;
             let guard = 0;
-            while (!halfEdges[curr].visited && guard < 120) {
+            while (!halfEdges[curr].visited && guard < 150) {
                 halfEdges[curr].visited = true;
                 cycle.push(vertices[halfEdges[curr].from]);
                 const target = halfEdges[curr].to;
@@ -2284,8 +2293,8 @@ class FloorPlanApp {
                 let minDelta = Infinity;
                 for (let a = 0; a < adjList.length; a++) {
                     const edgeIdx = adjList[a];
-                    // Svolta più stretta a sinistra nel piano Y-down -> estrae i cicli interni orari (signedArea > 0)
-                    let delta = revAngle - halfEdges[edgeIdx].angle;
+                    // FIX: angolo in senso antiorario dall'arco inverso per isolare ogni singola cella interna (signedArea > 0)
+                    let delta = halfEdges[edgeIdx].angle - revAngle;
                     while (delta <= 1e-6) delta += Math.PI * 2;
                     if (delta < minDelta) {
                         minDelta = delta;
@@ -2308,6 +2317,7 @@ class FloorPlanApp {
                     cy += (p1.y + p2.y) * cross;
                 }
                 signedArea /= 2;
+                // Le celle interne hanno signedArea > 0, mentre il guscio esterno ha signedArea < 0 e viene scartato
                 if (signedArea > 2500) {
                     cx /= (6 * signedArea);
                     cy /= (6 * signedArea);
@@ -2329,17 +2339,7 @@ class FloorPlanApp {
             }
         }
 
-        // Scarta eventuali cicli esterni che inglobano stanze interne già rilevate
-        const uniqueRooms = rooms.filter((r, idx) => {
-            const containsSmaller = rooms.some((other, oIdx) =>
-                idx !== oIdx &&
-                other.areaCm2 < r.areaCm2 * 0.95 &&
-                this.pointInPolygon({ x: other.cx, y: other.cy }, r.points)
-            );
-            return !containsSmaller;
-        });
-
-        this.detectedRooms = uniqueRooms;
+        this.detectedRooms = rooms;
         this.updateTotalAreaBadge();
     }
 
