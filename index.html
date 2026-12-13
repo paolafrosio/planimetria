@@ -1932,18 +1932,13 @@ class FloorPlanApp {
         this.spacePressed = false;
         this.shiftPressed = false;
 
-this.initCatalogUI();
+        this.initCatalogUI();
         this.bindEvents();
         this.resizeCanvas();
 
-        if (!this.loadFromLocalStorage() || !this.plan.walls.length) {
+        if (!this.loadFromLocalStorage()) {
             this.loadDemoApartment();
         }
-
-        requestAnimationFrame(() => {
-            this.resizeCanvas();
-            this.fitToScreen();
-        });
     }
 
     initFloorPatterns() {
@@ -3776,11 +3771,9 @@ this.initCatalogUI();
                 ctx.moveTo(-hw, 0);
                 ctx.lineTo(hw, 0);
                 ctx.stroke();
-           } else if (op.type === 'sliding_door') {
-                ctx.strokeStyle = isSelected ? '#2563eb' : '#0f172a';
-                ctx.lineWidth = isSelected ? 2.2 : 1.5;
+            } else if (op.type === 'sliding_door') {
+                ctx.strokeStyle = '#94a3b8';
                 ctx.strokeRect(-hw, -ht, op.width, w.thickness);
-
                 ctx.fillStyle = '#334155';
                 ctx.fillRect(-hw, -3, op.width * 0.55, 6);
                 ctx.strokeStyle = '#2563eb';
@@ -3792,10 +3785,6 @@ this.initCatalogUI();
                 ctx.lineTo(hw - 12, 4);
                 ctx.stroke();
             } else {
-                ctx.strokeStyle = isSelected ? '#2563eb' : '#0f172a';
-                ctx.lineWidth = isSelected ? 2.2 : 1.5;
-                ctx.strokeRect(-hw, -ht, op.width, w.thickness);
-
                 const swing = op.swing || 1;
                 const hinge = op.hinge || 1;
                 const hx = hinge > 0 ? -hw : hw;
@@ -4636,10 +4625,7 @@ P.drawOpenings = function (ctx) {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(-hw, -ht - 1, op.width, w.thickness + 2);
         if (op.type === 'french_window') {
- ctx.strokeStyle = sel ? '#2563eb' : '#0f172a';
-        ctx.lineWidth = sel ? 2.2 : 1.5;
-        ctx.strokeRect(-hw, -ht, op.width, w.thickness);
-        if (op.type === 'french_window') {
+            ctx.strokeStyle = sel ? '#2563eb' : '#1e293b'; ctx.strokeRect(-hw, -ht, op.width, w.thickness);
             ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-hw, -3, op.width, 6);
             ctx.strokeStyle = '#0284c7'; ctx.strokeRect(-hw, -3, op.width, 6);
         }
@@ -4849,7 +4835,8 @@ P.printScale = function (scale) {
     <span>Scala 1:${scale} (${printWcm} × ${printHcm} cm) · Superficie netta: ${tot} m²</span></div>
     <div class="note">Nota: nella finestra di stampa imposta Scala su <strong>100% / Dimensioni effettive</strong> (non "Adatta alla pagina").</div>
     <img src="${img}">
-<script>window.onload=()=>{setTimeout(()=>{window.print();},150);}<` + `/script></body></html>`);    w.document.close();
+    <script>window.onload=()=>{setTimeout(()=>{window.print();},150);}<\/script></body></html>`);
+    w.document.close();
 };
 
 const menu = document.getElementById('projectMenu');
