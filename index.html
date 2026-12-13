@@ -2329,7 +2329,17 @@ class FloorPlanApp {
             }
         }
 
-        this.detectedRooms = rooms;
+        // Scarta eventuali cicli esterni che inglobano stanze interne già rilevate
+        const uniqueRooms = rooms.filter((r, idx) => {
+            const containsSmaller = rooms.some((other, oIdx) =>
+                idx !== oIdx &&
+                other.areaCm2 < r.areaCm2 * 0.95 &&
+                this.pointInPolygon({ x: other.cx, y: other.cy }, r.points)
+            );
+            return !containsSmaller;
+        });
+
+        this.detectedRooms = uniqueRooms;
         this.updateTotalAreaBadge();
     }
 
@@ -3487,7 +3497,8 @@ class FloorPlanApp {
     }
 
     drawRooms(ctx) {
-        for (const room of this.detectedRooms) {
+        const orderedRooms = [...this.detectedRooms].sort((a, b) => b.areaCm2 - a.areaCm2);
+        for (const room of orderedRooms) {
             const style = this.plan.roomStyles[room.id] || { floor: room.floor || 'none', angle: 0, scale: 100 };
             const isSelected = this.selected?.type === 'room' && this.selected.id === room.id;
 
@@ -3959,6 +3970,7 @@ class FloorPlanApp {
     }
 
     newEmptyPlan() {
+        try { localStorage.removeItem('homeplan_2d_autosave_v2'); } catch (e) {}
         this.plan = { walls: [], openings: [], furniture: [], labels: [], roomStyles: {} };
         this.clearSelection();
         this.saveState();
@@ -3967,6 +3979,7 @@ class FloorPlanApp {
     }
 
     loadDemoApartment() {
+        try { localStorage.removeItem('homeplan_2d_autosave_v2'); } catch (e) {}
         this.plan = {
             walls: [
                 { id: 'w1', x1: 0, y1: 0, x2: 900, y2: 0, thickness: 30 },
