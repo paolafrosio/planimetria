@@ -4849,8 +4849,7 @@ P.printScale = function (scale) {
     <span>Scala 1:${scale} (${printWcm} × ${printHcm} cm) · Superficie netta: ${tot} m²</span></div>
     <div class="note">Nota: nella finestra di stampa imposta Scala su <strong>100% / Dimensioni effettive</strong> (non "Adatta alla pagina").</div>
     <img src="${img}">
-    <script>window.onload=()=>{setTimeout(()=>{window.print();},150);}<\/script></body></html>`);
-    w.document.close();
+<script>window.onload=()=>{setTimeout(()=>{window.print();},150);}<` + `/script></body></html>`);    w.document.close();
 };
 
 const menu = document.getElementById('projectMenu');
