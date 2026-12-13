@@ -1452,6 +1452,7 @@ class FloorPlanApp {
         this.isPanning = false;
         this.lastPanScreen = { x: 0, y: 0 };
         this.spacePressed = false;
+        this.shiftPressed = false;
 
         this.initCatalogUI();
         this.bindEvents();
@@ -2488,6 +2489,16 @@ class FloorPlanApp {
 
         // 2. Snap ortogonale (0° / 90°) rispetto al punto iniziale del muro
         if (anchor) {
+            if (this.shiftPressed) {
+                if (Math.abs(pt.x - anchor.x) >= Math.abs(pt.y - anchor.y)) {
+                    sy = anchor.y;
+                    sx = Math.round(sx / 10) * 10;
+                } else {
+                    sx = anchor.x;
+                    sy = Math.round(sy / 10) * 10;
+                }
+                return { x: sx, y: sy, snapped: true };
+            }
             if (Math.abs(pt.x - anchor.x) < 14) { sx = anchor.x; snapped = true; }
             if (Math.abs(pt.y - anchor.y) < 14) { sy = anchor.y; snapped = true; }
         }
@@ -2588,6 +2599,13 @@ class FloorPlanApp {
         }
 
         window.addEventListener('keydown', (e) => {
+            if (e.key === 'Shift') {
+                this.shiftPressed = true;
+                if ((this.tool === 'wall' || this.tool === 'measure') && (this.wallChainStart || this.measureStart)) {
+                    this.snapPreview = this.applySnap(this.mouseWorld, this.wallChainStart || this.measureStart);
+                    this.render();
+                }
+            }
             if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
             if (e.code === 'Space') { this.spacePressed = true; this.canvas.style.cursor = 'grab'; }
             if (e.key === 'Escape') {
@@ -2614,6 +2632,13 @@ class FloorPlanApp {
         });
 
         window.addEventListener('keyup', (e) => {
+            if (e.key === 'Shift') {
+                this.shiftPressed = false;
+                if ((this.tool === 'wall' || this.tool === 'measure') && (this.wallChainStart || this.measureStart)) {
+                    this.snapPreview = this.applySnap(this.mouseWorld, this.wallChainStart || this.measureStart);
+                    this.render();
+                }
+            }
             if (e.code === 'Space') {
                 this.spacePressed = false;
                 this.canvas.style.cursor = this.tool === 'select' ? 'default' : 'crosshair';
