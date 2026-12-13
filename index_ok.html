@@ -3755,8 +3755,29 @@ class FloorPlanApp {
             ctx.translate(cx, cy);
             ctx.rotate(angle);
 
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(-hw, -ht - 1, op.width, w.thickness + 2);
+            // 1. Sfondamento pulito del muro (soglia neutra chiara invece del bianco puro)
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(-hw, -ht - 0.5, op.width, w.thickness + 1);
+
+            // 2. Chiusura degli stipiti del muro tagliato (come per le finestre)
+            ctx.strokeStyle = isSelected ? '#2563eb' : '#0f172a';
+            ctx.lineWidth = isSelected ? 2.2 : 1.8;
+            ctx.beginPath();
+            ctx.moveTo(-hw, -ht);
+            ctx.lineTo(-hw, ht);
+            ctx.moveTo(hw, -ht);
+            ctx.lineTo(hw, ht);
+            ctx.stroke();
+
+            // Linee sottili di soglia lungo il filo muro
+            ctx.strokeStyle = isSelected ? '#93c5fd' : '#cbd5e1';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(-hw, -ht);
+            ctx.lineTo(hw, -ht);
+            ctx.moveTo(-hw, ht);
+            ctx.lineTo(hw, ht);
+            ctx.stroke();
 
             ctx.strokeStyle = isSelected ? '#2563eb' : '#1e293b';
             ctx.lineWidth = isSelected ? 2.2 : 1.5;
@@ -3772,11 +3793,18 @@ class FloorPlanApp {
                 ctx.lineTo(hw, 0);
                 ctx.stroke();
             } else if (op.type === 'sliding_door') {
-                ctx.strokeStyle = '#94a3b8';
+                // Binario/controtelaio chiuso esattamente come una finestra
+                ctx.strokeStyle = isSelected ? '#2563eb' : '#475569';
+                ctx.lineWidth = 1.4;
                 ctx.strokeRect(-hw, -ht, op.width, w.thickness);
-                ctx.fillStyle = '#334155';
-                ctx.fillRect(-hw, -3, op.width * 0.55, 6);
+
+                // Pannello scorrevole interno
+                ctx.fillStyle = isSelected ? '#2563eb' : '#334155';
+                ctx.fillRect(-hw + 2, -3, op.width * 0.55, 6);
+
+                // Freccia direzione scorrimento
                 ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 1.4;
                 ctx.beginPath();
                 ctx.moveTo(4, 0);
                 ctx.lineTo(hw - 6, 0);
@@ -3790,9 +3818,11 @@ class FloorPlanApp {
                 const hx = hinge > 0 ? -hw : hw;
                 const hy = swing > 0 ? ht : -ht;
 
+                // Anta porta
                 ctx.fillStyle = isSelected ? '#2563eb' : '#334155';
                 ctx.fillRect(hinge > 0 ? hx : hx - 5, hy, 5, swing * op.width);
 
+                // Arco di apertura tratteggiato
                 ctx.strokeStyle = isSelected ? '#60a5fa' : '#94a3b8';
                 ctx.lineWidth = 1.1;
                 ctx.setLineDash([4, 3]);
@@ -4622,8 +4652,27 @@ P.drawOpenings = function (ctx) {
         ctx.save();
         ctx.translate(w.x1 + (w.x2 - w.x1) * op.t, w.y1 + (w.y2 - w.y1) * op.t);
         ctx.rotate(Math.atan2(w.y2 - w.y1, w.x2 - w.x1));
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(-hw, -ht - 1, op.width, w.thickness + 2);
+
+        // Sfondo soglia pulito
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-hw, -ht - 0.5, op.width, w.thickness + 1);
+
+        // Stipiti di chiusura del muro
+        ctx.strokeStyle = sel ? '#2563eb' : '#0f172a';
+        ctx.lineWidth = sel ? 2.2 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-hw, -ht); ctx.lineTo(-hw, ht);
+        ctx.moveTo(hw, -ht); ctx.lineTo(hw, ht);
+        ctx.stroke();
+
+        // Linee di soglia
+        ctx.strokeStyle = sel ? '#93c5fd' : '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-hw, -ht); ctx.lineTo(hw, -ht);
+        ctx.moveTo(-hw, ht); ctx.lineTo(hw, ht);
+        ctx.stroke();
+
         if (op.type === 'french_window') {
             ctx.strokeStyle = sel ? '#2563eb' : '#1e293b'; ctx.strokeRect(-hw, -ht, op.width, w.thickness);
             ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-hw, -3, op.width, 6);
