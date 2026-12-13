@@ -3665,29 +3665,66 @@ class FloorPlanApp {
     }
 
     drawWalls(ctx) {
+        const walls = this.plan.walls;
+        if (!walls || !walls.length) return;
+
         ctx.save();
         ctx.lineCap = 'square';
         ctx.lineJoin = 'miter';
 
-        for (const w of this.plan.walls) {
-            const isSelected = this.selected?.type === 'wall' && this.selected.id === w.id;
-            const isHovered = this.hovered?.type === 'wall' && this.hovered.id === w.id;
-
-            ctx.strokeStyle = isSelected ? '#2563eb' : (isHovered ? '#334155' : '#1e293b');
+        // 1. Ombra globale dei muri
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetX = 3;
+        ctx.shadowOffsetY = 4;
+        for (const w of walls) {
+            ctx.strokeStyle = '#1e293b';
             ctx.lineWidth = w.thickness;
             ctx.beginPath();
             ctx.moveTo(w.x1, w.y1);
             ctx.lineTo(w.x2, w.y2);
             ctx.stroke();
+        }
+        ctx.restore();
 
-            ctx.strokeStyle = isSelected ? '#93c5fd' : '#475569';
-            ctx.lineWidth = Math.max(2, w.thickness - 6);
+        // 2. Bordo esterno scuro su tutti i muri (si fonde agli incroci)
+        for (const w of walls) {
+            const isSel = this.selected?.type === 'wall' && this.selected.id === w.id;
+            const isHov = this.hovered?.type === 'wall' && this.hovered.id === w.id;
+            ctx.strokeStyle = isSel ? '#1d4ed8' : (isHov ? '#334155' : '#0f172a');
+            ctx.lineWidth = w.thickness;
             ctx.beginPath();
             ctx.moveTo(w.x1, w.y1);
             ctx.lineTo(w.x2, w.y2);
             ctx.stroke();
+        }
 
-            if (isSelected) {
+        // 3. Strato intermedio grigio ardesia
+        for (const w of walls) {
+            const isSel = this.selected?.type === 'wall' && this.selected.id === w.id;
+            ctx.strokeStyle = isSel ? '#60a5fa' : '#475569';
+            ctx.lineWidth = Math.max(2, w.thickness - 5);
+            ctx.beginPath();
+            ctx.moveTo(w.x1, w.y1);
+            ctx.lineTo(w.x2, w.y2);
+            ctx.stroke();
+        }
+
+        // 4. Nucleo interno grigio chiaro continuo
+        for (const w of walls) {
+            const isSel = this.selected?.type === 'wall' && this.selected.id === w.id;
+            ctx.strokeStyle = isSel ? '#dbeafe' : '#cbd5e1';
+            ctx.lineWidth = Math.max(1, w.thickness - 11);
+            ctx.beginPath();
+            ctx.moveTo(w.x1, w.y1);
+            ctx.lineTo(w.x2, w.y2);
+            ctx.stroke();
+        }
+
+        // 5. Maniglie agli estremi per il muro selezionato
+        for (const w of walls) {
+            if (this.selected?.type === 'wall' && this.selected.id === w.id) {
                 for (const pt of [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]) {
                     ctx.fillStyle = '#ffffff';
                     ctx.strokeStyle = '#2563eb';
