@@ -4684,18 +4684,66 @@ P.drawSelectedClearances = function (ctx) {
 };
 
 P.printScale = function (scale) {
+    if (!this.plan.walls.length) return this.showToast('Pianta vuota');
     const w = window.open('', '_blank');
     if (!w) return this.showToast('Abilita i popup per la stampa');
-    const prevSel = this.selected; this.selected = null; this.render();
-    const img = this.canvas.toDataURL('image/png');
-    this.selected = prevSel; this.render();
+
+    // Calcola l'ingombro reale della pianta in cm (1px mondo = 1cm)
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    this.plan.walls.forEach(wall => {
+        const pad = wall.thickness / 2 + 45;
+        minX = Math.min(minX, wall.x1 - pad, wall.x2 - pad);
+        minY = Math.min(minY, wall.y1 - pad, wall.y2 - pad);
+        maxX = Math.max(maxX, wall.x1 + pad, wall.x2 + pad);
+        maxY = Math.max(maxY, wall.y1 + pad, wall.y2 + pad);
+    });
+    const cmW = Math.max(100, maxX - minX);
+    const cmH = Math.max(100, maxY - minY);
+
+    // Renderizza ad alta risoluzione l'intera pianta senza dipendere dallo zoom
+    const off = document.createElement('canvas');
+    const pxPerCm = 3;
+    off.width = Math.round(cmW * pxPerCm);
+    off.height = Math.round(cmH * pxPerCm);
+    const origCtx = this.ctx, origSel = this.selected;
+    this.ctx = off.getContext('2d');
+    this.selected = null;
+    this.ctx.fillStyle = '#ffffff';
+    this.ctx.fillRect(0, 0, off.width, off.height);
+    this.ctx.save();
+    this.ctx.scale(pxPerCm, pxPerCm);
+    this.ctx.translate(-minX, -minY);
+    this.drawRooms(this.ctx);
+    this.drawWalls(this.ctx);
+    this.drawOpenings(this.ctx);
+    this.drawFurniture(this.ctx);
+    if (this.showDimensions) this.drawDimensions(this.ctx);
+    this.drawLabels(this.ctx);
+    this.ctx.restore();
+    const img = off.toDataURL('image/png');
+    this.ctx = origCtx;
+    this.selected = origSel;
+
+    // Dimensione esatta sul foglio: 1cm reale = (1 / scale) cm su carta
+    const printWcm = (cmW / scale).toFixed(2);
+    const printHcm = (cmH / scale).toFixed(2);
+    const orientation = parseFloat(printWcm) > 18.5 ? 'landscape' : 'portrait';
     const tot = this.detectedRooms.reduce((a, r) => a + r.areaM2, 0).toFixed(1);
+
     w.document.write(`<!doctype html><html><head><title>Planimetria 1:${scale}</title>
-    <style>body{font-family:sans-serif;margin:24px;color:#0f172a}img{max-width:100%;border:1px solid #cbd5e1}
-    .hdr{display:flex;justify-content:space-between;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:16px}</style>
-    </head><body><div class="hdr"><strong>HOMEPLAN 2D — TAVOLA ARCHITETTONICA</strong>
-    <span>Scala 1:${scale} · Superficie netta: ${tot} m²</span></div><img src="${img}">
-    <script>window.onload=()=>{window.print();}<\/script></body></html>`);
+    <style>
+        @page { size: A4 ${orientation}; margin: 10mm; }
+        body { font-family: sans-serif; margin: 0; color: #0f172a; }
+        .hdr { display: flex; justify-content: space-between; border-bottom: 2px solid #0f172a; padding-bottom: 6px; margin-bottom: 10px; font-size: 13px; }
+        .note { font-size: 11px; color: #64748b; margin-bottom: 8px; }
+        img { width: ${printWcm}cm; height: ${printHcm}cm; display: block; border: 1px solid #cbd5e1; }
+        @media print { .note { display: none; } }
+    </style></head><body>
+    <div class="hdr"><strong>HOMEPLAN 2D — TAVOLA ARCHITETTONICA</strong>
+    <span>Scala 1:${scale} (${printWcm} × ${printHcm} cm) · Superficie netta: ${tot} m²</span></div>
+    <div class="note">Nota: nella finestra di stampa imposta Scala su <strong>100% / Dimensioni effettive</strong> (non "Adatta alla pagina").</div>
+    <img src="${img}">
+    <script>window.onload=()=>{setTimeout(()=>{window.print();},150);}<\/script></body></html>`);
     w.document.close();
 };
 
