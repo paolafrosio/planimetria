@@ -1932,13 +1932,18 @@ class FloorPlanApp {
         this.spacePressed = false;
         this.shiftPressed = false;
 
-        this.initCatalogUI();
+this.initCatalogUI();
         this.bindEvents();
         this.resizeCanvas();
 
-        if (!this.loadFromLocalStorage()) {
+        if (!this.loadFromLocalStorage() || !this.plan.walls.length) {
             this.loadDemoApartment();
         }
+
+        requestAnimationFrame(() => {
+            this.resizeCanvas();
+            this.fitToScreen();
+        });
     }
 
     initFloorPatterns() {
