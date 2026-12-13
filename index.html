@@ -4087,60 +4087,86 @@ class FloorPlanApp {
     }
 
     loadDemoApartment() {
+        tryloadDemoApartment() {
         try { localStorage.removeItem('homeplan_2d_autosave_v2'); } catch (e) {}
         this.plan = {
             walls: [
+                // Perimetro esterno 9.00m x 6.50m (spessore 30cm -> luce interna x: 15..885, y: 15..635)
                 { id: 'w1', x1: 0, y1: 0, x2: 900, y2: 0, thickness: 30 },
                 { id: 'w2', x1: 900, y1: 0, x2: 900, y2: 650, thickness: 30 },
                 { id: 'w3', x1: 900, y1: 650, x2: 0, y2: 650, thickness: 30 },
                 { id: 'w4', x1: 0, y1: 650, x2: 0, y2: 0, thickness: 30 },
-                { id: 'w5', x1: 360, y1: 0, x2: 360, y2: 380, thickness: 15 },
+                // Parete divisoria zona notte / zona giorno (spessore 15cm)
+                { id: 'w5', x1: 360, y1: 0, x2: 360, y2: 500, thickness: 15 },
+                // Parete tra camera matrimoniale e bagno
                 { id: 'w6', x1: 0, y1: 380, x2: 240, y2: 380, thickness: 15 },
+                // Parete tra bagno e disimpegno
                 { id: 'w7', x1: 240, y1: 380, x2: 240, y2: 650, thickness: 15 },
-                { id: 'w8', x1: 240, y1: 380, x2: 360, y2: 380, thickness: 15 }
+                // Chiusura disimpegno verso camera (porta camera)
+                { id: 'w8', x1: 240, y1: 380, x2: 360, y2: 380, thickness: 15 },
+                // Chiusura disimpegno verso soggiorno (porta disimpegno)
+                { id: 'w9', x1: 240, y1: 500, x2: 360, y2: 500, thickness: 15 }
             ],
             openings: [
-                { id: 'op1', wallId: 'w3', type: 'door', t: 0.36, width: 90, swing: -1, hinge: 1 },
-                { id: 'op2', wallId: 'w8', type: 'door', t: 0.5, width: 80, swing: 1, hinge: 1 },
-                { id: 'op3', wallId: 'w7', type: 'door', t: 0.45, width: 75, swing: 1, hinge: -1 },
-                { id: 'op4', wallId: 'w1', type: 'window', t: 0.2, width: 140, swing: 1, hinge: 1 },
-                { id: 'op5', wallId: 'w1', type: 'window', t: 0.68, width: 180, swing: 1, hinge: 1 },
-                { id: 'op6', wallId: 'w2', type: 'window', t: 0.45, width: 160, swing: 1, hinge: 1 },
-                { id: 'op7', wallId: 'w4', type: 'window', t: 0.78, width: 80, swing: 1, hinge: 1 }
+                // Ingresso principale in basso a sinistra del soggiorno
+                { id: 'op1', wallId: 'w3', type: 'door', t: 0.52, width: 90, swing: -1, hinge: -1 },
+                // Porta ingresso disimpegno zona notte
+                { id: 'op2', wallId: 'w9', type: 'door', t: 0.5, width: 85, swing: 1, hinge: 1 },
+                // Porta camera matrimoniale (apre verso il muro interno)
+                { id: 'op3', wallId: 'w8', type: 'door', t: 0.5, width: 80, swing: -1, hinge: -1 },
+                // Porta bagno (apre dentro il bagno verso nord)
+                { id: 'op4', wallId: 'w7', type: 'door', t: 0.22, width: 75, swing: 1, hinge: -1 },
+                // Finestre
+                { id: 'op5', wallId: 'w1', type: 'window', t: 0.20, width: 140, swing: 1, hinge: 1 },
+                { id: 'op6', wallId: 'w1', type: 'window', t: 0.72, width: 180, swing: 1, hinge: 1 },
+                { id: 'op7', wallId: 'w2', type: 'window', t: 0.45, width: 160, swing: 1, hinge: 1 },
+                { id: 'op8', wallId: 'w4', type: 'window', t: 0.78, width: 80, swing: 1, hinge: 1 }
             ],
             furniture: [
-                { id: 'f1', type: 'double_bed', name: 'Letto Matrimoniale', x: 180, y: 125, w: 170, d: 210, rotation: 0 },
-                { id: 'f2', type: 'nightstand', name: 'Comodino', x: 62, y: 42, w: 50, d: 42, rotation: 0 },
-                { id: 'f3', type: 'nightstand', name: 'Comodino', x: 298, y: 42, w: 50, d: 42, rotation: 0 },
-                { id: 'f4', type: 'table_lamp', name: 'Abat-jour / Luce', x: 62, y: 42, w: 28, d: 28, rotation: 0 },
-                { id: 'f5', type: 'table_lamp', name: 'Abat-jour / Luce', x: 298, y: 42, w: 28, d: 28, rotation: 0 },
-                { id: 'f6', type: 'wardrobe', name: 'Armadio 4 Ante', x: 115, y: 342, w: 200, d: 60, rotation: 180 },
-                { id: 'f7', type: 'shower', name: 'Box Doccia', x: 65, y: 432, w: 100, d: 80, rotation: 0 },
-                { id: 'f8', type: 'bath_sink', name: 'Lavabo Bagno', x: 185, y: 416, w: 80, d: 50, rotation: 0 },
-                { id: 'f9', type: 'toilet', name: 'WC / Sanitari', x: 45, y: 605, w: 40, d: 58, rotation: 180 },
-                { id: 'f10', type: 'bidet', name: 'Bidet', x: 100, y: 606, w: 38, d: 56, rotation: 180 },
-                { id: 'f11', type: 'washing_machine', name: 'Lavatrice', x: 195, y: 604, w: 60, d: 60, rotation: 180 },
-                { id: 'f12', type: 'kitchen_counter', name: 'Piano Cucina', x: 765, y: 50, w: 240, d: 65, rotation: 0 },
-                { id: 'f13', type: 'stove', name: 'Piano Cottura 4F', x: 720, y: 48, w: 65, d: 60, rotation: 0 },
-                { id: 'f14', type: 'kitchen_sink', name: 'Lavello Cucina', x: 820, y: 48, w: 85, d: 60, rotation: 0 },
-                { id: 'f15', type: 'fridge', name: 'Frigorifero', x: 605, y: 52, w: 70, d: 70, rotation: 0 },
-                { id: 'f16', type: 'dining_table', name: 'Tavolo Pranzo 6p', x: 520, y: 205, w: 180, d: 90, rotation: 0 },
-                { id: 'f17', type: 'rug', name: 'Tappeto Rettang.', x: 650, y: 485, w: 240, d: 160, rotation: 0 },
-                { id: 'f18', type: 'sofa3', name: 'Divano 3 Posti', x: 650, y: 425, w: 220, d: 95, rotation: 0 },
-                { id: 'f19', type: 'coffee_table', name: 'Tavolino Basso', x: 650, y: 515, w: 110, d: 60, rotation: 0 },
-                { id: 'f20', type: 'tv_stand', name: 'Mobile TV', x: 650, y: 610, w: 180, d: 45, rotation: 180 },
-                { id: 'f21', type: 'floor_lamp', name: 'Lampada da Terra', x: 845, y: 415, w: 45, d: 45, rotation: 0 },
-                { id: 'f22', type: 'plant', name: 'Pianta Ficus', x: 850, y: 595, w: 55, d: 55, rotation: 0 }
+                // CAMERA MATRIMONIALE (luce interna x: 15..352, y: 15..372)
+                { id: 'f1', type: 'double_bed', name: 'Letto Matrimoniale', x: 184, y: 120, w: 170, d: 210, rotation: 0 },
+                { id: 'f2', type: 'nightstand', name: 'Comodino', x: 66, y: 36, w: 50, d: 42, rotation: 0 },
+                { id: 'f3', type: 'nightstand', name: 'Comodino', x: 302, y: 36, w: 50, d: 42, rotation: 0 },
+                { id: 'f4', type: 'table_lamp', name: 'Abat-jour / Luce', x: 66, y: 36, w: 28, d: 28, rotation: 0 },
+                { id: 'f5', type: 'table_lamp', name: 'Abat-jour / Luce', x: 302, y: 36, w: 28, d: 28, rotation: 0 },
+                { id: 'f6', type: 'wardrobe', name: 'Armadio 4 Ante', x: 118, y: 342, w: 200, d: 60, rotation: 180 },
+
+                // BAGNO (luce interna x: 15..232, y: 388..635)
+                { id: 'f7', type: 'shower', name: 'Box Doccia', x: 65, y: 428, w: 100, d: 80, rotation: 0 },
+                { id: 'f8', type: 'bath_sink', name: 'Lavabo Bagno', x: 207, y: 505, w: 80, d: 50, rotation: 270 },
+                { id: 'f9', type: 'washing_machine', name: 'Lavatrice', x: 202, y: 595, w: 60, d: 60, rotation: 270 },
+                { id: 'f10', type: 'toilet', name: 'WC / Sanitari', x: 48, y: 606, w: 40, d: 58, rotation: 180 },
+                { id: 'f11', type: 'bidet', name: 'Bidet', x: 102, y: 607, w: 38, d: 56, rotation: 180 },
+
+                // CUCINA LINEARE A NORD (accostata a y=15)
+                { id: 'f12', type: 'fridge', name: 'Frigorifero', x: 410, y: 50, w: 70, d: 70, rotation: 0 },
+                { id: 'f13', type: 'kitchen_counter', name: 'Piano Cucina', x: 565, y: 48, w: 240, d: 65, rotation: 0 },
+                { id: 'f14', type: 'stove', name: 'Piano Cottura 4F', x: 515, y: 46, w: 65, d: 60, rotation: 0 },
+                { id: 'f15', type: 'kitchen_sink', name: 'Lavello Cucina', x: 625, y: 46, w: 85, d: 60, rotation: 0 },
+                { id: 'f16', type: 'dishwasher', name: 'Lavastoviglie', x: 715, y: 46, w: 60, d: 60, rotation: 0 },
+
+                // ZONA LIVING (Divano a est rivolto verso TV sulla parete divisoria)
+                { id: 'f17', type: 'rug', name: 'Tappeto Rettang.', x: 630, y: 310, w: 240, d: 180, rotation: 90 },
+                { id: 'f18', type: 'sofa3', name: 'Divano 3 Posti', x: 837, y: 310, w: 220, d: 95, rotation: 270 },
+                { id: 'f19', type: 'coffee_table', name: 'Tavolino Basso', x: 695, y: 310, w: 110, d: 60, rotation: 90 },
+                { id: 'f20', type: 'tv_stand', name: 'Mobile TV', x: 390, y: 310, w: 180, d: 45, rotation: 90 },
+                { id: 'f21', type: 'floor_lamp', name: 'Lampada da Terra', x: 850, y: 170, w: 45, d: 45, rotation: 0 },
+
+                // ZONA PRANZO (vicino all'ingresso ma ben staccata dal raggio porta)
+                { id: 'f22', type: 'dining_table', name: 'Tavolo Pranzo 6p', x: 685, y: 535, w: 180, d: 90, rotation: 0 },
+                { id: 'f23', type: 'plant', name: 'Pianta Ficus', x: 848, y: 598, w: 55, d: 55, rotation: 0 }
             ],
             labels: [
-                { id: 'l1', x: 180, y: 255, text: 'Camera Matrimoniale' },
-                { id: 'l2', x: 120, y: 525, text: 'Bagno' },
-                { id: 'l3', x: 610, y: 315, text: 'Soggiorno & Cucina' }
+                { id: 'l1', x: 184, y: 265, text: 'Camera Matrimoniale' },
+                { id: 'l2', x: 124, y: 525, text: 'Bagno' },
+                { id: 'l3', x: 300, y: 440, text: 'Disimpegno' },
+                { id: 'l4', x: 580, y: 185, text: 'Soggiorno & Cucina' }
             ],
             roomStyles: {
                 room_18_19: { floor: 'herringbone', angle: 0, scale: 100 },
                 room_12_52: { floor: 'marble', angle: 0, scale: 100 },
-                room_59_34: { floor: 'parquet', angle: 0, scale: 100 }
+                room_30_44: { floor: 'parquet', angle: 0, scale: 100 },
+                room_62_33: { floor: 'parquet', angle: 0, scale: 100 }
             }
         };
         this.clearSelection();
