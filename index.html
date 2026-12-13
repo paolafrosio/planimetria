@@ -3755,7 +3755,7 @@ class FloorPlanApp {
             ctx.strokeStyle = isSelected ? '#2563eb' : '#1e293b';
             ctx.lineWidth = isSelected ? 2.2 : 1.5;
 
-            if (op.type === 'window') {
+           if (op.type === 'window') {
                 ctx.strokeRect(-hw, -ht, op.width, w.thickness);
                 ctx.fillStyle = '#e0f2fe';
                 ctx.fillRect(-hw, -4, op.width, 8);
@@ -3766,26 +3766,6 @@ class FloorPlanApp {
                 ctx.lineTo(hw, 0);
                 ctx.stroke();
             } else if (op.type === 'sliding_door') {
-                // Binario/controtelaio chiuso esattamente come una finestra
-                ctx.strokeStyle = isSelected ? '#2563eb' : '#475569';
-                ctx.lineWidth = 1.4;
-                ctx.strokeRect(-hw, -ht, op.width, w.thickness);
-
-                // Pannello scorrevole interno
-                ctx.fillStyle = isSelected ? '#2563eb' : '#334155';
-                ctx.fillRect(-hw + 2, -3, op.width * 0.55, 6);
-
-                // Freccia direzione scorrimento
-                ctx.strokeStyle = '#2563eb';
-                ctx.lineWidth = 1.4;
-                ctx.beginPath();
-                ctx.moveTo(4, 0);
-                ctx.lineTo(hw - 6, 0);
-                ctx.moveTo(hw - 12, -4);
-                ctx.lineTo(hw - 6, 0);
-                ctx.lineTo(hw - 12, 4);
-                ctx.stroke();
-         } else if (op.type === 'sliding_door') {
                 const swing = op.swing || 1;
                 const hinge = op.hinge || 1;
 
@@ -3819,7 +3799,33 @@ class FloorPlanApp {
                     ctx.lineTo(-hw + 12, 4);
                 }
                 ctx.stroke();
+            } else {
+                const swing = op.swing || 1;
+                const hinge = op.hinge || 1;
+                const hingeX = hinge > 0 ? -hw : hw;
+                const hingeY = swing > 0 ? ht : -ht;
+
+                ctx.fillStyle = isSelected ? '#2563eb' : '#334155';
+                if (hinge > 0) {
+                    ctx.fillRect(hingeX, hingeY, 5, swing * op.width);
+                } else {
+                    ctx.fillRect(hingeX - 5, hingeY, 5, swing * op.width);
+                }
+
+                ctx.strokeStyle = isSelected ? '#60a5fa' : '#94a3b8';
+                ctx.lineWidth = 1.2;
+                ctx.setLineDash([4, 3]);
+                ctx.beginPath();
+                if (hinge > 0 && swing > 0) ctx.arc(hingeX, hingeY, op.width, 0, Math.PI / 2);
+                if (hinge > 0 && swing < 0) ctx.arc(hingeX, hingeY, op.width, -Math.PI / 2, 0);
+                if (hinge < 0 && swing > 0) ctx.arc(hingeX, hingeY, op.width, Math.PI / 2, Math.PI);
+                if (hinge < 0 && swing < 0) ctx.arc(hingeX, hingeY, op.width, Math.PI, Math.PI * 1.5);
+                ctx.stroke();
+                ctx.setLineDash([]);
             }
+
+            ctx.restore();
+        }
     }
 
     drawFurniture(ctx) {
