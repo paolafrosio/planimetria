@@ -3635,7 +3635,377 @@ class FloorPlanApp {
         this.showToast('Immagine PNG esportata');
     }
 }
+/* ===================== MIGLIORIE ===================== */
+(() => {
+const P = FloorPlanApp.prototype;
+const base = {};
+['detectRooms','saveState','bindEvents','onPointerDown','onPointerMove','applySnap',
+ 'updateSelectedProp','updateSelectedFloorAngle','updateSelectedFloorScale',
+ 'updateInspector','drawDimensions'].forEach(n => base[n] = P[n]);
 
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const end = (w, n) => ({ x: w['x' + n], y: w['y' + n] });
+
+/* ---------- 1. SUPERFICI E QUOTE NETTE ---------- */
+function inset(app, points) {
+    const pts = points.map(p => ({ x: p.x, y: p.y }));
+    // elimina le "punte" dovute a muri che terminano dentro la stanza
+    for (let i = 0; i < pts.length && pts.length > 3; i++) {
+        const n = pts.length;
+        if (dist(pts[(i - 1 + n) % n], pts[(i + 1) % n]) < 1) {
+            const j = (i + 1) % n;
+            [i, j].sort((a, b) => b - a).forEach(k => pts.splice(k, 1));
+            i = -1;
+        }
+    }
+    const edges = pts.map((a, i) => {
+        const b = pts[(i + 1) % pts.length];
+        const L = dist(a, b) || 1;
+        const dx = (b.x - a.x) / L, dy = (b.y - a.y) / L;
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        let t = 0;
+        for (const w of app.plan.walls) {
+            const pr = app.projectPointOnSegment(mid, end(w, 1), end(w, 2));
+            if (dist(mid, pr) <= 5) t = Math.max(t, w.thickness);
+        }
+        const ox = -dy * t / 2, oy = dx * t / 2;
+        return { dx, dy, a: { x: a.x + ox, y: a.y + oy }, b: { x: b.x + ox, y: b.y + oy } };
+    });
+    const out = [];
+    edges.forEach((c, i) => {
+        const p = edges[(i - 1 + edges.length) % edges.length];
+        const cross = p.dx * c.dy - p.dy * c.dx;
+        if (Math.abs(cross) < 0.05) { out.push(p.b, c.a); return; }
+        const s = ((c.a.x - p.a.x) * c.dy - (c.a.y - p.a.y) * c.dx) / cross;
+        out.push({ x: p.a.x + p.dx * s, y: p.a.y + p.dy * s });
+    });
+    return out;
+}
+
+P.detectRooms = function () {
+    const before = this.detectedRooms || [];
+    base.detectRooms.call(this);
+    const ids = new Set(this.detectedRooms.map(r => r.id));
+    const styles = this.plan.roomStyles;
+    // il pavimento segue la stanza anche se sposti un muro
+    for (const r of this.detectedRooms) {
+        if (styles[r.id]) continue;
+        const old = before.find(o => !ids.has(o.id) && styles[o.id] &&
+            (this.pointInPolygon({ x: o.cx, y: o.cy }, r.points) ||
+             this.pointInPolygon({ x: r.cx, y: r.cy }, o.points)));
+        if (!old) continue;
+        styles[r.id] = styles[old.id];
+        delete styles[old.id];
+        this.floorPatterns['custom_' + r.id] = this.floorPatterns['custom_' + old.id];
+    }
+    for (const r of this.detectedRooms) {
+        r.inner = inset(this, r.points);
+        let area = 0, perim = 0;
+        r.inner.forEach((a, i) => {
+            const b = r.inner[(i + 1) % r.inner.length];
+            area += a.x * b.y - b.x * a.y;
+            perim += dist(a, b);
+        });
+        r.areaM2 = Math.abs(area) / 20000;
+        r.perimM = perim / 100;
+    }
+    this.updateTotalAreaBadge();
+};
+
+P.drawDimensions = function (ctx) {
+    if (!this.detectedRooms.length) return base.drawDimensions.call(this, ctx);
+    ctx.save();
+    ctx.font = '600 11px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const r of this.detectedRooms) {
+        let pts = r.inner.filter((p, i, a) => dist(p, a[(i + 1) % a.length]) > 1);
+        pts = pts.filter((p, i, a) => {
+            const q = a[(i - 1 + a.length) % a.length], s = a[(i + 1) % a.length];
+            return Math.abs((p.x - q.x) * (s.y - p.y) - (p.y - q.y) * (s.x - p.x)) > 50;
+        });
+        pts.forEach((a, i) => {
+            const b = pts[(i + 1) % pts.length], L = dist(a, b);
+            if (L < 60) return;
+            const x = (a.x + b.x) / 2 - (b.y - a.y) / L * 13;
+            const y = (a.y + b.y) / 2 + (b.x - a.x) / L * 13;
+            const txt = this.formatDim(L), tw = ctx.measureText(txt).width + 8;
+            ctx.fillStyle = 'rgba(255,255,255,0.9)';
+            ctx.fillRect(x - tw / 2, y - 7, tw, 14);
+            ctx.fillStyle = '#1d4ed8';
+            ctx.fillText(txt, x, y);
+        });
+    }
+    ctx.restore();
+};
+
+P.updateInspector = function () {
+    base.updateInspector.call(this);
+    const s = this.selected;
+    if (!s) return;
+    document.getElementById('duplicateBtn').classList.toggle('hidden', s.type !== 'furniture');
+    let room = null;
+    if (s.type === 'room') room = this.detectedRooms.find(r => r.id === s.id);
+    if (s.type === 'label') {
+        const l = this.plan.labels.find(x => x.id === s.id);
+        room = l && this.detectedRooms.find(r => this.pointInPolygon(l, r.points));
+    }
+    if (!room) return;
+    const info = `${room.areaM2.toFixed(2)} m² netti · perimetro ${room.perimM.toFixed(2)} m`;
+    document.getElementById(s.type === 'room' ? 'inspectorTitle' : 'propRoomAreaInfo').textContent = info;
+};
+
+/* ---------- 2. ANNULLA PIÙ PULITO ---------- */
+P.saveState = function () {
+    this.detectRooms();
+    const k = this._key, now = Date.now();
+    if (k && k === this._lastKey && now - this._lastTime < 800 &&
+        this.historyIndex > 0 && this.historyIndex === this.history.length - 1) {
+        this.history.pop();
+        this.historyIndex--;
+    }
+    this._lastKey = k;
+    this._lastTime = now;
+    base.saveState.call(this);
+};
+['updateSelectedFloorAngle', 'updateSelectedFloorScale'].forEach(n => {
+    P[n] = function (v) {
+        this._key = n + this.selected?.id;
+        base[n].call(this, v);
+        this._key = null;
+    };
+});
+
+/* ---------- 3. MURI COLLEGATI ---------- */
+P.updateSelectedProp = function (prop, val) {
+    const w = this.selected?.type === 'wall' && this.plan.walls.find(x => x.id === this.selected.id);
+    if (w && prop === 'length' && val > 0) {
+        const L = dist(end(w, 1), end(w, 2));
+        const ux = (w.x2 - w.x1) / L, uy = (w.y2 - w.y1) / L;
+        const delta = this.unitInputToCm(val) - L;
+        const along = p => (p.x - w.x1) * ux + (p.y - w.y1) * uy;
+        const front = [end(w, 2)];
+        const onFront = p => front.some(q => dist(p, q) <= 4);
+        const done = new Set([w.id]);
+        let grown = true;
+        while (grown) {
+            grown = false;
+            for (const o of this.plan.walls) {
+                const a = end(o, 1), b = end(o, 2);
+                if (done.has(o.id) || Math.abs(along(a) - L) > 4 || Math.abs(along(b) - L) > 4) continue;
+                if (front.some(q => dist(q, this.projectPointOnSegment(q, a, b)) <= 4)) {
+                    front.push(a, b);
+                    done.add(o.id);
+                    grown = true;
+                }
+            }
+        }
+        const moves = [];
+        this.plan.walls.forEach(o => [1, 2].forEach(n => { if (onFront(end(o, n))) moves.push([o, n]); }));
+        moves.forEach(([o, n]) => {
+            o['x' + n] = Math.round(o['x' + n] + ux * delta);
+            o['y' + n] = Math.round(o['y' + n] + uy * delta);
+        });
+        this.saveState();
+        this.render();
+        return;
+    }
+    this._key = prop + this.selected?.id;
+    base.updateSelectedProp.call(this, prop, val);
+    this._key = null;
+};
+
+P.onPointerDown = function (x, y, button) {
+    base.onPointerDown.call(this, x, y, button);
+    const d = this.dragState;
+    if (!d || !d.type.startsWith('wall')) return;
+    const w = this.plan.walls.find(o => o.id === d.id);
+    d.a = end(w, 1);
+    d.b = end(w, 2);
+    d.links = [];
+    for (const o of this.plan.walls) {
+        if (o === w) continue;
+        for (const n of [1, 2]) {
+            const p = end(o, n);
+            const pr = this.projectPointOnSegment(p, d.a, d.b);
+            if (dist(p, pr) <= 4) d.links.push({ o, n, x: p.x, y: p.y, t: pr.t });
+        }
+    }
+};
+
+P.applySnap = function (pt, anchor) {
+    const d = this.dragState;
+    if (!d || !d.links) return base.applySnap.call(this, pt, anchor);
+    const all = this.plan.walls;
+    const skip = new Set([d.id, ...d.links.map(l => l.o.id)]);
+    this.plan.walls = all.filter(w => !skip.has(w.id));
+    const res = base.applySnap.call(this, pt, anchor);
+    this.plan.walls = all;
+    return res;
+};
+
+P.onPointerMove = function (x, y) {
+    base.onPointerMove.call(this, x, y);
+    const d = this.dragState;
+    if (!d || !d.links) return;
+    const w = this.plan.walls.find(o => o.id === d.id);
+    for (const l of d.links) {
+        l.o['x' + l.n] = l.x + (w.x1 - d.a.x) * (1 - l.t) + (w.x2 - d.b.x) * l.t;
+        l.o['y' + l.n] = l.y + (w.y1 - d.a.y) * (1 - l.t) + (w.y2 - d.b.y) * l.t;
+    }
+    this.detectRooms();
+    this.render();
+};
+
+/* ---------- 4. TOCCO, ZOOM A DUE DITA, SCORCIATOIE ---------- */
+P.bindEvents = function () {
+    const app = this, cv = this.canvas;
+    const winAdd = window.addEventListener, cvAdd = cv.addEventListener;
+    const old = t => /^(mouse|touch)/.test(t);
+    window.addEventListener = function (type, fn, opt) {
+        if (old(type)) return;
+        let h = fn;
+        if (type === 'keydown') h = e => {
+            const typing = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
+            if (!typing && (e.ctrlKey || e.metaKey || e.altKey)) {
+                const k = e.key.toLowerCase();
+                if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) {
+                    e.preventDefault();
+                    (k === 'y' || e.shiftKey) ? app.redo() : app.undo();
+                }
+                return;
+            }
+            fn(e);
+        };
+        winAdd.call(window, type, h, opt);
+    };
+    cv.addEventListener = (type, fn, opt) => { if (!old(type)) cvAdd.call(cv, type, fn, opt); };
+    base.bindEvents.call(this);
+    window.addEventListener = winAdd;
+    delete cv.addEventListener;
+
+    const fingers = new Map();
+    let pinch = null, saved = null;
+    const info = () => {
+        const [a, b] = [...fingers.values()], r = cv.getBoundingClientRect();
+        return { d: dist(a, b), x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top };
+    };
+    cv.addEventListener('pointerdown', e => {
+        fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (fingers.size === 1) {
+            saved = { wall: app.wallChainStart, measure: app.measureStart };
+            app.onPointerDown(e.clientX, e.clientY, e.button);
+        } else if (fingers.size === 2) {
+            // annulla l'azione iniziata con il primo dito
+            if (app.dragState?.moved) app.plan = JSON.parse(app.history[app.historyIndex]);
+            app.dragState = null;
+            app.isPanning = false;
+            app.wallChainStart = saved.wall;
+            app.measureStart = saved.measure;
+            app.detectRooms();
+            pinch = info();
+        }
+    });
+    window.addEventListener('pointermove', e => {
+        if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pinch && fingers.size >= 2) {
+            const n = info();
+            app.panX += n.x - pinch.x;
+            app.panY += n.y - pinch.y;
+            app.zoomAt(n.x, n.y, n.d / (pinch.d || 1));
+            pinch = n;
+        } else if (!pinch) app.onPointerMove(e.clientX, e.clientY);
+    });
+    const up = e => {
+        fingers.delete(e.pointerId);
+        if (!pinch) app.onPointerUp();
+        if (!fingers.size) pinch = null;
+    };
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+
+    // voci di stampa nel menu Progetto
+    [50, 100].forEach(s => {
+        const b = document.createElement('button');
+        b.className = 'w-full px-3.5 py-2 text-left hover:bg-slate-50 text-slate-700';
+        b.textContent = `🖨️ Stampa / PDF in scala 1:${s}`;
+        b.onclick = () => { app.closeMenus(); app.printPlan(s); };
+        document.getElementById('projectMenu').appendChild(b);
+    });
+};
+
+/* ---------- 5. ESPORTAZIONE COMPLETA E STAMPA ---------- */
+P.renderFull = function () {
+    const xs = [], ys = [];
+    this.plan.walls.forEach(w => { xs.push(w.x1, w.x2); ys.push(w.y1, w.y2); });
+    [...this.plan.furniture, ...this.plan.labels].forEach(o => { xs.push(o.x); ys.push(o.y); });
+    if (!xs.length) return null;
+    const m = 130;
+    const x = Math.min(...xs) - m, y = Math.min(...ys) - m;
+    const w = Math.max(...xs) + m - x, h = Math.max(...ys) + m - y;
+    const k = Math.min(4, 6000 / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = w * k;
+    c.height = h * k;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, c.width, c.height);
+    g.setTransform(k, 0, 0, k, -x * k, -y * k);
+    const { ctx, selected, hovered } = this;
+    this.ctx = g;
+    this.selected = this.hovered = null;
+    this.drawRooms(g);
+    this.drawWalls(g);
+    this.drawOpenings(g);
+    this.drawFurniture(g);
+    if (this.showDimensions) this.drawDimensions(g);
+    this.drawLabels(g);
+    Object.assign(this, { ctx, selected, hovered });
+    return { url: c.toDataURL('image/png'), w, h };
+};
+
+P.exportPNG = function () {
+    const img = this.renderFull();
+    if (!img) return this.showToast('La pianta è vuota');
+    const a = document.createElement('a');
+    a.href = img.url;
+    a.download = 'planimetria-hd.png';
+    a.click();
+};
+
+P.printPlan = function (scale) {
+    const img = this.renderFull();
+    if (!img) return this.showToast('La pianta è vuota');
+    const win = window.open('', '_blank');
+    if (!win) return this.showToast('Consenti i pop-up per stampare');
+    const wmm = img.w * 10 / scale, hmm = img.h * 10 / scale;
+    const size = (wmm <= 277 && hmm <= 165) ? 'A4' : 'A3';
+    if (wmm > 400 || hmm > 250) this.showToast('Pianta troppo grande: scegli 1:100');
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    let total = 0;
+    const rows = this.detectedRooms.map((r, i) => {
+        total += r.areaM2;
+        const l = this.plan.labels.find(q => this.pointInPolygon(q, r.points));
+        return `<tr><td>${l ? esc(l.text) : 'Ambiente ' + (i + 1)}</td><td>${r.areaM2.toFixed(2)} m²</td><td>${r.perimM.toFixed(2)} m</td></tr>`;
+    }).join('');
+    win.document.write(`<!DOCTYPE html><title>Planimetria 1:${scale}</title>
+<style>@page{size:${size} landscape;margin:10mm}body{font:10pt Arial;margin:0}
+img{display:block;width:${wmm}mm;height:${hmm}mm}
+table{border-collapse:collapse;margin-top:4mm}td,th{border:1px solid #333;padding:1.5mm 4mm;text-align:left}
+.bar{width:${1000 / scale}mm;border-bottom:1.5mm solid #000;margin:2mm 0 1mm}
+.p2{break-before:page}</style>
+<img src="${img.url}"><div class="bar"></div>1 m
+<table><tr><th>Planimetria</th><td>Scala 1:${scale}</td><td>Formato ${size}</td><td>${new Date().toLocaleDateString('it-IT')}</td></tr></table>
+<div class="p2"><h3>Superfici nette</h3><table><tr><th>Ambiente</th><th>Superficie</th><th>Perimetro</th></tr>${rows}
+<tr><th>Totale</th><th>${total.toFixed(2)} m²</th><th></th></tr></table></div>`);
+    win.document.close();
+    win.document.querySelector('img').onload = () => win.print();
+};
+})();
+
+
+
+    
 let app;
 window.onload = () => {
     app = new FloorPlanApp();
