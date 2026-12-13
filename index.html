@@ -4674,44 +4674,75 @@ P.drawRooms = function (ctx) {
 };
 
 P.drawWalls = function (ctx) {
-    prev.drawWalls.call(this, ctx);
+    const walls = this.plan.walls;
+    if (!walls || !walls.length) return;
+
     ctx.save();
-    for (const w of this.plan.walls) {
-        const L = dist(end(w, 1), end(w, 2)) || 1;
-        const ux = (w.x2 - w.x1) / L, uy = (w.y2 - w.y1) / L;
-        const nx = -uy * w.thickness / 2, ny = ux * w.thickness / 2;
-        const sel = this.selected?.type === 'wall' && this.selected.id === w.id;
-        ctx.fillStyle = sel ? '#93c5fd' : '#475569';
-        ctx.strokeStyle = sel ? '#2563eb' : '#1e293b';
-        ctx.lineWidth = 2.5;
+    ctx.lineCap = 'square';
+    ctx.lineJoin = 'miter';
+
+    // 1. Ombra globale
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetX = 3;
+    ctx.shadowOffsetY = 4;
+    for (const w of walls) {
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = w.thickness;
         ctx.beginPath();
-        ctx.moveTo(w.x1 + nx, w.y1 + ny); ctx.lineTo(w.x2 + nx, w.y2 + ny);
-        ctx.lineTo(w.x2 - nx, w.y2 - ny); ctx.lineTo(w.x1 - nx, w.y1 - ny);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.moveTo(w.x1, w.y1);
+        ctx.lineTo(w.x2, w.y2);
+        ctx.stroke();
     }
-    const pts = [];
-    for (const w of this.plan.walls) {
-        for (const p of [end(w, 1), end(w, 2)]) {
-            let g = pts.find(q => dist(q, p) <= 4);
-            if (!g) pts.push(g = { x: p.x, y: p.y, list: [] });
-            g.list.push(w);
-        }
+    ctx.restore();
+
+    // 2. Bordo esterno scuro su tutti i muri
+    for (const w of walls) {
+        const isSel = this.selected?.type === 'wall' && this.selected.id === w.id;
+        const isHov = this.hovered?.type === 'wall' && this.hovered.id === w.id;
+        ctx.strokeStyle = isSel ? '#1d4ed8' : (isHov ? '#334155' : '#0f172a');
+        ctx.lineWidth = w.thickness;
+        ctx.beginPath();
+        ctx.moveTo(w.x1, w.y1);
+        ctx.lineTo(w.x2, w.y2);
+        ctx.stroke();
     }
-    for (const g of pts) {
-        if (g.list.length < 2) continue;
-        const t = Math.max(...g.list.map(w => w.thickness));
-        const sel = g.list.some(w => this.selected?.type === 'wall' && this.selected.id === w.id);
-        ctx.fillStyle = sel ? '#93c5fd' : '#475569';
-        ctx.strokeStyle = sel ? '#2563eb' : '#1e293b';
-        ctx.lineWidth = 2.5;
-        ctx.fillRect(g.x - t / 2, g.y - t / 2, t, t);
-        ctx.strokeRect(g.x - t / 2, g.y - t / 2, t, t);
+
+    // 3. Strato intermedio grigio scuro continuo
+    for (const w of walls) {
+        const isSel = this.selected?.type === 'wall' && this.selected.id === w.id;
+        ctx.strokeStyle = isSel ? '#60a5fa' : '#475569';
+        ctx.lineWidth = Math.max(2, w.thickness - 5);
+        ctx.beginPath();
+        ctx.moveTo(w.x1, w.y1);
+        ctx.lineTo(w.x2, w.y2);
+        ctx.stroke();
     }
-    const selW = this.selected?.type === 'wall' && this.plan.walls.find(x => x.id === this.selected.id);
-    if (selW) {
-        for (const p of [end(selW, 1), end(selW, 2)]) {
-            ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.5;
-            ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // 4. Anima interna grigio chiaro fusa agli incroci
+    for (const w of walls) {
+        const isSel = this.selected?.type === 'wall' && this.selected.id === w.id;
+        ctx.strokeStyle = isSel ? '#dbeafe' : '#cbd5e1';
+        ctx.lineWidth = Math.max(1, w.thickness - 11);
+        ctx.beginPath();
+        ctx.moveTo(w.x1, w.y1);
+        ctx.lineTo(w.x2, w.y2);
+        ctx.stroke();
+    }
+
+    // 5. Maniglie agli estremi per il muro selezionato
+    for (const w of walls) {
+        if (this.selected?.type === 'wall' && this.selected.id === w.id) {
+            for (const pt of [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]) {
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
         }
     }
     ctx.restore();
