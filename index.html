@@ -2629,13 +2629,13 @@ class FloorPlanApp {
             document.getElementById('propThicknessLabel').textContent = 'Spessore (cm)';
             document.getElementById('propThickness').value = w.thickness;
 
-        } else if (this.selected.type === 'opening') {
+     } else if (this.selected.type === 'opening') {
             const op = this.plan.openings.find(x => x.id === this.selected.id);
             if (!op) return this.clearSelection();
             badge.textContent = 'Infisso';
             const titles = {
                 window: 'Finestra',
-                french_window: 'Portafinestra',
+                french_window: op.double ? 'Portafinestra 2 Ante' : 'Portafinestra',
                 sliding_door: 'Porta Scorrevole',
                 door: op.double ? 'Porta Doppia Anta' : 'Porta a Battente'
             };
@@ -2643,10 +2643,10 @@ class FloorPlanApp {
             document.getElementById('propDimensionsGroup').classList.remove('hidden');
             document.getElementById('propWidthRow').classList.remove('hidden');
             document.getElementById('inspectorFooterActions').classList.remove('hidden');
-            if (op.type === 'door' || op.type === 'french_window') {
+            if (op.type === 'door' || op.type === 'french_window' || op.type === 'sliding_door') {
                 document.getElementById('propOpeningGroup').classList.remove('hidden');
                 const dblBtn = document.getElementById('toggleDoubleDoorBtn');
-                if (dblBtn) dblBtn.classList.toggle('hidden', op.type !== 'door');
+                if (dblBtn) dblBtn.classList.toggle('hidden', op.type === 'sliding_door');
             }
 
             document.getElementById('propWidthLabel').textContent = `Larghezza (${this.unit})`;
@@ -3785,30 +3785,41 @@ class FloorPlanApp {
                 ctx.lineTo(hw - 6, 0);
                 ctx.lineTo(hw - 12, 4);
                 ctx.stroke();
-            } else {
+         } else if (op.type === 'sliding_door') {
                 const swing = op.swing || 1;
                 const hinge = op.hinge || 1;
-                const hx = hinge > 0 ? -hw : hw;
-                const hy = swing > 0 ? ht : -ht;
 
-                // Anta porta
+                // Binario/controtelaio chiuso
+                ctx.strokeStyle = isSelected ? '#2563eb' : '#475569';
+                ctx.lineWidth = 1.4;
+                ctx.strokeRect(-hw, -ht, op.width, w.thickness);
+
+                // Pannello scorrevole (lato interno o esterno in base a swing, posizione in base a hinge)
+                const panelW = op.width * 0.55;
+                const panelX = hinge > 0 ? -hw + 2 : hw - 2 - panelW;
+                const panelY = swing > 0 ? 1 : -7;
                 ctx.fillStyle = isSelected ? '#2563eb' : '#334155';
-                ctx.fillRect(hinge > 0 ? hx : hx - 5, hy, 5, swing * op.width);
+                ctx.fillRect(panelX, panelY, panelW, 6);
 
-                // Arco di apertura tratteggiato
-                ctx.strokeStyle = isSelected ? '#60a5fa' : '#94a3b8';
-                ctx.lineWidth = 1.1;
-                ctx.setLineDash([4, 3]);
+                // Freccia direzione scorrimento invertibile con "Lato Cerniera"
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 1.4;
                 ctx.beginPath();
-                if (hinge > 0 && swing > 0) ctx.arc(hx, hy, op.width, 0, Math.PI / 2);
-                else if (hinge > 0 && swing < 0) ctx.arc(hx, hy, op.width, -Math.PI / 2, 0);
-                else if (hinge < 0 && swing > 0) ctx.arc(hx, hy, op.width, Math.PI / 2, Math.PI);
-                else ctx.arc(hx, hy, op.width, Math.PI, Math.PI * 1.5);
+                if (hinge > 0) {
+                    ctx.moveTo(4, 0);
+                    ctx.lineTo(hw - 6, 0);
+                    ctx.moveTo(hw - 12, -4);
+                    ctx.lineTo(hw - 6, 0);
+                    ctx.lineTo(hw - 12, 4);
+                } else {
+                    ctx.moveTo(-4, 0);
+                    ctx.lineTo(-hw + 6, 0);
+                    ctx.moveTo(-hw + 12, -4);
+                    ctx.lineTo(-hw + 6, 0);
+                    ctx.lineTo(-hw + 12, 4);
+                }
                 ctx.stroke();
-                ctx.setLineDash([]);
             }
-            ctx.restore();
-        }
     }
 
     drawFurniture(ctx) {
@@ -4602,7 +4613,7 @@ P.initFloorPatterns = function () {
 
 P.toggleDoubleDoor = function () {
     const op = this.selected?.type === 'opening' && this.plan.openings.find(x => x.id === this.selected.id);
-    if (!op || op.type !== 'door') return;
+    if (!op || (op.type !== 'door' && op.type !== 'french_window')) return;
     op.double = !op.double;
     op.width = op.double ? Math.max(op.width, 140) : Math.min(op.width, 100);
     this.saveState(); this.updateInspector(); this.render();
