@@ -88,6 +88,7 @@
                 </div>
                 <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="app.importJSON(event)">
                 <input type="file" id="customFloorInput" accept="image/*" class="hidden" onchange="app.handleCustomFloorImage(event)">
+                <input type="file" id="customFurnitureInput" accept="image/*" class="hidden" onchange="app.handleCustomFurnitureImage(event)">
             </div>
         </div>
 
@@ -287,6 +288,42 @@
                     </div>
                 </div>
 
+                <!-- Sezione Rivestimento / Materiale Divani e Poltrone -->
+                <div id="propFurnitureMaterialGroup" class="hidden space-y-2.5 pt-2 border-t border-slate-100">
+                    <label class="block font-semibold text-slate-600">Rivestimento Tessuto / Materiale</label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button onclick="app.updateSelectedFurnitureMaterial('none')" class="p-2 rounded-lg border border-slate-200 hover:border-blue-500 text-left flex items-center gap-2 transition">
+                            <span class="w-4 h-4 rounded bg-[#f8fafc] border border-slate-300 shrink-0"></span>
+                            <span class="font-medium">Originale</span>
+                        </button>
+                        <button onclick="app.updateSelectedFurnitureMaterial('linen')" class="p-2 rounded-lg border border-slate-200 hover:border-blue-500 text-left flex items-center gap-2 transition">
+                            <span class="w-4 h-4 rounded bg-[#e7dfd3] border border-[#c5b9a5] shrink-0"></span>
+                            <span class="font-medium">Lino Sabbia</span>
+                        </button>
+                        <button onclick="app.updateSelectedFurnitureMaterial('velvet_blue')" class="p-2 rounded-lg border border-slate-200 hover:border-blue-500 text-left flex items-center gap-2 transition">
+                            <span class="w-4 h-4 rounded bg-[#2c4c6e] border border-[#1d354f] shrink-0"></span>
+                            <span class="font-medium">Velluto Blu</span>
+                        </button>
+                        <button onclick="app.updateSelectedFurnitureMaterial('velvet_green')" class="p-2 rounded-lg border border-slate-200 hover:border-blue-500 text-left flex items-center gap-2 transition">
+                            <span class="w-4 h-4 rounded bg-[#3b5e4c] border border-[#274033] shrink-0"></span>
+                            <span class="font-medium">Salvia</span>
+                        </button>
+                        <button onclick="app.updateSelectedFurnitureMaterial('leather_cognac')" class="p-2 rounded-lg border border-slate-200 hover:border-blue-500 text-left flex items-center gap-2 transition">
+                            <span class="w-4 h-4 rounded bg-[#9a5534] border border-[#6e3a21] shrink-0"></span>
+                            <span class="font-medium">Pelle Cuoio</span>
+                        </button>
+                        <button onclick="app.updateSelectedFurnitureMaterial('boucle_anthracite')" class="p-2 rounded-lg border border-slate-200 hover:border-blue-500 text-left flex items-center gap-2 transition">
+                            <span class="w-4 h-4 rounded bg-[#475569] border border-[#334155] shrink-0"></span>
+                            <span class="font-medium">Antracite</span>
+                        </button>
+                    </div>
+                    <div class="pt-1">
+                        <button onclick="document.getElementById('customFurnitureInput').click()" class="w-full py-1.5 px-2.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg font-medium text-slate-700 flex items-center justify-center gap-1.5 transition">
+                            <span>🖼️ Carica Foto Tessuto / Pelle...</span>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Sezione Allineamento Rapido Arredo -->
                 <div id="propAlignGroup" class="space-y-2 pt-2 border-t border-slate-100">
                     <label class="block font-semibold text-slate-600">Allineamento nella Stanza</label>
@@ -443,10 +480,24 @@ const FURNITURE_CATALOG = [
 /**
  * Disegna un singolo arredo architettonico in 2D vista dall'alto su qualsiasi CanvasRenderingContext2D
  */
-function drawFurnitureSymbol(ctx, type, w, d, isSelected = false) {
+function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill = null) {
     ctx.save();
     const hw = w / 2;
     const hd = d / 2;
+
+    const shadeColor = (hex, amt) => {
+        if (typeof hex !== 'string' || !hex.startsWith('#')) return hex;
+        const num = parseInt(hex.slice(1), 16);
+        const r = Math.min(255, Math.max(0, (num >> 16) + amt));
+        const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amt));
+        const b = Math.min(255, Math.max(0, (num & 0x0000FF) + amt));
+        return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+    };
+
+    const upSeat = materialFill || '#f8fafc';
+    const upBack = typeof materialFill === 'string' ? shadeColor(materialFill, -22) : (materialFill || '#e2e8f0');
+    const upArm = typeof materialFill === 'string' ? shadeColor(materialFill, -12) : (materialFill || '#eef2f6');
+    const upBackCushion = typeof materialFill === 'string' ? shadeColor(materialFill, -8) : (materialFill || '#f1f5f9');
 
     // Ombra morbida sotto l'arredo (tranne tappeti)
     if (type !== 'rug' && type !== 'round_rug') {
@@ -546,13 +597,13 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false) {
             const cols = type === 'sofa3' ? 3 : 2;
             const cw = seatW / cols;
 
-            ctx.fillStyle = '#e2e8f0';
+            ctx.fillStyle = upBack;
             ctx.beginPath();
             ctx.roundRect(-hw, -hd, w, backH + 4, [10, 10, 4, 4]);
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#eef2f6';
+            ctx.fillStyle = upArm;
             ctx.beginPath();
             ctx.roundRect(-hw, -hd + 4, armW, d - 6, 9);
             ctx.fill();
@@ -563,7 +614,7 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false) {
             ctx.stroke();
 
             ctx.shadowColor = 'transparent';
-            ctx.fillStyle = '#f8fafc';
+            ctx.fillStyle = upSeat;
             for (let i = 0; i < cols; i++) {
                 const sx = -hw + armW + i * cw;
                 ctx.beginPath();
@@ -572,7 +623,7 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false) {
                 ctx.stroke();
             }
 
-            ctx.fillStyle = '#f1f5f9';
+            ctx.fillStyle = upBackCushion;
             for (let i = 0; i < cols; i++) {
                 const sx = -hw + armW + i * cw;
                 ctx.beginPath();
@@ -593,7 +644,7 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false) {
             const mainD = Math.min(95, d * 0.56);
             const chaiseW = Math.min(95, w * 0.38);
 
-            ctx.fillStyle = '#f8fafc';
+            ctx.fillStyle = upSeat;
             ctx.beginPath();
             ctx.roundRect(-hw, -hd, w, mainD, 10);
             ctx.fill();
@@ -605,13 +656,13 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false) {
             ctx.stroke();
 
             ctx.shadowColor = 'transparent';
-            ctx.fillStyle = '#e2e8f0';
+            ctx.fillStyle = upBack;
             ctx.beginPath();
             ctx.roundRect(-hw, -hd, w, backH, [10, 10, 4, 4]);
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#eef2f6';
+            ctx.fillStyle = upArm;
             ctx.beginPath();
             ctx.roundRect(-hw, -hd + 4, armW, mainD - 6, 9);
             ctx.fill();
@@ -625,7 +676,7 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false) {
             const seatWLeft = innerW - (chaiseW - armW);
             const colsLeft = 2;
             const cw = seatWLeft / colsLeft;
-            ctx.fillStyle = '#f8fafc';
+            ctx.fillStyle = upSeat;
             for (let i = 0; i < colsLeft; i++) {
                 ctx.beginPath();
                 ctx.roundRect(-hw + armW + i * cw + 1, -hd + backH, cw - 2, mainD - backH - 2, 7);
@@ -637,7 +688,7 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false) {
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#f1f5f9';
+            ctx.fillStyle = upBackCushion;
             for (let i = 0; i < colsLeft; i++) {
                 ctx.beginPath();
                 ctx.roundRect(-hw + armW + i * cw + 3, -hd + 5, cw - 6, backH * 0.85, 6);
@@ -657,12 +708,12 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false) {
         case 'armchair': {
             const armW = Math.min(16, w * 0.19);
             const backH = Math.min(20, d * 0.24);
-            ctx.fillStyle = '#e2e8f0';
+            ctx.fillStyle = upBack;
             ctx.beginPath();
             ctx.roundRect(-hw, -hd, w, backH + 4, [10, 10, 4, 4]);
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = '#eef2f6';
+            ctx.fillStyle = upArm;
             ctx.beginPath();
             ctx.roundRect(-hw, -hd + 4, armW, d - 6, 8);
             ctx.fill();
@@ -673,13 +724,13 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false) {
             ctx.stroke();
 
             ctx.shadowColor = 'transparent';
-            ctx.fillStyle = '#f8fafc';
+            ctx.fillStyle = upSeat;
             ctx.beginPath();
             ctx.roundRect(-hw + armW + 1, -hd + backH, w - armW * 2 - 2, d - backH - 2, 7);
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#f1f5f9';
+            ctx.fillStyle = upBackCushion;
             ctx.beginPath();
             ctx.roundRect(-hw + armW + 3, -hd + 4, w - armW * 2 - 6, backH * 0.85, 6);
             ctx.fill();
@@ -839,24 +890,35 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false) {
             break;
         }
         case 'bookshelf': {
+            // Struttura esterna vista dall'alto (schienale in alto, fronte aperto in basso)
             ctx.fillStyle = '#fef3c7';
             ctx.fillRect(-hw, -hd, w, d);
             ctx.strokeRect(-hw, -hd, w, d);
             ctx.shadowColor = 'transparent';
+
+            // Spessore schienale e fianchi laterali
+            const wallT = 4;
+            ctx.fillStyle = '#d97706';
+            ctx.fillRect(-hw, -hd, w, wallT);
+            ctx.fillRect(-hw, -hd, wallT, d);
+            ctx.fillRect(hw - wallT, -hd, wallT, d);
+
+            // Montanti verticali intermedi e dorsi dei libri visti dall'alto
             const bays = Math.max(2, Math.round(w / 40));
-            const bw = w / bays;
+            const bw = (w - wallT * 2) / bays;
             const bookColors = ['#60a5fa', '#f87171', '#34d399', '#fbbf24', '#a78bfa'];
             for (let i = 0; i < bays; i++) {
-                const bx = -hw + i * bw;
+                const bx = -hw + wallT + i * bw;
                 if (i > 0) {
-                    ctx.strokeStyle = strokeMain;
-                    ctx.beginPath();
-                    ctx.moveTo(bx, -hd); ctx.lineTo(bx, hd);
-                    ctx.stroke();
+                    ctx.fillStyle = '#d97706';
+                    ctx.fillRect(bx - 1.5, -hd + wallT, 3, d - wallT);
                 }
-                for (let b = 0; b < 4; b++) {
-                    ctx.fillStyle = bookColors[(i + b) % bookColors.length];
-                    ctx.fillRect(bx + 4 + b * ((bw - 8) / 4), -hd + 4, (bw - 12) / 4, d - 8);
+                const bookCount = Math.max(3, Math.floor((bw - 6) / 6));
+                const step = (bw - 6) / bookCount;
+                for (let b = 0; b < bookCount; b++) {
+                    const bookD = d - wallT - 5 - ((i + b) % 3) * 3;
+                    ctx.fillStyle = bookColors[(i * 2 + b) % bookColors.length];
+                    ctx.fillRect(bx + 3 + b * step, -hd + wallT + 1, Math.max(2.5, step - 1.5), Math.max(8, bookD));
                 }
             }
             break;
@@ -1311,7 +1373,7 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false) {
         }
         case 'pouf': {
             const r = Math.min(hw, hd);
-            ctx.fillStyle = '#e0e7ff';
+            ctx.fillStyle = materialFill || '#e0e7ff';
             ctx.strokeStyle = isSelected ? '#2563eb' : '#4f46e5';
             ctx.beginPath();
             ctx.arc(0, 0, r, 0, Math.PI * 2);
@@ -2160,7 +2222,7 @@ class FloorPlanApp {
 
         const hideAll = () => {
             ['propDimensionsGroup', 'propLengthRow', 'propWidthRow', 'propDepthRow', 'propThicknessRow',
-             'propRotationGroup', 'propAlignGroup', 'propOpeningGroup', 'propTextGroup', 'propRoomFloorGroup', 'inspectorFooterActions']
+             'propRotationGroup', 'propFurnitureMaterialGroup', 'propAlignGroup', 'propOpeningGroup', 'propTextGroup', 'propRoomFloorGroup', 'inspectorFooterActions']
                 .forEach(id => document.getElementById(id)?.classList.add('hidden'));
         };
         hideAll();
@@ -2212,6 +2274,9 @@ class FloorPlanApp {
             document.getElementById('propWidthRow').classList.remove('hidden');
             document.getElementById('propDepthRow').classList.remove('hidden');
             document.getElementById('propRotationGroup').classList.remove('hidden');
+            if (['sofa3', 'sofa2', 'sofaL', 'armchair', 'pouf'].includes(f.type)) {
+                document.getElementById('propFurnitureMaterialGroup').classList.remove('hidden');
+            }
             document.getElementById('propAlignGroup').classList.remove('hidden');
             document.getElementById('inspectorFooterActions').classList.remove('hidden');
 
@@ -2420,6 +2485,72 @@ class FloorPlanApp {
         };
         reader.readAsDataURL(file);
         event.target.value = '';
+    }
+
+    updateSelectedFurnitureMaterial(mat) {
+        if (!this.selected || this.selected.type !== 'furniture') return;
+        const f = this.plan.furniture.find(x => x.id === this.selected.id);
+        if (!f) return;
+        f.material = mat;
+        if (mat !== 'custom') delete f.customMaterialImg;
+        this.saveState();
+        this.render();
+    }
+
+    handleCustomFurnitureImage(event) {
+        const file = event.target.files?.[0];
+        if (!file || !this.selected || this.selected.type !== 'furniture') return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const c = document.createElement('canvas');
+                c.width = 160;
+                c.height = 160;
+                c.getContext('2d').drawImage(img, 0, 0, 160, 160);
+                const dataUrl = c.toDataURL('image/jpeg', 0.85);
+                const f = this.plan.furniture.find(x => x.id === this.selected.id);
+                if (!f) return;
+                f.material = 'custom';
+                f.customMaterialImg = dataUrl;
+                this.floorPatterns['furn_' + f.id] = this.ctx.createPattern(c, 'repeat');
+                this.saveState();
+                this.render();
+                this.showToast('Tessuto personalizzato applicato');
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+        event.target.value = '';
+    }
+
+    getFurnitureMaterialFill(f) {
+        if (!f || !f.material || f.material === 'none') return null;
+        const presets = {
+            linen: '#e7dfd3',
+            velvet_blue: '#2c4c6e',
+            velvet_green: '#3b5e4c',
+            leather_cognac: '#9a5534',
+            boucle_anthracite: '#475569'
+        };
+        if (presets[f.material]) return presets[f.material];
+        if (f.material === 'custom') {
+            let pat = this.floorPatterns['furn_' + f.id];
+            if (!pat && f.customMaterialImg) {
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas');
+                    c.width = 160;
+                    c.height = 160;
+                    c.getContext('2d').drawImage(img, 0, 0, 160, 160);
+                    this.floorPatterns['furn_' + f.id] = this.ctx.createPattern(c, 'repeat');
+                    this.render();
+                };
+                img.src = f.customMaterialImg;
+            }
+            return pat || null;
+        }
+        return null;
     }
 
     duplicateSelected() {
@@ -3254,10 +3385,11 @@ class FloorPlanApp {
     drawFurniture(ctx) {
         for (const f of this.plan.furniture) {
             const isSelected = this.selected?.type === 'furniture' && this.selected.id === f.id;
+            const matFill = this.getFurnitureMaterialFill(f);
             ctx.save();
             ctx.translate(f.x, f.y);
             ctx.rotate(((f.rotation || 0) * Math.PI) / 180);
-            drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected);
+            drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, matFill);
 
             if (isSelected) {
                 ctx.strokeStyle = '#2563eb';
