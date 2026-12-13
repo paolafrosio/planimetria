@@ -2186,23 +2186,44 @@ class FloorPlanApp {
         const EPS = 4;
         for (let i = 0; i < walls.length; i++) {
             const w1 = walls[i];
-            const dx = w1.x2 - w1.x1;
-            const dy = w1.y2 - w1.y1;
-            const lenSq = dx * dx + dy * dy;
-            if (lenSq < 1) continue;
+            const dx1 = w1.x2 - w1.x1;
+            const dy1 = w1.y2 - w1.y1;
+            const lenSq1 = dx1 * dx1 + dy1 * dy1;
+            if (lenSq1 < 1) continue;
 
-            for (let j = 0; j < walls.length; j++) {
-                if (i === j) continue;
+            for (let j = i + 1; j < walls.length; j++) {
                 const w2 = walls[j];
-                const endpoints = [{ x: w2.x1, y: w2.y1 }, { x: w2.x2, y: w2.y2 }];
-                for (const pt of endpoints) {
-                    const t = ((pt.x - w1.x1) * dx + (pt.y - w1.y1) * dy) / lenSq;
-                    if (t > 0.02 && t < 0.98) {
-                        const projX = w1.x1 + t * dx;
-                        const projY = w1.y1 + t * dy;
+                const dx2 = w2.x2 - w2.x1;
+                const dy2 = w2.y2 - w2.y1;
+                const lenSq2 = dx2 * dx2 + dy2 * dy2;
+                if (lenSq2 < 1) continue;
+
+                // 1. Giunzioni a T (estremità di un muro che appoggia su un altro muro)
+                const checkT = (pt, wa, dxa, dya, lenSqa, listA) => {
+                    const t = ((pt.x - wa.x1) * dxa + (pt.y - wa.y1) * dya) / lenSqa;
+                    if (t > 0.01 && t < 0.99) {
+                        const projX = wa.x1 + t * dxa;
+                        const projY = wa.y1 + t * dya;
                         if (Math.hypot(pt.x - projX, pt.y - projY) <= EPS) {
-                            splitPoints[i].push({ x: projX, y: projY, t });
+                            listA.push({ x: projX, y: projY, t });
                         }
+                    }
+                };
+                checkT({ x: w2.x1, y: w2.y1 }, w1, dx1, dy1, lenSq1, splitPoints[i]);
+                checkT({ x: w2.x2, y: w2.y2 }, w1, dx1, dy1, lenSq1, splitPoints[i]);
+                checkT({ x: w1.x1, y: w1.y1 }, w2, dx2, dy2, lenSq2, splitPoints[j]);
+                checkT({ x: w1.x2, y: w1.y2 }, w2, dx2, dy2, lenSq2, splitPoints[j]);
+
+                // 2. Incroci a X (due muri che si intersecano nel mezzo)
+                const denom = dx1 * dy2 - dy1 * dx2;
+                if (Math.abs(denom) > 1e-4) {
+                    const t = ((w2.x1 - w1.x1) * dy2 - (w2.y1 - w1.y1) * dx2) / denom;
+                    const u = ((w2.x1 - w1.x1) * dy1 - (w2.y1 - w1.y1) * dx1) / denom;
+                    if (t > 0.01 && t < 0.99 && u > 0.01 && u < 0.99) {
+                        const ix = w1.x1 + t * dx1;
+                        const iy = w1.y1 + t * dy1;
+                        splitPoints[i].push({ x: ix, y: iy, t });
+                        splitPoints[j].push({ x: ix, y: iy, t: u });
                     }
                 }
             }
@@ -2221,10 +2242,14 @@ class FloorPlanApp {
         for (let i = 0; i < walls.length; i++) {
             const pts = splitPoints[i].sort((a, b) => a.t - b.t);
             for (let k = 0; k < pts.length - 1; k++) {
-                if (pts[k + 1].t - pts[k].t < 0.01) continue;
+                if (pts[k + 1].t - pts[k].t < 0.005) continue;
                 const u = getVertexId(pts[k].x, pts[k].y);
                 const v = getVertexId(pts[k + 1].x, pts[k + 1].y);
                 if (u === v) continue;
+
+                // Evita archi duplicati sovrapposti
+                const exists = vertices[u].adj.some(idx => halfEdges[idx].to === v);
+                if (exists) continue;
 
                 const e1 = halfEdges.length;
                 halfEdges.push({ from: u, to: v, angle: Math.atan2(vertices[v].y - vertices[u].y, vertices[v].x - vertices[u].x), visited: false });
@@ -2246,7 +2271,7 @@ class FloorPlanApp {
             const cycle = [];
             let curr = i;
             let guard = 0;
-            while (!halfEdges[curr].visited && guard < 100) {
+            while (!halfEdges[curr].visited && guard < 120) {
                 halfEdges[curr].visited = true;
                 cycle.push(vertices[halfEdges[curr].from]);
                 const target = halfEdges[curr].to;
@@ -2255,11 +2280,12 @@ class FloorPlanApp {
                     vertices[halfEdges[curr].from].x - vertices[target].x
                 );
                 const adjList = vertices[target].adj;
-                let bestIdx = 0;
+                let bestIdx = adjList[0];
                 let minDelta = Infinity;
                 for (let a = 0; a < adjList.length; a++) {
                     const edgeIdx = adjList[a];
-                    let delta = halfEdges[edgeIdx].angle - revAngle;
+                    // Svolta più stretta a sinistra nel piano Y-down -> estrae i cicli interni orari (signedArea > 0)
+                    let delta = revAngle - halfEdges[edgeIdx].angle;
                     while (delta <= 1e-6) delta += Math.PI * 2;
                     if (delta < minDelta) {
                         minDelta = delta;
