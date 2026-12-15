@@ -55,7 +55,7 @@
                     </svg>
                 </div>
                 <div class="hidden sm:block">
-                    <h1 class="text-sm font-bold text-slate-900 leading-tight">HomePlan <span class="text-blue-600">2D</span></h1>
+                    <h1 class="text-sm font-bold text-slate-900 leading-tight">Progetta la tua casa <span class="text-blue-600">2D</span></h1>
                     <p class="text-[11px] text-slate-400 leading-tight">Planimetria & Interior CAD</p>
                 </div>
             </div>
@@ -1748,131 +1748,345 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             }
             break;
         }
-        case 'outdoor_tiles': {
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = materialFill || '#e2e8f0';
-            ctx.fillRect(-hw, -hd, w, d);
+       case 'outdoor_tiles': {
+    ctx.shadowColor = 'transparent';
+    if (materialFill && typeof materialFill === 'object' && materialFill.pattern) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-hw, -hd, w, d);
+        ctx.clip();
+        ctx.rotate((materialFill.angle * Math.PI) / 180);
+        const sc = (materialFill.scale || 100) / 100;
+        ctx.scale(sc, sc);
+        ctx.fillStyle = materialFill.pattern;
+        const span = Math.max(w, d, 3000) / sc;
+        ctx.fillRect(-span, -span, span * 2, span * 2);
+        ctx.restore();
+    } else {
+        ctx.fillStyle = (typeof materialFill === 'string' ? materialFill : null) || '#f8fafc';
+        ctx.fillRect(-hw, -hd, w, d);
 
-            const tileSize = 40;
-            ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            for (let x = -hw + tileSize; x < hw; x += tileSize) {
-                ctx.moveTo(x, -hd);
-                ctx.lineTo(x, hd);
-            }
-            for (let y = -hd + tileSize; y < hd; y += tileSize) {
-                ctx.moveTo(-hw, y);
-                ctx.lineTo(hw, y);
-            }
-            ctx.stroke();
-
-            ctx.strokeStyle = isSelected ? '#2563eb' : '#94a3b8';
-            ctx.lineWidth = 1.4;
-            ctx.strokeRect(-hw, -hd, w, d);
-            break;
+        // Griglia piastrelle standard 50x50 cm
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        const step = 50;
+        ctx.beginPath();
+        for (let x = -hw + step; x < hw; x += step) {
+            ctx.moveTo(x, -hd); ctx.lineTo(x, hd);
         }
-        case 'outdoor_grass': {
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = materialFill || '#65a30d';
-            ctx.beginPath();
-            ctx.roundRect(-hw, -hd, w, d, 6);
-            ctx.fill();
-
-            ctx.strokeStyle = '#3f6212';
-            ctx.lineWidth = 1.2;
-            const step = 28;
-            for (let gx = -hw + 14; gx < hw - 10; gx += step) {
-                for (let gy = -hd + 18; gy < hd - 10; gy += step) {
-                    const shift = ((Math.abs(Math.round(gx + gy)) % 3) - 1) * 4;
-                    ctx.beginPath();
-                    ctx.moveTo(gx + shift, gy + 4);
-                    ctx.lineTo(gx + shift - 3, gy - 4);
-                    ctx.moveTo(gx + shift, gy + 4);
-                    ctx.lineTo(gx + shift + 3, gy - 4);
-                    ctx.stroke();
-                }
-            }
-
-            ctx.strokeStyle = isSelected ? '#2563eb' : '#4d7c0f';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.roundRect(-hw, -hd, w, d, 6);
-            ctx.stroke();
-            break;
+        for (let y = -hd + step; y < hd; y += step) {
+            ctx.moveTo(-hw, y); ctx.lineTo(hw, y);
         }
-        case 'outdoor_tree': {
-            const r = Math.min(hw, hd);
-            ctx.fillStyle = materialFill || '#16a34a';
-            ctx.strokeStyle = isSelected ? '#2563eb' : '#14532d';
-            ctx.beginPath();
-            for (let i = 0; i < 12; i++) {
-                const a = (i * Math.PI * 2) / 12;
-                const rad = r * (i % 2 === 0 ? 0.96 : 0.82);
-                const px = Math.cos(a) * rad;
-                const py = Math.sin(a) * rad;
-                if (i === 0) ctx.moveTo(px, py);
-                else ctx.lineTo(px, py);
-            }
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
+        ctx.stroke();
+    }
 
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = '#22c55e';
-            ctx.beginPath();
-            ctx.arc(-r * 0.14, -r * 0.14, r * 0.56, 0, Math.PI * 2);
-            ctx.fill();
+    // Bordo perimetrale
+    ctx.strokeStyle = isSelected ? '#2563eb' : '#94a3b8';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-hw, -hd, w, d);
+    break;
+}
+     case 'outdoor_grass': {
+    ctx.save();
+    ctx.shadowColor = 'transparent';
 
-            ctx.fillStyle = '#78350f';
+    // Clippa tutto all'interno del rettangolo del prato
+    ctx.beginPath();
+    ctx.rect(-hw, -hd, w, d);
+    ctx.clip();
+
+    // 1. Base prato con leggera variazione cromatica naturale
+    if (typeof materialFill === 'string' && materialFill) {
+        ctx.fillStyle = materialFill;
+    } else {
+        const bgGrad = ctx.createLinearGradient(-hw, -hd, hw, hd);
+        bgGrad.addColorStop(0, '#bbf7d0');   // verde prato luminoso
+        bgGrad.addColorStop(0.5, '#86efac'); // verde medio
+        bgGrad.addColorStop(1, '#4ade80');   // verde leggermente più intenso
+        ctx.fillStyle = bgGrad;
+    }
+    ctx.fillRect(-hw, -hd, w, d);
+
+    // Funzione deterministica (non cambia durante lo zoom o il trascinamento)
+    const hash = (n) => {
+        const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+        return x - Math.floor(x);
+    };
+
+    // 2. Chiazze morbide di tonalità diverse (simula erba più folta/soleggiata)
+    const patchStep = 90;
+    let pIdx = 1;
+    for (let x = -hw; x < hw + patchStep; x += patchStep) {
+        for (let y = -hd; y < hd + patchStep; y += patchStep) {
+            const h1 = hash(pIdx++);
+            const h2 = hash(pIdx++);
+            const px = x + (h1 - 0.5) * 40;
+            const py = y + (h2 - 0.5) * 40;
+            const pr = 35 + h1 * 45;
+
             ctx.beginPath();
-            ctx.arc(0, 0, r * 0.14, 0, Math.PI * 2);
+            ctx.arc(px, py, pr, 0, Math.PI * 2);
+            ctx.fillStyle = h2 > 0.5
+                ? 'rgba(220, 252, 231, 0.28)' // chiazza chiara soleggiata
+                : 'rgba(22, 163, 74, 0.12)';   // chiazza verde più denso
             ctx.fill();
-            break;
         }
-        case 'outdoor_shrub': {
-            const r = Math.min(hw, hd);
-            ctx.fillStyle = materialFill || '#4d7c0f';
-            ctx.strokeStyle = isSelected ? '#2563eb' : '#365314';
-            ctx.beginPath();
-            for (let i = 0; i < 10; i++) {
-                const a = (i * Math.PI * 2) / 10;
-                const rad = r * (i % 2 === 0 ? 0.95 : 0.76);
-                const px = Math.cos(a) * rad;
-                const py = Math.sin(a) * rad;
-                if (i === 0) ctx.moveTo(px, py);
-                else ctx.lineTo(px, py);
-            }
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
+    }
 
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = '#84cc16';
-            ctx.beginPath();
-            ctx.arc(-r * 0.12, -r * 0.12, r * 0.45, 0, Math.PI * 2);
-            ctx.fill();
-            break;
+    // 3. Ciuffi d'erba (3 fili inclinati a ventaglio) sparsi in modo naturale
+    ctx.strokeStyle = 'rgba(21, 128, 61, 0.42)';
+    ctx.lineWidth = 1.1;
+    ctx.lineCap = 'round';
+
+    const tuftStep = 34;
+    let tIdx = 100;
+    ctx.beginPath();
+    for (let x = -hw + 12; x < hw - 8; x += tuftStep) {
+        for (let y = -hd + 14; y < hd - 8; y += tuftStep) {
+            const r1 = hash(tIdx++);
+            const r2 = hash(tIdx++);
+            // Salta qualche cella per evitare l'effetto "griglia ordinata"
+            if (r1 < 0.28) continue;
+
+            const tx = x + (r1 - 0.5) * 18;
+            const ty = y + (r2 - 0.5) * 18;
+            const h = 4.5 + r2 * 3.5;
+
+            // Filo sinistro
+            ctx.moveTo(tx - 1, ty);
+            ctx.lineTo(tx - 3.5, ty - h * 0.85);
+            // Filo centrale
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx + (r1 - 0.5) * 2, ty - h);
+            // Filo destro
+            ctx.moveTo(tx + 1, ty);
+            ctx.lineTo(tx + 3.5, ty - h * 0.85);
         }
+    }
+    ctx.stroke();
+
+    // 4. Leggera bordatura interna morbida (effetto taglio prato / aiuola)
+    ctx.strokeStyle = 'rgba(20, 83, 45, 0.18)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-hw, -hd, w, d);
+
+    ctx.restore();
+
+    // Bordo perimetrale nitido
+    ctx.strokeStyle = isSelected ? '#2563eb' : '#4ade80';
+    ctx.lineWidth = isSelected ? 2 : 1.2;
+    ctx.strokeRect(-hw, -hd, w, d);
+    break;
+}
+case 'outdoor_tree':
+case 'tree': {
+    const r = Math.min(hw, hd);
+    ctx.save();
+
+    // 1. Ombra morbida proiettata sul terreno
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+    ctx.shadowBlur = r * 0.18;
+    ctx.shadowOffsetX = r * 0.12;
+    ctx.shadowOffsetY = r * 0.14;
+
+    // Forma organica della chioma (contorno naturale a lobi)
+    const drawCanopyPath = (radius, lobes, wobble) => {
+        ctx.beginPath();
+        const steps = 64;
+        for (let i = 0; i <= steps; i++) {
+            const a = (i / steps) * Math.PI * 2;
+            const mod = 1
+                + Math.sin(a * lobes) * wobble
+                + Math.cos(a * (lobes + 3) + 1.1) * (wobble * 0.6);
+            const px = Math.cos(a) * radius * mod;
+            const py = Math.sin(a) * radius * mod;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+    };
+
+    // 2. Chioma principale con gradiente di luce naturale (luce da alto-sinistra)
+    const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+    grad.addColorStop(0, '#86efac');   // verde chiaro soleggiato
+    grad.addColorStop(0.55, '#22c55e'); // verde medio
+    grad.addColorStop(1, '#15803d');    // verde scuro bordo in ombra
+
+    drawCanopyPath(r * 0.92, 7, 0.055);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Disattiva ombra esterna per i dettagli interni
+    ctx.shadowColor = 'transparent';
+
+    // Bordo esterno sottile
+    ctx.strokeStyle = isSelected ? '#2563eb' : '#14532d';
+    ctx.lineWidth = isSelected ? 2 : 1.2;
+    ctx.stroke();
+
+    // 3. Ciuffo di fogliame interno decentrato (dà volume 3D)
+    ctx.save();
+    ctx.translate(-r * 0.12, -r * 0.12);
+    drawCanopyPath(r * 0.62, 5, 0.07);
+    ctx.fillStyle = 'rgba(187, 247, 208, 0.28)';
+    ctx.fill();
+    ctx.restore();
+
+    // 4. Ramificazioni interne stilizzate (stile CAD architettonico)
+    ctx.strokeStyle = 'rgba(20, 83, 45, 0.35)';
+    ctx.lineCap = 'round';
+    const branches = 6;
+    for (let i = 0; i < branches; i++) {
+        const angle = (i / branches) * Math.PI * 2 + 0.35;
+        const len = r * (0.48 + (i % 2) * 0.12);
+        const endX = Math.cos(angle) * len;
+        const endY = Math.sin(angle) * len;
+
+        // Ramo principale
+        ctx.lineWidth = Math.max(1.2, r * 0.035);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(
+            Math.cos(angle + 0.25) * (len * 0.5),
+            Math.sin(angle + 0.25) * (len * 0.5),
+            endX,
+            endY
+        );
+        ctx.stroke();
+
+        // Rametto secondario
+        ctx.lineWidth = Math.max(0.8, r * 0.02);
+        ctx.beginPath();
+        ctx.moveTo(endX * 0.55, endY * 0.55);
+        ctx.lineTo(
+            Math.cos(angle - 0.35) * (len * 0.85),
+            Math.sin(angle - 0.35) * (len * 0.85)
+        );
+        ctx.stroke();
+    }
+
+    // 5. Centro del tronco
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(2.5, r * 0.07), 0, Math.PI * 2);
+    ctx.fillStyle = '#78350f';
+    ctx.fill();
+
+    ctx.restore();
+    break;
+}
+case 'outdoor_shrub': {
+    const r = Math.min(hw, hd);
+    ctx.save();
+
+    // 1. Ombra morbida sul terreno
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.2)';
+    ctx.shadowBlur = r * 0.16;
+    ctx.shadowOffsetX = r * 0.08;
+    ctx.shadowOffsetY = r * 0.1;
+
+    // Funzione per contorno organico tondeggiante (senza spigoli)
+    const drawOrganicBush = (radius, lobes, phase) => {
+        ctx.beginPath();
+        const steps = 48;
+        for (let i = 0; i <= steps; i++) {
+            const a = (i / steps) * Math.PI * 2;
+            const mod = 1
+                + Math.sin(a * lobes + phase) * 0.075
+                + Math.cos(a * (lobes + 2) - phase) * 0.045;
+            const px = Math.cos(a) * radius * mod;
+            const py = Math.sin(a) * radius * mod;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+    };
+
+    // 2. Base della chioma con gradiente naturale (o colore personalizzato se scelto)
+    drawOrganicBush(r * 0.92, 6, 0.4);
+    if (typeof materialFill === 'string' && materialFill) {
+        ctx.fillStyle = materialFill;
+    } else {
+        const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+        grad.addColorStop(0, '#a3e635');   // verde lime illuminato
+        grad.addColorStop(0.55, '#65a30d'); // verde oliva medio
+        grad.addColorStop(1, '#3f6212');    // verde scuro in ombra
+        ctx.fillStyle = grad;
+    }
+    ctx.fill();
+
+    // Disattiva ombra per i dettagli interni
+    ctx.shadowColor = 'transparent';
+
+    // Bordo esterno sottile e naturale
+    ctx.strokeStyle = isSelected ? '#2563eb' : '#365314';
+    ctx.lineWidth = isSelected ? 2 : 1.1;
+    ctx.stroke();
+
+    // 3. Ciuffi di fogliame interni sovrapposti per dare volume
+    ctx.save();
+    ctx.translate(-r * 0.14, -r * 0.14);
+    drawOrganicBush(r * 0.58, 5, 1.5);
+    ctx.fillStyle = 'rgba(217, 249, 157, 0.35)';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(r * 0.16, r * 0.12);
+    drawOrganicBush(r * 0.46, 5, 2.8);
+    ctx.fillStyle = 'rgba(54, 83, 20, 0.22)';
+    ctx.fill();
+    ctx.restore();
+
+    // 4. Piccoli puntini / bacche o fiorellini discreti per arricchire la texture
+    const specks = [
+        { x: -0.35, y: -0.2, s: 0.05 },
+        { x: -0.1,  y: -0.42, s: 0.04 },
+        { x: 0.25,  y: -0.28, s: 0.045 },
+        { x: -0.28, y: 0.22, s: 0.04 },
+        { x: 0.15,  y: 0.3,  s: 0.045 }
+    ];
+    ctx.fillStyle = 'rgba(254, 249, 195, 0.55)';
+    for (const sp of specks) {
+        ctx.beginPath();
+        ctx.arc(r * sp.x, r * sp.y, Math.max(1.2, r * sp.s), 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.restore();
+    break;
+}
 
 case 'balcony': {
             ctx.shadowColor = 'transparent';
-            // Soletta / pavimento del balcone
-            ctx.fillStyle = materialFill || '#f1f5f9';
-            ctx.fillRect(-hw, -hd, w, d);
+            if (materialFill && typeof materialFill === 'object' && materialFill.pattern) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(-hw, -hd, w, d);
+                ctx.clip();
+                ctx.rotate((materialFill.angle * Math.PI) / 180);
+                const sc = (materialFill.scale || 100) / 100;
+                ctx.scale(sc, sc);
+                ctx.fillStyle = materialFill.pattern;
+                ctx.fillRect(-3000, -3000, 6000, 6000);
+                ctx.restore();
+            } else {
+                // Soletta / pavimento neutro del balcone
+                ctx.fillStyle = materialFill || '#f1f5f9';
+                ctx.fillRect(-hw, -hd, w, d);
 
-            // Tratteggio piastrelle / giunti soletta
-            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-            ctx.lineWidth = 1;
-            const step = 40;
-            ctx.beginPath();
-            for (let x = -hw + step; x < hw; x += step) {
-                ctx.moveTo(x, -hd); ctx.lineTo(x, hd);
+                // Tratteggio piastrelle / giunti soletta
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                ctx.lineWidth = 1;
+                const step = 40;
+                ctx.beginPath();
+                for (let x = -hw + step; x < hw; x += step) {
+                    ctx.moveTo(x, -hd); ctx.lineTo(x, hd);
+                }
+                for (let y = -hd + step; y < hd; y += step) {
+                    ctx.moveTo(-hw, y); ctx.lineTo(hw, y);
+                }
+                ctx.stroke();
             }
-            for (let y = -hd + step; y < hd; y += step) {
-                ctx.moveTo(-hw, y); ctx.lineTo(hw, y);
-            }
-            ctx.stroke();
 
             // Linea di attacco al muro (lato superiore -hd)
             ctx.strokeStyle = '#94a3b8';
@@ -2882,14 +3096,20 @@ class FloorPlanApp {
             document.getElementById('propWidthRow').classList.remove('hidden');
             document.getElementById('propDepthRow').classList.remove('hidden');
             document.getElementById('propRotationGroup').classList.remove('hidden');
-            if (!['pillar', 'round_pillar', 'stairs','balcony', 'shower', 'walkin_shower', 'wall_tv'].includes(f.type)) {
-                document.getElementById('propFurnitureMaterialGroup').classList.remove('hidden');
+if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 'walkin_shower', 'wall_tv'].includes(f.type)) {                document.getElementById('propFurnitureMaterialGroup').classList.remove('hidden');
                 const picker = document.getElementById('propCustomColorPicker');
                 if (picker && typeof f.material === 'string' && f.material.startsWith('#')) {
                     picker.value = f.material;
                 }
             }
             document.getElementById('propAlignGroup').classList.remove('hidden');
+            if (['balcony', 'outdoor_tiles'].includes(f.type)) {
+                document.getElementById('propRoomFloorGroup').classList.remove('hidden');
+                document.getElementById('propFloorAngleRange').value = f.floorAngle || 0;
+                document.getElementById('propFloorAngle').value = f.floorAngle || 0;
+                document.getElementById('propFloorScaleRange').value = f.floorScale || 100;
+                document.getElementById('propFloorScaleVal').textContent = `${f.floorScale || 100}%`;
+            }
             document.getElementById('inspectorFooterActions').classList.remove('hidden');
 
             document.getElementById('propWidthLabel').textContent = `Larghezza (${this.unit})`;
@@ -3120,37 +3340,64 @@ class FloorPlanApp {
         this.render();
     }
 
-    updateSelectedFloor(floorType) {
-        if (!this.selected || this.selected.type !== 'room') return;
-        const id = this.selected.id;
-        if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'none', angle: 0, scale: 100 };
-        this.plan.roomStyles[id].floor = floorType;
-        if (floorType !== 'custom') delete this.plan.roomStyles[id].customImg;
+  updateSelectedFloor(floorType) {
+        if (!this.selected) return;
+        if (this.selected.type === 'room') {
+            const id = this.selected.id;
+            if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'none', angle: 0, scale: 100 };
+            this.plan.roomStyles[id].floor = floorType;
+            if (floorType !== 'custom') delete this.plan.roomStyles[id].customImg;
+        } else if (this.selected.type === 'furniture') {
+            const f = this.plan.furniture.find(x => x.id === this.selected.id);
+            if (!f || !['balcony', 'outdoor_tiles'].includes(f.type)) return;
+            f.floor = floorType;
+            if (floorType !== 'custom') delete f.customFloorImg;
+        } else {
+            return;
+        }
         this.saveState();
         this.updateInspector();
         this.render();
     }
 
     updateSelectedFloorAngle(angle) {
-        if (!this.selected || this.selected.type !== 'room' || isNaN(angle)) return;
-        const id = this.selected.id;
-        if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'parquet', angle: 0, scale: 100 };
-        this.plan.roomStyles[id].angle = angle;
+        if (!this.selected || isNaN(angle)) return;
+        if (this.selected.type === 'room') {
+            const id = this.selected.id;
+            if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'parquet', angle: 0, scale: 100 };
+            this.plan.roomStyles[id].angle = angle;
+            this._key = 'floorAngle_' + id;
+        } else if (this.selected.type === 'furniture') {
+            const f = this.plan.furniture.find(x => x.id === this.selected.id);
+            if (!f || !['balcony', 'outdoor_tiles'].includes(f.type)) return;
+            f.floorAngle = angle;
+            this._key = 'floorAngle_' + f.id;
+        } else {
+            return;
+        }
         document.getElementById('propFloorAngleRange').value = angle;
         document.getElementById('propFloorAngle').value = angle;
-        this._key = 'floorAngle_' + id;   // raggruppa i passi di undo
         this.saveState();
         this._key = null;
         this.render();
     }
 
     updateSelectedFloorScale(scale) {
-        if (!this.selected || this.selected.type !== 'room' || isNaN(scale)) return;
-        const id = this.selected.id;
-        if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'parquet', angle: 0, scale: 100 };
-        this.plan.roomStyles[id].scale = scale;
+        if (!this.selected || isNaN(scale)) return;
+        if (this.selected.type === 'room') {
+            const id = this.selected.id;
+            if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'parquet', angle: 0, scale: 100 };
+            this.plan.roomStyles[id].scale = scale;
+            this._key = 'floorScale_' + id;
+        } else if (this.selected.type === 'furniture') {
+            const f = this.plan.furniture.find(x => x.id === this.selected.id);
+            if (!f || !['balcony', 'outdoor_tiles'].includes(f.type)) return;
+            f.floorScale = scale;
+            this._key = 'floorScale_' + f.id;
+        } else {
+            return;
+        }
         document.getElementById('propFloorScaleVal').textContent = `${scale}%`;
-        this._key = 'floorScale_' + id;   // raggruppa i passi di undo
         this.saveState();
         this._key = null;
         this.render();
@@ -3158,7 +3405,7 @@ class FloorPlanApp {
 
     handleCustomFloorImage(event) {
         const file = event.target.files?.[0];
-        if (!file || !this.selected || this.selected.type !== 'room') return;
+        if (!file || !this.selected) return;
         const reader = new FileReader();
         reader.onload = (e) => {
             const img = new Image();
@@ -3166,14 +3413,22 @@ class FloorPlanApp {
                 const c = document.createElement('canvas');
                 c.width = 256;
                 c.height = 256;
-                const g = c.getContext('2d');
-                g.drawImage(img, 0, 0, 256, 256);
+                c.getContext('2d').drawImage(img, 0, 0, 256, 256);
                 const dataUrl = c.toDataURL('image/jpeg', 0.85);
-                const id = this.selected.id;
-                if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'custom', angle: 0, scale: 100 };
-                this.plan.roomStyles[id].floor = 'custom';
-                this.plan.roomStyles[id].customImg = dataUrl;
-                this.floorPatterns['custom_' + id] = this.ctx.createPattern(c, 'repeat');
+
+                if (this.selected.type === 'room') {
+                    const id = this.selected.id;
+                    if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'custom', angle: 0, scale: 100 };
+                    this.plan.roomStyles[id].floor = 'custom';
+                    this.plan.roomStyles[id].customImg = dataUrl;
+                    this.floorPatterns['custom_' + id] = this.ctx.createPattern(c, 'repeat');
+                } else if (this.selected.type === 'furniture') {
+                    const f = this.plan.furniture.find(x => x.id === this.selected.id);
+                    if (!f || !['balcony', 'outdoor_tiles'].includes(f.type)) return;
+                    f.floor = 'custom';
+                    f.customFloorImg = dataUrl;
+                    this.floorPatterns['custom_' + f.id] = this.ctx.createPattern(c, 'repeat');
+                }
                 this.saveState();
                 this.render();
                 this.showToast('Texture personalizzata applicata');
@@ -3956,10 +4211,11 @@ class FloorPlanApp {
         ctx.translate(this.panX, this.panY);
         ctx.scale(this.zoom, this.zoom);
 
+this.drawFurniture(ctx, true);
         this.drawRooms(ctx);
         this.drawWalls(ctx);
         this.drawOpenings(ctx);
-        this.drawFurniture(ctx);
+        this.drawFurniture(ctx, false);
 
    if (this.showDimensions && this.selected?.type === 'furniture') {
             this.drawSelectedClearances(ctx);
@@ -4306,19 +4562,51 @@ class FloorPlanApp {
         ctx.restore();
     }
 
-    /* ---- Arredi ---- */
-    drawFurniture(ctx) {
-        const sortedFurniture = [...this.plan.furniture].sort((a, b) => {
-const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_grass'].includes(t);            return (isBase(a.type) ? 0 : 1) - (isBase(b.type) ? 0 : 1);
+/* ---- Arredi ---- */
+drawFurniture(ctx, onlyGrass = false) {
+        const items = this.plan.furniture.filter(f =>
+            onlyGrass ? f.type === 'outdoor_grass' : f.type !== 'outdoor_grass'
+        );
+        const sortedFurniture = [...items].sort((a, b) => {
+            const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles'].includes(t);
+            return (isBase(a.type) ? 0 : 1) - (isBase(b.type) ? 0 : 1);
         });
         for (const f of sortedFurniture) {
             const isSelected = this.selected?.type === 'furniture' && this.selected.id === f.id;
             const matFill = this.getFurnitureMaterialFill(f);
+
+            let balconyStyle = null;
+            if (['balcony', 'outdoor_tiles'].includes(f.type) && f.floor && f.floor !== 'none') {
+                let pat = f.floor === 'custom'
+                    ? this.floorPatterns['custom_' + f.id]
+                    : this.floorPatterns[f.floor];
+
+                if (!pat && f.floor === 'custom' && f.customFloorImg) {
+                    const img = new Image();
+                    img.onload = () => {
+                        const c = document.createElement('canvas');
+                        c.width = 256;
+                        c.height = 256;
+                        c.getContext('2d').drawImage(img, 0, 0, 256, 256);
+                        this.floorPatterns['custom_' + f.id] = this.ctx.createPattern(c, 'repeat');
+                        this.render();
+                    };
+                    img.src = f.customFloorImg;
+                }
+                if (pat) {
+                    balconyStyle = {
+                        pattern: pat,
+                        angle: f.floorAngle || 0,
+                        scale: f.floorScale || 100
+                    };
+                }
+            }
+
             ctx.save();
             ctx.translate(f.x, f.y);
             ctx.rotate(((f.rotation || 0) * Math.PI) / 180);
-            drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, matFill);
-
+const fillArg = ['balcony', 'outdoor_tiles'].includes(f.type) ? balconyStyle : matFill;
+drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
             if (isSelected) {
                 ctx.strokeStyle = '#2563eb';
                 ctx.lineWidth = 1.6;
@@ -5144,10 +5432,11 @@ const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_gr
             this.ctx.save();
             this.ctx.scale(pxPerCm, pxPerCm);
             this.ctx.translate(-minX, -minY);
+           this.drawFurniture(this.ctx, true);
             this.drawRooms(this.ctx);
             this.drawWalls(this.ctx);
             this.drawOpenings(this.ctx);
-            this.drawFurniture(this.ctx);
+            this.drawFurniture(this.ctx, false);
             if (this.showDimensions) this.drawDimensions(this.ctx);
             this.drawLabels(this.ctx);
             this.ctx.restore();
@@ -5186,3 +5475,4 @@ window.app = new FloorPlanApp();
 </script>
 </body>
 </html>
+
