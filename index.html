@@ -4231,20 +4231,23 @@ this.drawFurniture(ctx, true);
 this.drawLabels(ctx);
         this.drawToolPreviews(ctx);
 
-        if (this._highlightAnim) {
+    if (this._highlightAnim) {
             const elapsed = performance.now() - this._highlightAnim.start;
-            const duration = 1200; // 1.2 secondi
+            const duration = 700; // 0.7 secondi, rapido e netto
             if (elapsed < duration) {
                 const hf = this.plan.furniture.find(x => x.id === this._highlightAnim.id);
                 if (hf) {
-                    const p = elapsed / duration;
-                    const baseR = Math.max(hf.w, hf.d) * 0.6;
+                    const alpha = 1 - (elapsed / duration);
                     ctx.save();
-                    ctx.strokeStyle = `rgba(37, 99, 235, ${1 - p})`;
-                    ctx.fillStyle = `rgba(59, 130, 246, ${(1 - p) * 0.25})`;
-                    ctx.lineWidth = 4;
+                    ctx.translate(hf.x, hf.y);
+                    ctx.rotate(((hf.rotation || 0) * Math.PI) / 180);
+                    ctx.shadowColor = `rgba(37, 99, 235, ${alpha})`;
+                    ctx.shadowBlur = 28;
+                    ctx.fillStyle = `rgba(59, 130, 246, ${alpha * 0.35})`;
+                    ctx.strokeStyle = `rgba(37, 99, 235, ${alpha})`;
+                    ctx.lineWidth = 3;
                     ctx.beginPath();
-                    ctx.arc(hf.x, hf.y, baseR + p * 75, 0, Math.PI * 2);
+                    ctx.roundRect(-hf.w / 2 - 4, -hf.d / 2 - 4, hf.w + 8, hf.d + 8, 8);
                     ctx.fill();
                     ctx.stroke();
                     ctx.restore();
