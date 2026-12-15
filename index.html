@@ -5265,6 +5265,7 @@ window.addEventListener('mouseup', () => {
 /* ===================== QUOTE COMPLETO + EDIT DIRETTO ===================== */
 (() => {
 const P = FloorPlanApp.prototype;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 function stretchPlanAlongAxis(app, axis, splitCoord, deltaCm) {
     if (Math.abs(deltaCm) < 0.1) return;
