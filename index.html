@@ -4718,11 +4718,25 @@ P.detectRooms = function () {
 };
 
 P.drawDimensions = function (ctx) {
-    if (!this.detectedRooms.length) return base.drawDimensions.call(this, ctx);
     ctx.save();
     ctx.font = '600 11px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+
+    const drawTag = (x, y, txt, isTotal = false) => {
+        const tw = ctx.measureText(txt).width + 10;
+        ctx.fillStyle = isTotal ? '#1e293b' : 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeStyle = isTotal ? '#0f172a' : 'rgba(148, 163, 184, 0.85)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(x - tw / 2, y - 8, tw, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = isTotal ? '#ffffff' : '#1d4ed8';
+        ctx.fillText(txt, x, y);
+    };
+
+    // 1. PARZIALI INTERNI (per ogni stanza rilevata)
     for (const r of this.detectedRooms) {
         let pts = r.inner.filter((p, i, a) => dist(p, a[(i + 1) % a.length]) > 1);
         pts = pts.filter((p, i, a) => {
@@ -4731,16 +4745,79 @@ P.drawDimensions = function (ctx) {
         });
         pts.forEach((a, i) => {
             const b = pts[(i + 1) % pts.length], L = dist(a, b);
-            if (L < 60) return;
-            const x = (a.x + b.x) / 2 - (b.y - a.y) / L * 13;
-            const y = (a.y + b.y) / 2 + (b.x - a.x) / L * 13;
-            const txt = this.formatDim(L), tw = ctx.measureText(txt).width + 8;
-            ctx.fillStyle = 'rgba(255,255,255,0.9)';
-            ctx.fillRect(x - tw / 2, y - 7, tw, 14);
-            ctx.fillStyle = '#1d4ed8';
-            ctx.fillText(txt, x, y);
+            if (L < 40) return;
+            const x = (a.x + b.x) / 2 - (b.y - a.y) / L * 14;
+            const y = (a.y + b.y) / 2 + (b.x - a.x) / L * 14;
+            drawTag(x, y, this.formatDim(L), false);
         });
     }
+
+    // 2. PARZIALI ESTERNI (muri perimetrali sul lato esterno)
+    for (const w of this.plan.walls) {
+        const L = dist(end(w, 1), end(w, 2));
+        if (L < 30) continue;
+        const mx = (w.x1 + w.x2) / 2, my = (w.y1 + w.y2) / 2;
+        const nx = -(w.y2 - w.y1) / L, ny = (w.x2 - w.x1) / L;
+        const off = w.thickness / 2 + 16;
+
+        const p1 = { x: mx + nx * off, y: my + ny * off };
+        const p2 = { x: mx - nx * off, y: my - ny * off };
+        const in1 = this.detectedRooms.some(r => this.pointInPolygon(p1, r.points));
+        const in2 = this.detectedRooms.some(r => this.pointInPolygon(p2, r.points));
+
+        // Disegna solo se uno dei due lati dà verso l'esterno
+        if (in1 !== in2) {
+            const ext = in1 ? p2 : p1;
+            drawTag(ext.x, ext.y, this.formatDim(L), false);
+        }
+    }
+
+    // 3. TOTALI ESTERNI (ingombro massimo edificio con linee di quota)
+    if (this.plan.walls.length >= 2) {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        this.plan.walls.forEach(w => {
+            const ht = w.thickness / 2;
+            minX = Math.min(minX, w.x1 - ht, w.x2 - ht);
+            minY = Math.min(minY, w.y1 - ht, w.y2 - ht);
+            maxX = Math.max(maxX, w.x1 + ht, w.x2 + ht);
+            maxY = Math.max(maxY, w.y1 + ht, w.y2 + ht);
+        });
+
+        const totW = maxX - minX;
+        const totH = maxY - minY;
+        const pad = 42;
+
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 3]);
+
+        // Quota totale orizzontale (in alto)
+        if (totW > 40) {
+            const yLine = minY - pad;
+            ctx.beginPath();
+            ctx.moveTo(minX, minY - 6); ctx.lineTo(minX, yLine - 4);
+            ctx.moveTo(maxX, minY - 6); ctx.lineTo(maxX, yLine - 4);
+            ctx.moveTo(minX, yLine); ctx.lineTo(maxX, yLine);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            drawTag((minX + maxX) / 2, yLine, `TOT ${this.formatDim(totW)}`, true);
+            ctx.setLineDash([4, 3]);
+        }
+
+        // Quota totale verticale (a sinistra)
+        if (totH > 40) {
+            const xLine = minX - pad;
+            ctx.beginPath();
+            ctx.moveTo(minX - 6, minY); ctx.lineTo(xLine - 4, minY);
+            ctx.moveTo(minX - 6, maxY); ctx.lineTo(xLine - 4, maxY);
+            ctx.moveTo(xLine, minY); ctx.lineTo(xLine, maxY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            drawTag(xLine, (minY + maxY) / 2, `TOT ${this.formatDim(totH)}`, true);
+        }
+        ctx.setLineDash([]);
+    }
+
     ctx.restore();
 };
 
