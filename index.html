@@ -4846,13 +4846,13 @@ P.drawDimensions = function (ctx) {
             drawTag(xLine, (y1 + y2) / 2, label, style);
         };
 
-        // Quote Orizzontali (in alto)
-        if (netW > 40) drawDimLineH(nMinX, nMaxX, nMinY, lMinY - padNet, `NETTO ${this.formatDim(netW)}`, 'net');
-        if (lordW > 40) drawDimLineH(lMinX, lMaxX, lMinY - 4, lMinY - padLord, `LORDO ${this.formatDim(lordW)}`, 'lord');
+       // Quote Orizzontali (in alto)
+        if (netW > 40) drawDimLineH(nMinX, nMaxX, nMinY, lMinY - padNet, this.formatDim(netW), 'net');
+        if (lordW > 40) drawDimLineH(lMinX, lMaxX, lMinY - 4, lMinY - padLord, this.formatDim(lordW), 'lord');
 
         // Quote Verticali (a sinistra)
-        if (netH > 40) drawDimLineV(nMinY, nMaxY, nMinX, lMinX - padNet, `NETTO ${this.formatDim(netH)}`, 'net');
-        if (lordH > 40) drawDimLineV(lMinY, lMaxY, lMinX - 4, lMinX - padLord, `LORDO ${this.formatDim(lordH)}`, 'lord');
+        if (netH > 40) drawDimLineV(nMinY, nMaxY, nMinX, lMinX - padNet, this.formatDim(netH), 'net');
+        if (lordH > 40) drawDimLineV(lMinY, lMaxY, lMinX - 4, lMinX - padLord, this.formatDim(lordH), 'lord');
     }
 
     ctx.restore();
