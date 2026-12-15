@@ -1749,42 +1749,43 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             break;
         }
        case 'outdoor_tiles': {
-            ctx.shadowColor = 'transparent';
-            if (materialFill && typeof materialFill === 'object' && materialFill.pattern) {
-                ctx.save();
-                ctx.beginPath();
-                ctx.rect(-hw, -hd, w, d);
-                ctx.clip();
-                ctx.rotate((materialFill.angle * Math.PI) / 180);
-                const sc = (materialFill.scale || 100) / 100;
-                ctx.scale(sc, sc);
-                ctx.fillStyle = materialFill.pattern;
-                ctx.fillRect(-3000, -3000, 6000, 6000);
-                ctx.restore();
-            } else {
-                ctx.fillStyle = materialFill || '#f8fafc';
-                ctx.fillRect(-hw, -hd, w, d);
+    ctx.shadowColor = 'transparent';
+    if (materialFill && typeof materialFill === 'object' && materialFill.pattern) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-hw, -hd, w, d);
+        ctx.clip();
+        ctx.rotate((materialFill.angle * Math.PI) / 180);
+        const sc = (materialFill.scale || 100) / 100;
+        ctx.scale(sc, sc);
+        ctx.fillStyle = materialFill.pattern;
+        const span = Math.max(w, d, 3000) / sc;
+        ctx.fillRect(-span, -span, span * 2, span * 2);
+        ctx.restore();
+    } else {
+        ctx.fillStyle = (typeof materialFill === 'string' ? materialFill : null) || '#f8fafc';
+        ctx.fillRect(-hw, -hd, w, d);
 
-                // Griglia piastrelle standard 50x50 cm
-                ctx.strokeStyle = '#cbd5e1';
-                ctx.lineWidth = 1;
-                const step = 50;
-                ctx.beginPath();
-                for (let x = -hw + step; x < hw; x += step) {
-                    ctx.moveTo(x, -hd); ctx.lineTo(x, hd);
-                }
-                for (let y = -hd + step; y < hd; y += step) {
-                    ctx.moveTo(-hw, y); ctx.lineTo(hw, y);
-                }
-                ctx.stroke();
-            }
-
-            // Bordo perimetrale
-            ctx.strokeStyle = isSelected ? '#2563eb' : '#94a3b8';
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(-hw, -hd, w, d);
-            break;
+        // Griglia piastrelle standard 50x50 cm
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        const step = 50;
+        ctx.beginPath();
+        for (let x = -hw + step; x < hw; x += step) {
+            ctx.moveTo(x, -hd); ctx.lineTo(x, hd);
         }
+        for (let y = -hd + step; y < hd; y += step) {
+            ctx.moveTo(-hw, y); ctx.lineTo(hw, y);
+        }
+        ctx.stroke();
+    }
+
+    // Bordo perimetrale
+    ctx.strokeStyle = isSelected ? '#2563eb' : '#94a3b8';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-hw, -hd, w, d);
+    break;
+}
         case 'outdoor_grass': {
             ctx.shadowColor = 'transparent';
             ctx.fillStyle = materialFill || '#65a30d';
@@ -2908,8 +2909,7 @@ class FloorPlanApp {
             document.getElementById('propWidthRow').classList.remove('hidden');
             document.getElementById('propDepthRow').classList.remove('hidden');
             document.getElementById('propRotationGroup').classList.remove('hidden');
-            if (!['pillar', 'round_pillar', 'stairs','balcony', 'shower', 'walkin_shower', 'wall_tv'].includes(f.type)) {
-                document.getElementById('propFurnitureMaterialGroup').classList.remove('hidden');
+if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 'walkin_shower', 'wall_tv'].includes(f.type)) {                document.getElementById('propFurnitureMaterialGroup').classList.remove('hidden');
                 const picker = document.getElementById('propCustomColorPicker');
                 if (picker && typeof f.material === 'string' && f.material.startsWith('#')) {
                     picker.value = f.material;
@@ -4414,8 +4414,8 @@ class FloorPlanApp {
             ctx.save();
             ctx.translate(f.x, f.y);
             ctx.rotate(((f.rotation || 0) * Math.PI) / 180);
-            drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, balconyStyle || matFill);
-
+const fillArg = ['balcony', 'outdoor_tiles'].includes(f.type) ? balconyStyle : matFill;
+drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
             if (isSelected) {
                 ctx.strokeStyle = '#2563eb';
                 ctx.lineWidth = 1.6;
