@@ -3537,7 +3537,7 @@ class FloorPlanApp {
         }, { passive: false });
         this.canvas.addEventListener('touchend', () => { pinch = null; }, { passive: true });
 
-        // --- Maniglie di rotazione / ridimensionamento dell'arredo selezionato ---
+      // --- Maniglie di rotazione / ridimensionamento dell'arredo selezionato ---
         window.addEventListener('mousedown', e => {
             const f = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
             if (!f) return;
@@ -3548,8 +3548,20 @@ class FloorPlanApp {
             const lx = dx * Math.cos(rad) - dy * Math.sin(rad), ly = dx * Math.sin(rad) + dy * Math.cos(rad);
             if (dist({ x: lx, y: ly }, { x: 0, y: -f.d / 2 - 22 }) < 11) {
                 this._furnHandle = { mode: 'rot', f }; e.stopImmediatePropagation();
-            } else if (Math.abs(Math.abs(lx) - f.w / 2) < 9 && Math.abs(Math.abs(ly) - f.d / 2) < 9) {
-                this._furnHandle = { mode: 'size', f }; e.stopImmediatePropagation();
+            } else if (Math.abs(Math.abs(lx) - f.w / 2) < 10 && Math.abs(Math.abs(ly) - f.d / 2) < 10) {
+                const sx = lx >= 0 ? 1 : -1;
+                const sy = ly >= 0 ? 1 : -1;
+                const rotRad = ((f.rotation || 0) * Math.PI) / 180;
+                const cos = Math.cos(rotRad), sin = Math.sin(rotRad);
+                // Calcola le coordinate mondo dell'angolo OPPOSTO da tenere fisso
+                const oppLocalX = -sx * (f.w / 2);
+                const oppLocalY = -sy * (f.d / 2);
+                const anchorWorld = {
+                    x: f.x + oppLocalX * cos - oppLocalY * sin,
+                    y: f.y + oppLocalX * sin + oppLocalY * cos
+                };
+                this._furnHandle = { mode: 'size', f, sx, sy, anchorWorld };
+                e.stopImmediatePropagation();
             }
         }, true);
 
@@ -3563,12 +3575,25 @@ class FloorPlanApp {
                 if (this.snapEnabled) deg = Math.round(deg / 15) * 15;
                 f.rotation = deg % 360;
             } else {
-                const rad = -((f.rotation || 0) * Math.PI) / 180;
-                const dx = wp.x - f.x, dy = wp.y - f.y;
-                const lx = Math.abs(dx * Math.cos(rad) - dy * Math.sin(rad)) * 2;
-                const ly = Math.abs(dx * Math.sin(rad) + dy * Math.cos(rad)) * 2;
-                f.w = Math.max(20, this.snapEnabled ? Math.round(lx / 5) * 5 : Math.round(lx));
-                f.d = Math.max(20, this.snapEnabled ? Math.round(ly / 5) * 5 : Math.round(ly));
+                const { sx, sy, anchorWorld } = this._furnHandle;
+                const rotRad = ((f.rotation || 0) * Math.PI) / 180;
+                const cos = Math.cos(rotRad), sin = Math.sin(rotRad);
+                // Vettore dall'angolo opposto fisso al cursore nel sistema locale dell'oggetto
+                const vx = wp.x - anchorWorld.x;
+                const vy = wp.y - anchorWorld.y;
+                const localSpanX = (vx * cos + vy * sin) * sx;
+                const localSpanY = (-vx * sin + vy * cos) * sy;
+
+                const newW = Math.max(20, this.snapEnabled ? Math.round(localSpanX / 5) * 5 : Math.round(localSpanX));
+                const newD = Math.max(20, this.snapEnabled ? Math.round(localSpanY / 5) * 5 : Math.round(localSpanY));
+
+                f.w = newW;
+                f.d = newD;
+                // Ricalcola il centro dell'oggetto mantenendo fermo l'angolo opposto
+                const centerLocalX = sx * (newW / 2);
+                const centerLocalY = sy * (newD / 2);
+                f.x = anchorWorld.x + centerLocalX * cos - centerLocalY * sin;
+                f.y = anchorWorld.y + centerLocalX * sin + centerLocalY * cos;
             }
             this.updateInspector();
             this.render();
@@ -4331,6 +4356,36 @@ const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_gr
     drawSelectedClearances(ctx) {
         const f = this.plan.furniture.find(x => x.id === this.selected?.id);
         if (!f) return;
+
+        // Per il balcone (o elementi esterni) mostra solo Lunghezza e Profondità pulite
+        const isInsideRoom = this.detectedRooms.some(r => this.pointInPolygon({ x: f.x, y: f.y }, r.points));
+        if (f.type === 'balcony' || !isInsideRoom) {
+            ctx.save();
+            ctx.translate(f.x, f.y);
+            ctx.rotate(((f.rotation || 0) * Math.PI) / 180);
+            ctx.font = '600 11px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const drawCleanBadge = (bx, by, text) => {
+                const tw = ctx.measureText(text).width + 10;
+                ctx.fillStyle = '#eff6ff';
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.roundRect(bx - tw / 2, by - 8, tw, 16, 4);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#1d4ed8';
+                ctx.fillText(text, bx, by);
+            };
+
+            // Larghezza (sul lato inferiore) e Profondità/Altezza (sul lato destro)
+            drawCleanBadge(0, f.d / 2 + 16, this.formatDim(f.w));
+            drawCleanBadge(f.w / 2 + 28, 0, this.formatDim(f.d));
+            ctx.restore();
+            return;
+        }
 
         // --- Distanze dai muri ---
         if (this.plan.walls.length) {
