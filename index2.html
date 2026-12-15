@@ -2882,7 +2882,7 @@ class FloorPlanApp {
             document.getElementById('propWidthRow').classList.remove('hidden');
             document.getElementById('propDepthRow').classList.remove('hidden');
             document.getElementById('propRotationGroup').classList.remove('hidden');
-            if (!['pillar', 'round_pillar', 'stairs', 'shower', 'walkin_shower', 'wall_tv'].includes(f.type)) {
+            if (!['pillar', 'round_pillar', 'stairs','balcony', 'shower', 'walkin_shower', 'wall_tv'].includes(f.type)) {
                 document.getElementById('propFurnitureMaterialGroup').classList.remove('hidden');
                 const picker = document.getElementById('propCustomColorPicker');
                 if (picker && typeof f.material === 'string' && f.material.startsWith('#')) {
@@ -3961,8 +3961,8 @@ class FloorPlanApp {
         this.drawOpenings(ctx);
         this.drawFurniture(ctx);
 
-        if (this.showDimensions && this.selected?.type === 'furniture') {
-            this.es(ctx);
+   if (this.showDimensions && this.selected?.type === 'furniture') {
+            this.drawSelectedClearances(ctx);
         } else if (this.showDimensions && this.selected?.type === 'wall') {
             this.drawSelectedWallDistances(ctx);
         }
