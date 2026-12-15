@@ -5364,7 +5364,7 @@ P.drawDimensions = function (ctx) {
         });
     }
 
-    // 2. PARZIALI E TOTALI ESTERNI
+   // 2. PARZIALI E TOTALI ESTERNI (inclusi parziali di porte e finestre)
     if (this.plan.walls.length >= 2) {
         let lMinX = Infinity, lMinY = Infinity, lMaxX = -Infinity, lMaxY = -Infinity;
         let nMinX = Infinity, nMinY = Infinity, nMaxX = -Infinity, nMaxY = -Infinity;
@@ -5393,13 +5393,14 @@ P.drawDimensions = function (ctx) {
         const netW = Math.max(0, nMaxX - nMinX), netH = Math.max(0, nMaxY - nMinY);
 
         const drawDimLineH = (x1, x2, yRef, yLine, style, meta) => {
-            if (Math.abs(x2 - x1) < 25) return;
+            if (Math.abs(x2 - x1) < 15) return;
+            const dir = yLine < yRef ? -1 : 1;
             ctx.strokeStyle = style === 'lord' ? '#475569' : (style === 'net' ? '#60a5fa' : '#94a3b8');
             ctx.lineWidth = 1;
             ctx.setLineDash([4, 3]);
             ctx.beginPath();
-            ctx.moveTo(x1, yRef); ctx.lineTo(x1, yLine - 4);
-            ctx.moveTo(x2, yRef); ctx.lineTo(x2, yLine - 4);
+            ctx.moveTo(x1, yRef); ctx.lineTo(x1, yLine + dir * 4);
+            ctx.moveTo(x2, yRef); ctx.lineTo(x2, yLine + dir * 4);
             ctx.moveTo(x1, yLine); ctx.lineTo(x2, yLine);
             ctx.stroke();
             ctx.setLineDash([]);
@@ -5407,34 +5408,88 @@ P.drawDimensions = function (ctx) {
         };
 
         const drawDimLineV = (y1, y2, xRef, xLine, style, meta) => {
-            if (Math.abs(y2 - y1) < 25) return;
+            if (Math.abs(y2 - y1) < 15) return;
+            const dir = xLine < xRef ? -1 : 1;
             ctx.strokeStyle = style === 'lord' ? '#475569' : (style === 'net' ? '#60a5fa' : '#94a3b8');
             ctx.lineWidth = 1;
             ctx.setLineDash([4, 3]);
             ctx.beginPath();
-            ctx.moveTo(xRef, y1); ctx.lineTo(xLine - 4, y1);
-            ctx.moveTo(xRef, y2); ctx.lineTo(xLine - 4, y2);
+            ctx.moveTo(xRef, y1); ctx.lineTo(xLine + dir * 4, y1);
+            ctx.moveTo(xRef, y2); ctx.lineTo(xLine + dir * 4, y2);
             ctx.moveTo(xLine, y1); ctx.lineTo(xLine, y2);
             ctx.stroke();
             ctx.setLineDash([]);
             drawTag(xLine, (y1 + y2) / 2, Math.abs(y2 - y1), style, meta, -Math.PI / 2);
         };
 
-        // Parziali esterni (muri accorciati/rientri)
+        // Catena parziali esterni (muri + porte e finestre) sui 4 lati perimetrali
         this.plan.walls.forEach(w => {
             const ht = w.thickness / 2;
-            if (Math.abs(w.y2 - w.y1) < 5 && Math.abs((w.y1 - ht) - lMinY) < 45) {
-                const wx1 = Math.min(w.x1, w.x2) - ht;
-                const wx2 = Math.max(w.x1, w.x2) + ht;
-                if (Math.abs((wx2 - wx1) - lordW) > 10) {
-                    drawDimLineH(wx1, wx2, w.y1 - ht - 3, lMinY - 22, 'inner', { mode: 'wall', wall: w });
+            const ops = this.plan.openings.filter(op => op.wallId === w.id);
+
+            // Muri orizzontali perimetrali (Top / Bottom)
+            if (Math.abs(w.y2 - w.y1) < 5) {
+                const isTop = Math.abs((w.y1 - ht) - lMinY) < 45;
+                const isBottom = Math.abs((w.y1 + ht) - lMaxY) < 45;
+                if (isTop || isBottom) {
+                    const yRef = isTop ? (w.y1 - ht - 3) : (w.y1 + ht + 3);
+                    const yLine = isTop ? (lMinY - 22) : (lMaxY + 22);
+                    const wx1 = Math.min(w.x1, w.x2) - ht;
+                    const wx2 = Math.max(w.x1, w.x2) + ht;
+
+                    if (ops.length > 0) {
+                        const intervals = ops.map(op => {
+                            const cx = w.x1 + (w.x2 - w.x1) * op.t;
+                            return { a: cx - op.width / 2, b: cx + op.width / 2, op };
+                        }).sort((u, v) => u.a - v.a);
+
+                        let cursor = wx1;
+                        intervals.forEach(seg => {
+                            if (seg.a - cursor > 15) {
+                                drawDimLineH(cursor, seg.a, yRef, yLine, 'inner', null);
+                            }
+                            drawDimLineH(seg.a, seg.b, yRef, yLine, 'inner', { mode: 'opening', opening: seg.op });
+                            cursor = seg.b;
+                        });
+                        if (wx2 - cursor > 15) {
+                            drawDimLineH(cursor, wx2, yRef, yLine, 'inner', null);
+                        }
+                    } else if (isTop && Math.abs((wx2 - wx1) - lordW) > 10) {
+                        drawDimLineH(wx1, wx2, yRef, yLine, 'inner', { mode: 'wall', wall: w });
+                    }
                 }
             }
-            if (Math.abs(w.x2 - w.x1) < 5 && Math.abs((w.x1 - ht) - lMinX) < 45) {
-                const wy1 = Math.min(w.y1, w.y2) - ht;
-                const wy2 = Math.max(w.y1, w.y2) + ht;
-                if (Math.abs((wy2 - wy1) - lordH) > 10) {
-                    drawDimLineV(wy1, wy2, w.x1 - ht - 3, lMinX - 24, 'inner', { mode: 'wall', wall: w });
+
+            // Muri verticali perimetrali (Left / Right)
+            if (Math.abs(w.x2 - w.x1) < 5) {
+                const isLeft = Math.abs((w.x1 - ht) - lMinX) < 45;
+                const isRight = Math.abs((w.x1 + ht) - lMaxX) < 45;
+                if (isLeft || isRight) {
+                    const xRef = isLeft ? (w.x1 - ht - 3) : (w.x1 + ht + 3);
+                    const xLine = isLeft ? (lMinX - 24) : (lMaxX + 24);
+                    const wy1 = Math.min(w.y1, w.y2) - ht;
+                    const wy2 = Math.max(w.y1, w.y2) + ht;
+
+                    if (ops.length > 0) {
+                        const intervals = ops.map(op => {
+                            const cy = w.y1 + (w.y2 - w.y1) * op.t;
+                            return { a: cy - op.width / 2, b: cy + op.width / 2, op };
+                        }).sort((u, v) => u.a - v.a);
+
+                        let cursor = wy1;
+                        intervals.forEach(seg => {
+                            if (seg.a - cursor > 15) {
+                                drawDimLineV(cursor, seg.a, xRef, xLine, 'inner', null);
+                            }
+                            drawDimLineV(seg.a, seg.b, xRef, xLine, 'inner', { mode: 'opening', opening: seg.op });
+                            cursor = seg.b;
+                        });
+                        if (wy2 - cursor > 15) {
+                            drawDimLineV(cursor, wy2, xRef, xLine, 'inner', null);
+                        }
+                    } else if (isLeft && Math.abs((wy2 - wy1) - lordH) > 10) {
+                        drawDimLineV(wy1, wy2, xRef, xLine, 'inner', { mode: 'wall', wall: w });
+                    }
                 }
             }
         });
@@ -5443,7 +5498,7 @@ P.drawDimensions = function (ctx) {
         if (netW > 40) drawDimLineH(nMinX, nMaxX, nMinY, lMinY - 46, 'net', { mode: 'stretch', axis: 'x', splitCoord: (nMinX + nMaxX) / 2 });
         if (lordW > 40) drawDimLineH(lMinX, lMaxX, lMinY - 4, lMinY - 70, 'lord', { mode: 'stretch', axis: 'x', splitCoord: (lMinX + lMaxX) / 2 });
 
-        // Totali verticali (a sinistra, ravvicinati ora che sono verticali!)
+        // Totali verticali (a sinistra)
         if (netH > 40) drawDimLineV(nMinY, nMaxY, nMinX, lMinX - 48, 'net', { mode: 'stretch', axis: 'y', splitCoord: (nMinY + nMaxY) / 2 });
         if (lordH > 40) drawDimLineV(lMinY, lMaxY, lMinX - 4, lMinX - 72, 'lord', { mode: 'stretch', axis: 'y', splitCoord: (lMinY + lMaxY) / 2 });
     }
@@ -5485,11 +5540,13 @@ window.addEventListener('dblclick', (e) => {
         if (done) return;
         done = true;
 
-        const val = parseFloat(inp.value);
+ const val = parseFloat(inp.value);
         if (!isNaN(val) && val > 0 && Math.abs(val - hit.currentVal) > 1e-4) {
             const diffCm = app.unitInputToCm(val - hit.currentVal);
 
-            if (hit.mode === 'wall' && hit.wall) {
+            if (hit.mode === 'opening' && hit.opening) {
+                hit.opening.width = Math.max(30, Math.round(hit.opening.width + diffCm));
+            } else if (hit.mode === 'wall' && hit.wall) {
                 const w = hit.wall;
                 const ang = Math.atan2(w.y2 - w.y1, w.x2 - w.x1);
                 const len = Math.max(15, Math.hypot(w.x2 - w.x1, w.y2 - w.y1) + diffCm);
