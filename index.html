@@ -2920,15 +2920,29 @@ class FloorPlanApp {
         });
     }
 
-    addFurnitureFromCatalog(item) {
+addFurnitureFromCatalog(item) {
         const centerWorld = this.screenToWorld(this.canvas.clientWidth / 2, this.canvas.clientHeight / 2);
         const offset = (this.plan.furniture.length % 5) * 15;
+        let x = Math.round((centerWorld.x + offset) / 5) * 5;
+        let y = Math.round((centerWorld.y + offset) / 5) * 5;
+
+        if (item.id === 'outdoor_grass' && this.plan.walls.length > 0) {
+            let maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            this.plan.walls.forEach(w => {
+                maxX = Math.max(maxX, w.x1 + w.thickness / 2, w.x2 + w.thickness / 2);
+                minY = Math.min(minY, w.y1 - w.thickness / 2, w.y2 - w.thickness / 2);
+                maxY = Math.max(maxY, w.y1 + w.thickness / 2, w.y2 + w.thickness / 2);
+            });
+            x = Math.round((maxX + item.w / 2 + 40) / 5) * 5;
+            y = Math.round(((minY + maxY) / 2) / 5) * 5;
+        }
+
         const newItem = {
             id: 'furn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
             type: item.id,
             name: item.name,
-            x: Math.round((centerWorld.x + offset) / 5) * 5,
-            y: Math.round((centerWorld.y + offset) / 5) * 5,
+            x,
+            y,
             w: item.w,
             d: item.d,
             rotation: 0
@@ -4645,9 +4659,22 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
             ctx.restore();
         }
 
-        // Maniglie di rotazione e ridimensionamento sopra tutto
-        const sel = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
-        if (sel) this.drawFurnitureHandles(ctx, sel);
+// Maniglie di rotazione e ridimensionamento sopra tutto
+        if (!onlyGrass) {
+            const sel = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
+            if (sel) {
+                ctx.save();
+                ctx.translate(sel.x, sel.y);
+                ctx.rotate(((sel.rotation || 0) * Math.PI) / 180);
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 1.6;
+                ctx.setLineDash([4, 3]);
+                ctx.strokeRect(-sel.w / 2 - 4, -sel.d / 2 - 4, sel.w + 8, sel.d + 8);
+                ctx.setLineDash([]);
+                ctx.restore();
+                this.drawFurnitureHandles(ctx, sel);
+            }
+        }
     }
 
     drawFurnitureHandles(ctx, f) {
