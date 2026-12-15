@@ -4717,149 +4717,7 @@ P.detectRooms = function () {
     this.updateTotalAreaBadge();
 };
 
-P.drawDimensions = function (ctx) {
-    ctx.save();
-    ctx.font = '600 11px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
 
-    const drawTag = (x, y, txt, style = 'inner', vertical = false) => {
-        ctx.save();
-        ctx.translate(x, y);
-        if (vertical) ctx.rotate(-Math.PI / 2);
-
-        const tw = ctx.measureText(txt).width + 10;
-        if (style === 'lord') {
-            ctx.fillStyle = '#0f172a';
-            ctx.strokeStyle = '#0f172a';
-        } else if (style === 'net') {
-            ctx.fillStyle = '#eff6ff';
-            ctx.strokeStyle = '#2563eb';
-        } else {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-            ctx.strokeStyle = 'rgba(100, 116, 139, 0.85)';
-        }
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(-tw / 2, -8, tw, 16, 4);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = style === 'lord' ? '#ffffff' : (style === 'net' ? '#1e40af' : '#1d4ed8');
-        ctx.fillText(txt, 0, 0);
-        ctx.restore();
-    };
-
-    // 1. PARZIALI INTERNI (stanze chiuse)
-    for (const r of this.detectedRooms) {
-        let pts = r.inner.filter((p, i, a) => dist(p, a[(i + 1) % a.length]) > 1);
-        pts = pts.filter((p, i, a) => {
-            const q = a[(i - 1 + a.length) % a.length], s = a[(i + 1) % a.length];
-            return Math.abs((p.x - q.x) * (s.y - p.y) - (p.y - q.y) * (s.x - p.x)) > 50;
-        });
-        pts.forEach((a, i) => {
-            const b = pts[(i + 1) % pts.length], L = dist(a, b);
-            if (L < 40) return;
-            const x = (a.x + b.x) / 2 - (b.y - a.y) / L * 14;
-            const y = (a.y + b.y) / 2 + (b.x - a.x) / L * 14;
-            drawTag(x, y, this.formatDim(L), 'inner');
-        });
-    }
-
-    if (this.plan.walls.length >= 2) {
-        let lMinX = Infinity, lMinY = Infinity, lMaxX = -Infinity, lMaxY = -Infinity;
-        let nMinX = Infinity, nMinY = Infinity, nMaxX = -Infinity, nMaxY = -Infinity;
-
-        this.plan.walls.forEach(w => {
-            const ht = w.thickness / 2;
-            lMinX = Math.min(lMinX, w.x1 - ht, w.x2 - ht);
-            lMinY = Math.min(lMinY, w.y1 - ht, w.y2 - ht);
-            lMaxX = Math.max(lMaxX, w.x1 + ht, w.x2 + ht);
-            lMaxY = Math.max(lMaxY, w.y1 + ht, w.y2 + ht);
-
-            // Calcolo netto anche se una stanza viene aperta
-            if (Math.abs(w.y2 - w.y1) < 5) { // Muro orizzontale
-                nMinY = Math.min(nMinY, w.y1 + ht);
-                nMaxY = Math.max(nMaxY, w.y1 - ht);
-            }
-            if (Math.abs(w.x2 - w.x1) < 5) { // Muro verticale
-                nMinX = Math.min(nMinX, w.x1 + ht);
-                nMaxX = Math.max(nMaxX, w.x1 - ht);
-            }
-        });
-
-        if (nMinX >= nMaxX) { nMinX = lMinX + 30; nMaxX = lMaxX - 30; }
-        if (nMinY >= nMaxY) { nMinY = lMinY + 30; nMaxY = lMaxY - 30; }
-
-        const lordW = lMaxX - lMinX, lordH = lMaxY - lMinY;
-        const netW = Math.max(0, nMaxX - nMinX), netH = Math.max(0, nMaxY - nMinY);
-
-        const drawDimLineH = (x1, x2, yRef, yLine, label, style) => {
-            if (Math.abs(x2 - x1) < 25) return;
-            ctx.strokeStyle = style === 'lord' ? '#475569' : (style === 'net' ? '#60a5fa' : '#94a3b8');
-            ctx.lineWidth = 1;
-            ctx.setLineDash([4, 3]);
-            ctx.beginPath();
-            ctx.moveTo(x1, yRef); ctx.lineTo(x1, yLine - 4);
-            ctx.moveTo(x2, yRef); ctx.lineTo(x2, yLine - 4);
-            ctx.moveTo(x1, yLine); ctx.lineTo(x2, yLine);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            drawTag((x1 + x2) / 2, yLine, label, style);
-        };
-
-const drawDimLineV = (y1, y2, xRef, xLine, label, style) => {
-            if (Math.abs(y2 - y1) < 25) return;
-            ctx.strokeStyle = style === 'lord' ? '#475569' : (style === 'net' ? '#60a5fa' : '#94a3b8');
-            ctx.lineWidth = 1;
-            ctx.setLineDash([4, 3]);
-            ctx.beginPath();
-            ctx.moveTo(xRef, y1); ctx.lineTo(xLine - 4, y1);
-            ctx.moveTo(xRef, y2); ctx.lineTo(xLine - 4, y2);
-            ctx.moveTo(xLine, y1); ctx.lineTo(xLine, y2);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            drawTag(xLine, (y1 + y2) / 2, label, style, true);
-        };
-
-        // 2. PARZIALI ESTERNI (misura ogni muro perimetrale al filo esterno, inclusi tratti accorciati/rientri)
-        const yPartial = lMinY - 22;
-        const xPartial = lMinX - 22;
-
-        // Muri orizzontali sul lato alto (vicino a lMinY)
-        this.plan.walls.forEach(w => {
-            const ht = w.thickness / 2;
-            if (Math.abs(w.y2 - w.y1) < 5 && Math.abs((w.y1 - ht) - lMinY) < 45) {
-                const wx1 = Math.min(w.x1, w.x2) - ht;
-                const wx2 = Math.max(w.x1, w.x2) + ht;
-                // Mostra solo se il muro è più corto del totale (es. quando lo accorci)
-                if (Math.abs((wx2 - wx1) - lordW) > 10) {
-                    drawDimLineH(wx1, wx2, w.y1 - ht - 3, yPartial, this.formatDim(wx2 - wx1), 'inner');
-                }
-            }
-            // Muri verticali sul lato sinistro (vicino a lMinX)
-            if (Math.abs(w.x2 - w.x1) < 5 && Math.abs((w.x1 - ht) - lMinX) < 45) {
-                const wy1 = Math.min(w.y1, w.y2) - ht;
-                const wy2 = Math.max(w.y1, w.y2) + ht;
-                if (Math.abs((wy2 - wy1) - lordH) > 10) {
-                    drawDimLineV(wy1, wy2, w.x1 - ht - 3, xPartial, this.formatDim(wy2 - wy1), 'inner');
-                }
-            }
-        });
-
-        // 3. TOTALI ESTERNI (Netto interno + Lordo esterno)
-        const padNet = 46;
-        const padLord = 70;
-
-        if (netW > 40) drawDimLineH(nMinX, nMaxX, nMinY, lMinY - padNet, this.formatDim(netW), 'net');
-        if (lordW > 40) drawDimLineH(lMinX, lMaxX, lMinY - 4, lMinY - padLord, this.formatDim(lordW), 'lord');
-
-        if (netH > 40) drawDimLineV(nMinY, nMaxY, nMinX, lMinX - padNet, this.formatDim(netH), 'net');
-        if (lordH > 40) drawDimLineV(lMinY, lMaxY, lMinX - 4, lMinX - padLord, this.formatDim(lordH), 'lord');
-    }
-
-    ctx.restore();
-};
 
 P.updateInspector = function () {
     base.updateInspector.call(this);
@@ -5404,12 +5262,10 @@ window.addEventListener('mouseup', () => {
 }, true);
 })();
 
-/* ===================== EDIT DIRETTO SULLE QUOTE (PRECISO) ===================== */
+/* ===================== QUOTE COMPLETO + EDIT DIRETTO ===================== */
 (() => {
 const P = FloorPlanApp.prototype;
-const origDrawDims = P.drawDimensions;
 
-// Sposta tutti i vertici dei muri che si trovano oltre una certa coordinata (asse X o Y)
 function stretchPlanAlongAxis(app, axis, splitCoord, deltaCm) {
     if (Math.abs(deltaCm) < 0.1) return;
     const d = Math.round(deltaCm);
@@ -5434,51 +5290,164 @@ function stretchPlanAlongAxis(app, axis, splitCoord, deltaCm) {
 }
 
 P.drawDimensions = function (ctx) {
+    ctx.save();
+    ctx.font = '600 11px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     this._dimHitboxes = [];
-    const origFillText = ctx.fillText.bind(ctx);
 
-    ctx.fillText = (txt, x, y, ...rest) => {
-        origFillText(txt, x, y, ...rest);
-        if (!/^[\d.,]+/.test(txt)) return;
+    const drawTag = (x, y, valCm, style = 'inner', meta = null) => {
+        const txt = this.formatDim(valCm);
+        const tw = ctx.measureText(txt).width + 10;
 
-        // Cerca il muro parallelo più vicino entro 110px (copre anche i totali esterni)
-        let bestWall = null, bestDist = 110;
-        for (const w of this.plan.walls) {
-            const pr = this.projectPointOnSegment({ x, y }, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
-            const d = Math.hypot(x - pr.x, y - pr.y);
-            if (d < bestDist) { bestDist = d; bestWall = w; }
+        if (style === 'lord') {
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = '#0f172a';
+        } else if (style === 'net') {
+            ctx.fillStyle = '#eff6ff';
+            ctx.strokeStyle = '#2563eb';
+        } else {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.85)';
         }
 
-        if (bestWall) {
-            const isHoriz = Math.abs(bestWall.y2 - bestWall.y1) <= Math.abs(bestWall.x2 - bestWall.x1);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(x - tw / 2, y - 8, tw, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = style === 'lord' ? '#ffffff' : (style === 'net' ? '#1e40af' : '#1d4ed8');
+        ctx.fillText(txt, x, y);
+
+        if (meta) {
             const scr = this.worldToScreen(x, y);
             this._dimHitboxes.push({
                 x: scr.x,
                 y: scr.y,
-                w: 62,
+                w: tw + 8,
                 h: 22,
-                axis: isHoriz ? 'x' : 'y',
-                // Punto di taglio a metà del segmento misurato
-                splitCoord: isHoriz
-                    ? (bestWall.x1 + bestWall.x2) / 2
-                    : (bestWall.y1 + bestWall.y2) / 2,
-                wall: bestWall,
-                currentVal: parseFloat(txt.replace(',', '.'))
+                currentVal: parseFloat(txt.replace(',', '.')),
+                ...meta
             });
         }
     };
 
-    origDrawDims.call(this, ctx);
-    ctx.fillText = origFillText;
+    // 1. PARZIALI INTERNI (stanze chiuse)
+    for (const r of this.detectedRooms) {
+        let pts = r.inner.filter((p, i, a) => dist(p, a[(i + 1) % a.length]) > 1);
+        pts = pts.filter((p, i, a) => {
+            const q = a[(i - 1 + a.length) % a.length], s = a[(i + 1) % a.length];
+            return Math.abs((p.x - q.x) * (s.y - p.y) - (p.y - q.y) * (s.x - p.x)) > 50;
+        });
+        pts.forEach((a, i) => {
+            const b = pts[(i + 1) % pts.length], L = dist(a, b);
+            if (L < 40) return;
+            const x = (a.x + b.x) / 2 - (b.y - a.y) / L * 14;
+            const y = (a.y + b.y) / 2 + (b.x - a.x) / L * 14;
+            const isHoriz = Math.abs(b.y - a.y) <= Math.abs(b.x - a.x);
+            drawTag(x, y, L, 'inner', {
+                mode: 'stretch',
+                axis: isHoriz ? 'x' : 'y',
+                splitCoord: isHoriz ? (a.x + b.x) / 2 : (a.y + b.y) / 2
+            });
+        });
+    }
+
+    // 2. PARZIALI E TOTALI ESTERNI
+    if (this.plan.walls.length >= 2) {
+        let lMinX = Infinity, lMinY = Infinity, lMaxX = -Infinity, lMaxY = -Infinity;
+        let nMinX = Infinity, nMinY = Infinity, nMaxX = -Infinity, nMaxY = -Infinity;
+
+        this.plan.walls.forEach(w => {
+            const ht = w.thickness / 2;
+            lMinX = Math.min(lMinX, w.x1 - ht, w.x2 - ht);
+            lMinY = Math.min(lMinY, w.y1 - ht, w.y2 - ht);
+            lMaxX = Math.max(lMaxX, w.x1 + ht, w.x2 + ht);
+            lMaxY = Math.max(lMaxY, w.y1 + ht, w.y2 + ht);
+
+            if (Math.abs(w.y2 - w.y1) < 5) {
+                nMinY = Math.min(nMinY, w.y1 + ht);
+                nMaxY = Math.max(nMaxY, w.y1 - ht);
+            }
+            if (Math.abs(w.x2 - w.x1) < 5) {
+                nMinX = Math.min(nMinX, w.x1 + ht);
+                nMaxX = Math.max(nMaxX, w.x1 - ht);
+            }
+        });
+
+        if (nMinX >= nMaxX) { nMinX = lMinX + 30; nMaxX = lMaxX - 30; }
+        if (nMinY >= nMaxY) { nMinY = lMinY + 30; nMaxY = lMaxY - 30; }
+
+        const lordW = lMaxX - lMinX, lordH = lMaxY - lMinY;
+        const netW = Math.max(0, nMaxX - nMinX), netH = Math.max(0, nMaxY - nMinY);
+
+        const drawDimLineH = (x1, x2, yRef, yLine, style, meta) => {
+            if (Math.abs(x2 - x1) < 25) return;
+            ctx.strokeStyle = style === 'lord' ? '#475569' : (style === 'net' ? '#60a5fa' : '#94a3b8');
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(x1, yRef); ctx.lineTo(x1, yLine - 4);
+            ctx.moveTo(x2, yRef); ctx.lineTo(x2, yLine - 4);
+            ctx.moveTo(x1, yLine); ctx.lineTo(x2, yLine);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            drawTag((x1 + x2) / 2, yLine, Math.abs(x2 - x1), style, meta);
+        };
+
+        const drawDimLineV = (y1, y2, xRef, xLine, style, meta) => {
+            if (Math.abs(y2 - y1) < 25) return;
+            ctx.strokeStyle = style === 'lord' ? '#475569' : (style === 'net' ? '#60a5fa' : '#94a3b8');
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(xRef, y1); ctx.lineTo(xLine - 4, y1);
+            ctx.moveTo(xRef, y2); ctx.lineTo(xLine - 4, y2);
+            ctx.moveTo(xLine, y1); ctx.lineTo(xLine, y2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            drawTag(xLine, (y1 + y2) / 2, Math.abs(y2 - y1), style, meta);
+        };
+
+        // Parziali esterni (muri accorciati/rientri)
+        this.plan.walls.forEach(w => {
+            const ht = w.thickness / 2;
+            if (Math.abs(w.y2 - w.y1) < 5 && Math.abs((w.y1 - ht) - lMinY) < 45) {
+                const wx1 = Math.min(w.x1, w.x2) - ht;
+                const wx2 = Math.max(w.x1, w.x2) + ht;
+                if (Math.abs((wx2 - wx1) - lordW) > 10) {
+                    drawDimLineH(wx1, wx2, w.y1 - ht - 3, lMinY - 22, 'inner', { mode: 'wall', wall: w });
+                }
+            }
+            if (Math.abs(w.x2 - w.x1) < 5 && Math.abs((w.x1 - ht) - lMinX) < 45) {
+                const wy1 = Math.min(w.y1, w.y2) - ht;
+                const wy2 = Math.max(w.y1, w.y2) + ht;
+                if (Math.abs((wy2 - wy1) - lordH) > 10) {
+                    drawDimLineV(wy1, wy2, w.x1 - ht - 3, lMinX - 32, 'inner', { mode: 'wall', wall: w });
+                }
+            }
+        });
+
+        // Totali orizzontali (in alto)
+        if (netW > 40) drawDimLineH(nMinX, nMaxX, nMinY, lMinY - 46, 'net', { mode: 'stretch', axis: 'x', splitCoord: (nMinX + nMaxX) / 2 });
+        if (lordW > 40) drawDimLineH(lMinX, lMaxX, lMinY - 4, lMinY - 70, 'lord', { mode: 'stretch', axis: 'x', splitCoord: (lMinX + lMaxX) / 2 });
+
+        // Totali verticali (a sinistra, distanziati per non sovrapporsi)
+        if (netH > 40) drawDimLineV(nMinY, nMaxY, nMinX, lMinX - 68, 'net', { mode: 'stretch', axis: 'y', splitCoord: (nMinY + nMaxY) / 2 });
+        if (lordH > 40) drawDimLineV(lMinY, lMaxY, lMinX - 4, lMinX - 128, 'lord', { mode: 'stretch', axis: 'y', splitCoord: (lMinY + lMaxY) / 2 });
+    }
+
+    ctx.restore();
 };
 
+// Doppio click su qualsiasi etichetta quota
 window.addEventListener('dblclick', (e) => {
     if (!window.app || !app._dimHitboxes?.length) return;
     const rect = app.canvas.getBoundingClientRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top;
 
-    // Prende l'etichetta più vicina al clic
     let hit = null, minD = Infinity;
     for (const b of app._dimHitboxes) {
         if (Math.abs(sx - b.x) <= b.w / 2 && Math.abs(sy - b.y) <= b.h / 2) {
@@ -5506,20 +5475,13 @@ window.addEventListener('dblclick', (e) => {
         if (!isNaN(val) && val > 0 && Math.abs(val - hit.currentVal) > 1e-4) {
             const diffCm = app.unitInputToCm(val - hit.currentVal);
 
-            // Se è un muro singolo isolato (non collegato), allunga solo quel muro
-            const w = hit.wall;
-            const isConnected = app.plan.walls.some(o => o.id !== w.id && (
-                Math.hypot(o.x1 - w.x2, o.y1 - w.y2) < 5 ||
-                Math.hypot(o.x2 - w.x2, o.y2 - w.y2) < 5
-            ));
-
-            if (!isConnected) {
+            if (hit.mode === 'wall' && hit.wall) {
+                const w = hit.wall;
                 const ang = Math.atan2(w.y2 - w.y1, w.x2 - w.x1);
-                const len = Math.hypot(w.x2 - w.x1, w.y2 - w.y1) + diffCm;
+                const len = Math.max(15, Math.hypot(w.x2 - w.x1, w.y2 - w.y1) + diffCm);
                 w.x2 = Math.round(w.x1 + Math.cos(ang) * len);
                 w.y2 = Math.round(w.y1 + Math.sin(ang) * len);
             } else {
-                // Altrimenti espande/contrae la pianta lungo l'asse corretto mantenendo gli incroci
                 stretchPlanAlongAxis(app, hit.axis, hit.splitCoord, diffCm);
             }
 
@@ -5538,7 +5500,6 @@ window.addEventListener('dblclick', (e) => {
     inp.addEventListener('blur', commit);
 }, true);
 })();
-
     
 window.app = new FloorPlanApp();
 </script>
