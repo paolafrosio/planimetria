@@ -3962,7 +3962,7 @@ class FloorPlanApp {
         this.drawFurniture(ctx);
 
         if (this.showDimensions && this.selected?.type === 'furniture') {
-            this.drawSelectedClearances(ctx);
+            this.es(ctx);
         } else if (this.showDimensions && this.selected?.type === 'wall') {
             this.drawSelectedWallDistances(ctx);
         }
@@ -4357,33 +4357,9 @@ const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_gr
         const f = this.plan.furniture.find(x => x.id === this.selected?.id);
         if (!f) return;
 
-        // Per il balcone (o elementi esterni) mostra solo Lunghezza e Profondità pulite
+        // Per il balcone (o elementi esterni) non mostrare i raggi interni
         const isInsideRoom = this.detectedRooms.some(r => this.pointInPolygon({ x: f.x, y: f.y }, r.points));
         if (f.type === 'balcony' || !isInsideRoom) {
-            ctx.save();
-            ctx.translate(f.x, f.y);
-            ctx.rotate(((f.rotation || 0) * Math.PI) / 180);
-            ctx.font = '600 11px "JetBrains Mono", monospace';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-
-            const drawCleanBadge = (bx, by, text) => {
-                const tw = ctx.measureText(text).width + 10;
-                ctx.fillStyle = '#eff6ff';
-                ctx.strokeStyle = '#2563eb';
-                ctx.lineWidth = 1;
-                ctx.beginPath();
-                ctx.roundRect(bx - tw / 2, by - 8, tw, 16, 4);
-                ctx.fill();
-                ctx.stroke();
-                ctx.fillStyle = '#1d4ed8';
-                ctx.fillText(text, bx, by);
-            };
-
-            // Larghezza (sul lato inferiore) e Profondità/Altezza (sul lato destro)
-            drawCleanBadge(0, f.d / 2 + 16, this.formatDim(f.w));
-            drawCleanBadge(f.w / 2 + 28, 0, this.formatDim(f.d));
-            ctx.restore();
             return;
         }
 
@@ -4685,7 +4661,28 @@ const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_gr
 
             // Totali verticali (a sinistra)
             if (netH > 40) drawDimLineV(nMinY, nMaxY, nMinX, lMinX - 48, 'net', { mode: 'stretch', axis: 'y', splitCoord: (nMinY + nMaxY) / 2 });
-            if (lordH > 40) drawDimLineV(lMinY, lMaxY, lMinX - 4, lMinX - 72, 'lord', { mode: 'stretch', axis: 'y', splitCoord: (lMinY + lMaxY) / 2 });
+            if (lordH > 40) drawDimLineV(lMinY, lMaxY, lMinX - 4, lMinX - 72, 'lord', { mode: 'stretch', axis: 'y', splitCoord: (nMinY + nMaxY) / 2 });
+        }
+
+        // 3. QUOTE FISSE PER I BALCONI (Larghezza e Profondità sempre visibili)
+        for (const f of this.plan.furniture) {
+            if (f.type !== 'balcony') continue;
+            const rot = ((f.rotation || 0) * Math.PI) / 180;
+            const cos = Math.cos(rot), sin = Math.sin(rot);
+
+            // Lato lungo (Larghezza) sul bordo esterno
+            const wx = f.x - sin * (f.d / 2 + 16);
+            const wy = f.y + cos * (f.d / 2 + 16);
+            let wAng = rot;
+            if (wAng > Math.PI / 2 || wAng < -Math.PI / 2) wAng += Math.PI;
+            drawTag(wx, wy, f.w, 'net', null, wAng);
+
+            // Lato corto (Profondità / sbalzo) sul fianco destro
+            const dx = f.x + cos * (f.w / 2 + 26);
+            const dy = f.y + sin * (f.w / 2 + 26);
+            let dAng = rot - Math.PI / 2;
+            if (dAng > Math.PI / 2 || dAng < -Math.PI / 2) dAng += Math.PI;
+            drawTag(dx, dy, f.d, 'net', null, dAng);
         }
 
         ctx.restore();
