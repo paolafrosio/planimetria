@@ -485,6 +485,7 @@ const FURNITURE_CATALOG = [
     { id: 'pillar', name: 'Pilastro / Colonna', cat: 'arch', w: 40, d: 40 },
     { id: 'round_pillar', name: 'Colonna Tonda', cat: 'arch', w: 40, d: 40 },
     { id: 'stairs', name: 'Scala a Rampa', cat: 'arch', w: 100, d: 280 },
+   { id: 'balcony', name: 'Balcone / Terrazzo', cat: 'arch', w: 320, d: 120 }, 
     { id: 'camino', name: 'Camino a Parete', cat: 'arch', w: 130, d: 45 },
     { id: 'termoarredo', name: 'Termosifone / Scaldas.', cat: 'arch', w: 90, d: 14 },
     // SOGGIORNO
@@ -1853,6 +1854,74 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             ctx.fill();
             break;
         }
+
+case 'balcony': {
+            ctx.shadowColor = 'transparent';
+            // Soletta / pavimento del balcone
+            ctx.fillStyle = materialFill || '#f1f5f9';
+            ctx.fillRect(-hw, -hd, w, d);
+
+            // Tratteggio piastrelle / giunti soletta
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.lineWidth = 1;
+            const step = 40;
+            ctx.beginPath();
+            for (let x = -hw + step; x < hw; x += step) {
+                ctx.moveTo(x, -hd); ctx.lineTo(x, hd);
+            }
+            for (let y = -hd + step; y < hd; y += step) {
+                ctx.moveTo(-hw, y); ctx.lineTo(hw, y);
+            }
+            ctx.stroke();
+
+            // Linea di attacco al muro (lato superiore -hd)
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(-hw, -hd);
+            ctx.lineTo(hw, -hd);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Parapetto / Ringhiera sui 3 lati esterni (sinistra, basso, destra)
+            const railT = 7;
+            ctx.fillStyle = isSelected ? '#dbeafe' : '#ffffff';
+            ctx.strokeStyle = isSelected ? '#2563eb' : '#1e293b';
+            ctx.lineWidth = 1.8;
+
+            ctx.beginPath();
+            ctx.moveTo(-hw, -hd);
+            ctx.lineTo(-hw, hd);
+            ctx.lineTo(hw, hd);
+            ctx.lineTo(hw, -hd);
+            ctx.stroke();
+
+            // Doppio profilo corrimano
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(-hw + railT, -hd);
+            ctx.lineTo(-hw + railT, hd - railT);
+            ctx.lineTo(hw - railT, hd - railT);
+            ctx.lineTo(hw - railT, -hd);
+            ctx.stroke();
+
+            // Montanti / pilastrini della ringhiera
+            ctx.fillStyle = isSelected ? '#2563eb' : '#334155';
+            const postStep = 45;
+            // Montanti lato frontale (basso)
+            for (let px = -hw; px <= hw; px += postStep) {
+                ctx.fillRect(px - 2.5, hd - railT, 5, railT);
+            }
+            ctx.fillRect(hw - 5, hd - railT, 5, railT);
+            // Montanti lati laterali
+            for (let py = -hd; py <= hd; py += postStep) {
+                ctx.fillRect(-hw, py - 2.5, railT, 5);
+                ctx.fillRect(hw - railT, py - 2.5, railT, 5);
+            }
+            break;
+        }
+            
     }
     ctx.restore();
 }
@@ -4215,8 +4284,7 @@ class FloorPlanApp {
     /* ---- Arredi ---- */
     drawFurniture(ctx) {
         const sortedFurniture = [...this.plan.furniture].sort((a, b) => {
-            const isBase = t => ['rug', 'round_rug', 'outdoor_tiles', 'outdoor_grass'].includes(t);
-            return (isBase(a.type) ? 0 : 1) - (isBase(b.type) ? 0 : 1);
+const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_grass'].includes(t);            return (isBase(a.type) ? 0 : 1) - (isBase(b.type) ? 0 : 1);
         });
         for (const f of sortedFurniture) {
             const isSelected = this.selected?.type === 'furniture' && this.selected.id === f.id;
