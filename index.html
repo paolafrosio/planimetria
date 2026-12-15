@@ -2933,7 +2933,8 @@ class FloorPlanApp {
             d: item.d,
             rotation: 0
         };
-        this.plan.furniture.push(newItem);
+this.plan.furniture.push(newItem);
+        this._highlightAnim = { id: newItem.id, start: performance.now() }; // <-- AGGIUNGI
         this.setTool('select');
         this.selected = { type: 'furniture', id: newItem.id };
         this.saveState();
@@ -4227,8 +4228,32 @@ this.drawFurniture(ctx, true);
             this.drawDimensions(ctx);
         }
 
-        this.drawLabels(ctx);
+this.drawLabels(ctx);
         this.drawToolPreviews(ctx);
+
+        if (this._highlightAnim) {
+            const elapsed = performance.now() - this._highlightAnim.start;
+            const duration = 1200; // 1.2 secondi
+            if (elapsed < duration) {
+                const hf = this.plan.furniture.find(x => x.id === this._highlightAnim.id);
+                if (hf) {
+                    const p = elapsed / duration;
+                    const baseR = Math.max(hf.w, hf.d) * 0.6;
+                    ctx.save();
+                    ctx.strokeStyle = `rgba(37, 99, 235, ${1 - p})`;
+                    ctx.fillStyle = `rgba(59, 130, 246, ${(1 - p) * 0.25})`;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(hf.x, hf.y, baseR + p * 75, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                requestAnimationFrame(() => this.render());
+            } else {
+                this._highlightAnim = null;
+            }
+        }
 
         ctx.restore();
     }
