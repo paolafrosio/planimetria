@@ -1857,22 +1857,35 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
 
 case 'balcony': {
             ctx.shadowColor = 'transparent';
-            // Soletta / pavimento del balcone
-            ctx.fillStyle = materialFill || '#f1f5f9';
-            ctx.fillRect(-hw, -hd, w, d);
+            if (materialFill && typeof materialFill === 'object' && materialFill.pattern) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(-hw, -hd, w, d);
+                ctx.clip();
+                ctx.rotate((materialFill.angle * Math.PI) / 180);
+                const sc = (materialFill.scale || 100) / 100;
+                ctx.scale(sc, sc);
+                ctx.fillStyle = materialFill.pattern;
+                ctx.fillRect(-3000, -3000, 6000, 6000);
+                ctx.restore();
+            } else {
+                // Soletta / pavimento neutro del balcone
+                ctx.fillStyle = materialFill || '#f1f5f9';
+                ctx.fillRect(-hw, -hd, w, d);
 
-            // Tratteggio piastrelle / giunti soletta
-            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-            ctx.lineWidth = 1;
-            const step = 40;
-            ctx.beginPath();
-            for (let x = -hw + step; x < hw; x += step) {
-                ctx.moveTo(x, -hd); ctx.lineTo(x, hd);
+                // Tratteggio piastrelle / giunti soletta
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                ctx.lineWidth = 1;
+                const step = 40;
+                ctx.beginPath();
+                for (let x = -hw + step; x < hw; x += step) {
+                    ctx.moveTo(x, -hd); ctx.lineTo(x, hd);
+                }
+                for (let y = -hd + step; y < hd; y += step) {
+                    ctx.moveTo(-hw, y); ctx.lineTo(hw, y);
+                }
+                ctx.stroke();
             }
-            for (let y = -hd + step; y < hd; y += step) {
-                ctx.moveTo(-hw, y); ctx.lineTo(hw, y);
-            }
-            ctx.stroke();
 
             // Linea di attacco al muro (lato superiore -hd)
             ctx.strokeStyle = '#94a3b8';
@@ -2890,6 +2903,13 @@ class FloorPlanApp {
                 }
             }
             document.getElementById('propAlignGroup').classList.remove('hidden');
+            if (f.type === 'balcony') {
+                document.getElementById('propRoomFloorGroup').classList.remove('hidden');
+                document.getElementById('propFloorAngleRange').value = f.floorAngle || 0;
+                document.getElementById('propFloorAngle').value = f.floorAngle || 0;
+                document.getElementById('propFloorScaleRange').value = f.floorScale || 100;
+                document.getElementById('propFloorScaleVal').textContent = `${f.floorScale || 100}%`;
+            }
             document.getElementById('inspectorFooterActions').classList.remove('hidden');
 
             document.getElementById('propWidthLabel').textContent = `Larghezza (${this.unit})`;
@@ -3120,37 +3140,64 @@ class FloorPlanApp {
         this.render();
     }
 
-    updateSelectedFloor(floorType) {
-        if (!this.selected || this.selected.type !== 'room') return;
-        const id = this.selected.id;
-        if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'none', angle: 0, scale: 100 };
-        this.plan.roomStyles[id].floor = floorType;
-        if (floorType !== 'custom') delete this.plan.roomStyles[id].customImg;
+  updateSelectedFloor(floorType) {
+        if (!this.selected) return;
+        if (this.selected.type === 'room') {
+            const id = this.selected.id;
+            if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'none', angle: 0, scale: 100 };
+            this.plan.roomStyles[id].floor = floorType;
+            if (floorType !== 'custom') delete this.plan.roomStyles[id].customImg;
+        } else if (this.selected.type === 'furniture') {
+            const f = this.plan.furniture.find(x => x.id === this.selected.id);
+            if (!f || f.type !== 'balcony') return;
+            f.floor = floorType;
+            if (floorType !== 'custom') delete f.customFloorImg;
+        } else {
+            return;
+        }
         this.saveState();
         this.updateInspector();
         this.render();
     }
 
     updateSelectedFloorAngle(angle) {
-        if (!this.selected || this.selected.type !== 'room' || isNaN(angle)) return;
-        const id = this.selected.id;
-        if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'parquet', angle: 0, scale: 100 };
-        this.plan.roomStyles[id].angle = angle;
+        if (!this.selected || isNaN(angle)) return;
+        if (this.selected.type === 'room') {
+            const id = this.selected.id;
+            if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'parquet', angle: 0, scale: 100 };
+            this.plan.roomStyles[id].angle = angle;
+            this._key = 'floorAngle_' + id;
+        } else if (this.selected.type === 'furniture') {
+            const f = this.plan.furniture.find(x => x.id === this.selected.id);
+            if (!f || f.type !== 'balcony') return;
+            f.floorAngle = angle;
+            this._key = 'floorAngle_' + f.id;
+        } else {
+            return;
+        }
         document.getElementById('propFloorAngleRange').value = angle;
         document.getElementById('propFloorAngle').value = angle;
-        this._key = 'floorAngle_' + id;   // raggruppa i passi di undo
         this.saveState();
         this._key = null;
         this.render();
     }
 
     updateSelectedFloorScale(scale) {
-        if (!this.selected || this.selected.type !== 'room' || isNaN(scale)) return;
-        const id = this.selected.id;
-        if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'parquet', angle: 0, scale: 100 };
-        this.plan.roomStyles[id].scale = scale;
+        if (!this.selected || isNaN(scale)) return;
+        if (this.selected.type === 'room') {
+            const id = this.selected.id;
+            if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'parquet', angle: 0, scale: 100 };
+            this.plan.roomStyles[id].scale = scale;
+            this._key = 'floorScale_' + id;
+        } else if (this.selected.type === 'furniture') {
+            const f = this.plan.furniture.find(x => x.id === this.selected.id);
+            if (!f || f.type !== 'balcony') return;
+            f.floorScale = scale;
+            this._key = 'floorScale_' + f.id;
+        } else {
+            return;
+        }
         document.getElementById('propFloorScaleVal').textContent = `${scale}%`;
-        this._key = 'floorScale_' + id;   // raggruppa i passi di undo
         this.saveState();
         this._key = null;
         this.render();
@@ -3158,7 +3205,7 @@ class FloorPlanApp {
 
     handleCustomFloorImage(event) {
         const file = event.target.files?.[0];
-        if (!file || !this.selected || this.selected.type !== 'room') return;
+        if (!file || !this.selected) return;
         const reader = new FileReader();
         reader.onload = (e) => {
             const img = new Image();
@@ -3166,14 +3213,22 @@ class FloorPlanApp {
                 const c = document.createElement('canvas');
                 c.width = 256;
                 c.height = 256;
-                const g = c.getContext('2d');
-                g.drawImage(img, 0, 0, 256, 256);
+                c.getContext('2d').drawImage(img, 0, 0, 256, 256);
                 const dataUrl = c.toDataURL('image/jpeg', 0.85);
-                const id = this.selected.id;
-                if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'custom', angle: 0, scale: 100 };
-                this.plan.roomStyles[id].floor = 'custom';
-                this.plan.roomStyles[id].customImg = dataUrl;
-                this.floorPatterns['custom_' + id] = this.ctx.createPattern(c, 'repeat');
+
+                if (this.selected.type === 'room') {
+                    const id = this.selected.id;
+                    if (!this.plan.roomStyles[id]) this.plan.roomStyles[id] = { floor: 'custom', angle: 0, scale: 100 };
+                    this.plan.roomStyles[id].floor = 'custom';
+                    this.plan.roomStyles[id].customImg = dataUrl;
+                    this.floorPatterns['custom_' + id] = this.ctx.createPattern(c, 'repeat');
+                } else if (this.selected.type === 'furniture') {
+                    const f = this.plan.furniture.find(x => x.id === this.selected.id);
+                    if (!f || f.type !== 'balcony') return;
+                    f.floor = 'custom';
+                    f.customFloorImg = dataUrl;
+                    this.floorPatterns['custom_' + f.id] = this.ctx.createPattern(c, 'repeat');
+                }
                 this.saveState();
                 this.render();
                 this.showToast('Texture personalizzata applicata');
@@ -4306,18 +4361,47 @@ class FloorPlanApp {
         ctx.restore();
     }
 
-    /* ---- Arredi ---- */
+/* ---- Arredi ---- */
     drawFurniture(ctx) {
         const sortedFurniture = [...this.plan.furniture].sort((a, b) => {
-const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_grass'].includes(t);            return (isBase(a.type) ? 0 : 1) - (isBase(b.type) ? 0 : 1);
+            const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_grass'].includes(t);
+            return (isBase(a.type) ? 0 : 1) - (isBase(b.type) ? 0 : 1);
         });
         for (const f of sortedFurniture) {
             const isSelected = this.selected?.type === 'furniture' && this.selected.id === f.id;
             const matFill = this.getFurnitureMaterialFill(f);
+
+            let balconyStyle = null;
+            if (f.type === 'balcony' && f.floor && f.floor !== 'none') {
+                let pat = f.floor === 'custom'
+                    ? this.floorPatterns['custom_' + f.id]
+                    : this.floorPatterns[f.floor];
+
+                if (!pat && f.floor === 'custom' && f.customFloorImg) {
+                    const img = new Image();
+                    img.onload = () => {
+                        const c = document.createElement('canvas');
+                        c.width = 256;
+                        c.height = 256;
+                        c.getContext('2d').drawImage(img, 0, 0, 256, 256);
+                        this.floorPatterns['custom_' + f.id] = this.ctx.createPattern(c, 'repeat');
+                        this.render();
+                    };
+                    img.src = f.customFloorImg;
+                }
+                if (pat) {
+                    balconyStyle = {
+                        pattern: pat,
+                        angle: f.floorAngle || 0,
+                        scale: f.floorScale || 100
+                    };
+                }
+            }
+
             ctx.save();
             ctx.translate(f.x, f.y);
             ctx.rotate(((f.rotation || 0) * Math.PI) / 180);
-            drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, matFill);
+            drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, balconyStyle || matFill);
 
             if (isSelected) {
                 ctx.strokeStyle = '#2563eb';
