@@ -5480,7 +5480,11 @@ window.addEventListener('dblclick', (e) => {
     inp.focus();
     inp.select();
 
+ let done = false;
     const commit = () => {
+        if (done) return;
+        done = true;
+
         const val = parseFloat(inp.value);
         if (!isNaN(val) && val > 0 && Math.abs(val - hit.currentVal) > 1e-4) {
             const diffCm = app.unitInputToCm(val - hit.currentVal);
@@ -5505,7 +5509,7 @@ window.addEventListener('dblclick', (e) => {
 
     inp.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
-        if (ev.key === 'Escape') { inp.remove(); }
+        if (ev.key === 'Escape') { done = true; inp.remove(); }
     });
     inp.addEventListener('blur', commit);
 }, true);
