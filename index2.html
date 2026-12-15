@@ -4211,10 +4211,11 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         ctx.translate(this.panX, this.panY);
         ctx.scale(this.zoom, this.zoom);
 
+this.drawFurniture(ctx, true);
         this.drawRooms(ctx);
         this.drawWalls(ctx);
         this.drawOpenings(ctx);
-        this.drawFurniture(ctx);
+        this.drawFurniture(ctx, false);
 
    if (this.showDimensions && this.selected?.type === 'furniture') {
             this.drawSelectedClearances(ctx);
@@ -4562,9 +4563,12 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
     }
 
 /* ---- Arredi ---- */
-    drawFurniture(ctx) {
-        const sortedFurniture = [...this.plan.furniture].sort((a, b) => {
-            const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_grass'].includes(t);
+drawFurniture(ctx, onlyGrass = false) {
+        const items = this.plan.furniture.filter(f =>
+            onlyGrass ? f.type === 'outdoor_grass' : f.type !== 'outdoor_grass'
+        );
+        const sortedFurniture = [...items].sort((a, b) => {
+            const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles'].includes(t);
             return (isBase(a.type) ? 0 : 1) - (isBase(b.type) ? 0 : 1);
         });
         for (const f of sortedFurniture) {
@@ -5428,10 +5432,11 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
             this.ctx.save();
             this.ctx.scale(pxPerCm, pxPerCm);
             this.ctx.translate(-minX, -minY);
+           this.drawFurniture(this.ctx, true);
             this.drawRooms(this.ctx);
             this.drawWalls(this.ctx);
             this.drawOpenings(this.ctx);
-            this.drawFurniture(this.ctx);
+            this.drawFurniture(this.ctx, false);
             if (this.showDimensions) this.drawDimensions(this.ctx);
             this.drawLabels(this.ctx);
             this.ctx.restore();
