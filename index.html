@@ -4723,7 +4723,11 @@ P.drawDimensions = function (ctx) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    const drawTag = (x, y, txt, style = 'inner') => {
+    const drawTag = (x, y, txt, style = 'inner', vertical = false) => {
+        ctx.save();
+        ctx.translate(x, y);
+        if (vertical) ctx.rotate(-Math.PI / 2);
+
         const tw = ctx.measureText(txt).width + 10;
         if (style === 'lord') {
             ctx.fillStyle = '#0f172a';
@@ -4737,12 +4741,13 @@ P.drawDimensions = function (ctx) {
         }
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.roundRect(x - tw / 2, y - 8, tw, 16, 4);
+        ctx.roundRect(-tw / 2, -8, tw, 16, 4);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = style === 'lord' ? '#ffffff' : (style === 'net' ? '#1e40af' : '#1d4ed8');
-        ctx.fillText(txt, x, y);
+        ctx.fillText(txt, 0, 0);
+        ctx.restore();
     };
 
     // 1. PARZIALI INTERNI (stanze chiuse)
