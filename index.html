@@ -5297,9 +5297,13 @@ P.drawDimensions = function (ctx) {
     ctx.textBaseline = 'middle';
     this._dimHitboxes = [];
 
-    const drawTag = (x, y, valCm, style = 'inner', meta = null) => {
+    const drawTag = (x, y, valCm, style = 'inner', meta = null, angle = 0) => {
         const txt = this.formatDim(valCm);
         const tw = ctx.measureText(txt).width + 10;
+
+        ctx.save();
+        ctx.translate(x, y);
+        if (angle) ctx.rotate(angle);
 
         if (style === 'lord') {
             ctx.fillStyle = '#0f172a';
@@ -5314,20 +5318,22 @@ P.drawDimensions = function (ctx) {
 
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.roundRect(x - tw / 2, y - 8, tw, 16, 4);
+        ctx.roundRect(-tw / 2, -8, tw, 16, 4);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = style === 'lord' ? '#ffffff' : (style === 'net' ? '#1e40af' : '#1d4ed8');
-        ctx.fillText(txt, x, y);
+        ctx.fillText(txt, 0, 0);
+        ctx.restore();
 
         if (meta) {
             const scr = this.worldToScreen(x, y);
+            const isVert = Math.abs(Math.sin(angle)) > 0.7;
             this._dimHitboxes.push({
                 x: scr.x,
                 y: scr.y,
-                w: tw + 8,
-                h: 22,
+                w: isVert ? 22 : tw + 8,
+                h: isVert ? tw + 8 : 22,
                 currentVal: parseFloat(txt.replace(',', '.')),
                 ...meta
             });
@@ -5347,11 +5353,14 @@ P.drawDimensions = function (ctx) {
             const x = (a.x + b.x) / 2 - (b.y - a.y) / L * 14;
             const y = (a.y + b.y) / 2 + (b.x - a.x) / L * 14;
             const isHoriz = Math.abs(b.y - a.y) <= Math.abs(b.x - a.x);
+            let ang = Math.atan2(b.y - a.y, b.x - a.x);
+            if (ang > Math.PI / 2 || ang < -Math.PI / 2) ang += Math.PI;
+
             drawTag(x, y, L, 'inner', {
                 mode: 'stretch',
                 axis: isHoriz ? 'x' : 'y',
                 splitCoord: isHoriz ? (a.x + b.x) / 2 : (a.y + b.y) / 2
-            });
+            }, ang);
         });
     }
 
@@ -5394,7 +5403,7 @@ P.drawDimensions = function (ctx) {
             ctx.moveTo(x1, yLine); ctx.lineTo(x2, yLine);
             ctx.stroke();
             ctx.setLineDash([]);
-            drawTag((x1 + x2) / 2, yLine, Math.abs(x2 - x1), style, meta);
+            drawTag((x1 + x2) / 2, yLine, Math.abs(x2 - x1), style, meta, 0);
         };
 
         const drawDimLineV = (y1, y2, xRef, xLine, style, meta) => {
@@ -5408,7 +5417,7 @@ P.drawDimensions = function (ctx) {
             ctx.moveTo(xLine, y1); ctx.lineTo(xLine, y2);
             ctx.stroke();
             ctx.setLineDash([]);
-            drawTag(xLine, (y1 + y2) / 2, Math.abs(y2 - y1), style, meta);
+            drawTag(xLine, (y1 + y2) / 2, Math.abs(y2 - y1), style, meta, -Math.PI / 2);
         };
 
         // Parziali esterni (muri accorciati/rientri)
@@ -5425,7 +5434,7 @@ P.drawDimensions = function (ctx) {
                 const wy1 = Math.min(w.y1, w.y2) - ht;
                 const wy2 = Math.max(w.y1, w.y2) + ht;
                 if (Math.abs((wy2 - wy1) - lordH) > 10) {
-                    drawDimLineV(wy1, wy2, w.x1 - ht - 3, lMinX - 32, 'inner', { mode: 'wall', wall: w });
+                    drawDimLineV(wy1, wy2, w.x1 - ht - 3, lMinX - 24, 'inner', { mode: 'wall', wall: w });
                 }
             }
         });
@@ -5434,14 +5443,14 @@ P.drawDimensions = function (ctx) {
         if (netW > 40) drawDimLineH(nMinX, nMaxX, nMinY, lMinY - 46, 'net', { mode: 'stretch', axis: 'x', splitCoord: (nMinX + nMaxX) / 2 });
         if (lordW > 40) drawDimLineH(lMinX, lMaxX, lMinY - 4, lMinY - 70, 'lord', { mode: 'stretch', axis: 'x', splitCoord: (lMinX + lMaxX) / 2 });
 
-        // Totali verticali (a sinistra, distanziati per non sovrapporsi)
-        if (netH > 40) drawDimLineV(nMinY, nMaxY, nMinX, lMinX - 68, 'net', { mode: 'stretch', axis: 'y', splitCoord: (nMinY + nMaxY) / 2 });
-        if (lordH > 40) drawDimLineV(lMinY, lMaxY, lMinX - 4, lMinX - 128, 'lord', { mode: 'stretch', axis: 'y', splitCoord: (lMinY + lMaxY) / 2 });
+        // Totali verticali (a sinistra, ravvicinati ora che sono verticali!)
+        if (netH > 40) drawDimLineV(nMinY, nMaxY, nMinX, lMinX - 48, 'net', { mode: 'stretch', axis: 'y', splitCoord: (nMinY + nMaxY) / 2 });
+        if (lordH > 40) drawDimLineV(lMinY, lMaxY, lMinX - 4, lMinX - 72, 'lord', { mode: 'stretch', axis: 'y', splitCoord: (lMinY + lMaxY) / 2 });
     }
 
     ctx.restore();
 };
-
+    
 // Doppio click su qualsiasi etichetta quota
 window.addEventListener('dblclick', (e) => {
     if (!window.app || !app._dimHitboxes?.length) return;
