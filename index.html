@@ -4808,7 +4808,7 @@ P.drawDimensions = function (ctx) {
             drawTag((x1 + x2) / 2, yLine, label, style);
         };
 
-        const drawDimLineV = (y1, y2, xRef, xLine, label, style) => {
+const drawDimLineV = (y1, y2, xRef, xLine, label, style) => {
             if (Math.abs(y2 - y1) < 25) return;
             ctx.strokeStyle = style === 'lord' ? '#475569' : (style === 'net' ? '#60a5fa' : '#94a3b8');
             ctx.lineWidth = 1;
@@ -4819,7 +4819,7 @@ P.drawDimensions = function (ctx) {
             ctx.moveTo(xLine, y1); ctx.lineTo(xLine, y2);
             ctx.stroke();
             ctx.setLineDash([]);
-            drawTag(xLine, (y1 + y2) / 2, label, style);
+            drawTag(xLine, (y1 + y2) / 2, label, style, true);
         };
 
         // 2. PARZIALI ESTERNI (misura ogni muro perimetrale al filo esterno, inclusi tratti accorciati/rientri)
