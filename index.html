@@ -1800,9 +1800,9 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
         ctx.fillStyle = materialFill;
     } else {
 const bgGrad = ctx.createLinearGradient(-hw, -hd, hw, hd);
-        bgGrad.addColorStop(0, '#bbf7d0');   // verde prato luminoso
-        bgGrad.addColorStop(0.5, '#86efac'); // verde medio
-        bgGrad.addColorStop(1, '#4ade80');   // verde leggermente più intenso
+        bgGrad.addColorStop(0, '#65c446');   // verde erba luminoso
+        bgGrad.addColorStop(0.5, '#48a832'); // verde prato pieno
+        bgGrad.addColorStop(1, '#348e22');   // verde intenso
         ctx.fillStyle = bgGrad;
     }
     ctx.fillRect(-hw, -hd, w, d);
