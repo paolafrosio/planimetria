@@ -5446,13 +5446,14 @@ P.drawDimensions = function (ctx) {
                         let cursor = wx1;
                         intervals.forEach(seg => {
                             if (seg.a - cursor > 15) {
-                                drawDimLineH(cursor, seg.a, yRef, yLine, 'inner', null);
+                                drawDimLineH(cursor, seg.a, yRef, yLine, 'inner', { mode: 'spalla', wall: w, opening: seg.op, side: 'start' });
                             }
                             drawDimLineH(seg.a, seg.b, yRef, yLine, 'inner', { mode: 'opening', opening: seg.op });
                             cursor = seg.b;
                         });
                         if (wx2 - cursor > 15) {
-                            drawDimLineH(cursor, wx2, yRef, yLine, 'inner', null);
+                            const lastOp = intervals[intervals.length - 1].op;
+                            drawDimLineH(cursor, wx2, yRef, yLine, 'inner', { mode: 'spalla', wall: w, opening: lastOp, side: 'end' });
                         }
                     } else if (isTop && Math.abs((wx2 - wx1) - lordW) > 10) {
                         drawDimLineH(wx1, wx2, yRef, yLine, 'inner', { mode: 'wall', wall: w });
@@ -5479,13 +5480,14 @@ P.drawDimensions = function (ctx) {
                         let cursor = wy1;
                         intervals.forEach(seg => {
                             if (seg.a - cursor > 15) {
-                                drawDimLineV(cursor, seg.a, xRef, xLine, 'inner', null);
+                                drawDimLineV(cursor, seg.a, xRef, xLine, 'inner', { mode: 'spalla', wall: w, opening: seg.op, side: 'start' });
                             }
                             drawDimLineV(seg.a, seg.b, xRef, xLine, 'inner', { mode: 'opening', opening: seg.op });
                             cursor = seg.b;
                         });
                         if (wy2 - cursor > 15) {
-                            drawDimLineV(cursor, wy2, xRef, xLine, 'inner', null);
+                            const lastOp = intervals[intervals.length - 1].op;
+                            drawDimLineV(cursor, wy2, xRef, xLine, 'inner', { mode: 'spalla', wall: w, opening: lastOp, side: 'end' });
                         }
                     } else if (isLeft && Math.abs((wy2 - wy1) - lordH) > 10) {
                         drawDimLineV(wy1, wy2, xRef, xLine, 'inner', { mode: 'wall', wall: w });
@@ -5535,17 +5537,24 @@ window.addEventListener('dblclick', (e) => {
     inp.focus();
     inp.select();
 
- let done = false;
+    let done = false;
     const commit = () => {
         if (done) return;
         done = true;
 
- const val = parseFloat(inp.value);
+        const val = parseFloat(inp.value);
         if (!isNaN(val) && val > 0 && Math.abs(val - hit.currentVal) > 1e-4) {
             const diffCm = app.unitInputToCm(val - hit.currentVal);
 
             if (hit.mode === 'opening' && hit.opening) {
                 hit.opening.width = Math.max(30, Math.round(hit.opening.width + diffCm));
+            } else if (hit.mode === 'spalla' && hit.opening && hit.wall) {
+                const w = hit.wall;
+                const wallLen = Math.hypot(w.x2 - w.x1, w.y2 - w.y1) || 1;
+                const isReversed = (Math.abs(w.y2 - w.y1) < 5) ? (w.x2 < w.x1) : (w.y2 < w.y1);
+                const dirSign = (hit.side === 'start' ? 1 : -1) * (isReversed ? -1 : 1);
+                const dt = (diffCm * dirSign) / wallLen;
+                hit.opening.t = Math.max(0.05, Math.min(0.95, hit.opening.t + dt));
             } else if (hit.mode === 'wall' && hit.wall) {
                 const w = hit.wall;
                 const ang = Math.atan2(w.y2 - w.y1, w.x2 - w.x1);
@@ -5571,7 +5580,7 @@ window.addEventListener('dblclick', (e) => {
     inp.addEventListener('blur', commit);
 }, true);
 })();
-    
+
 window.app = new FloorPlanApp();
 </script>
 </body>
