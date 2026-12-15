@@ -1911,30 +1911,87 @@ case 'tree': {
     ctx.restore();
     break;
 }
-        case 'outdoor_shrub': {
-            const r = Math.min(hw, hd);
-            ctx.fillStyle = materialFill || '#4d7c0f';
-            ctx.strokeStyle = isSelected ? '#2563eb' : '#365314';
-            ctx.beginPath();
-            for (let i = 0; i < 10; i++) {
-                const a = (i * Math.PI * 2) / 10;
-                const rad = r * (i % 2 === 0 ? 0.95 : 0.76);
-                const px = Math.cos(a) * rad;
-                const py = Math.sin(a) * rad;
-                if (i === 0) ctx.moveTo(px, py);
-                else ctx.lineTo(px, py);
-            }
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
+case 'outdoor_shrub': {
+    const r = Math.min(hw, hd);
+    ctx.save();
 
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = '#84cc16';
-            ctx.beginPath();
-            ctx.arc(-r * 0.12, -r * 0.12, r * 0.45, 0, Math.PI * 2);
-            ctx.fill();
-            break;
+    // 1. Ombra morbida sul terreno
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.2)';
+    ctx.shadowBlur = r * 0.16;
+    ctx.shadowOffsetX = r * 0.08;
+    ctx.shadowOffsetY = r * 0.1;
+
+    // Funzione per contorno organico tondeggiante (senza spigoli)
+    const drawOrganicBush = (radius, lobes, phase) => {
+        ctx.beginPath();
+        const steps = 48;
+        for (let i = 0; i <= steps; i++) {
+            const a = (i / steps) * Math.PI * 2;
+            const mod = 1
+                + Math.sin(a * lobes + phase) * 0.075
+                + Math.cos(a * (lobes + 2) - phase) * 0.045;
+            const px = Math.cos(a) * radius * mod;
+            const py = Math.sin(a) * radius * mod;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
         }
+        ctx.closePath();
+    };
+
+    // 2. Base della chioma con gradiente naturale (o colore personalizzato se scelto)
+    drawOrganicBush(r * 0.92, 6, 0.4);
+    if (typeof materialFill === 'string' && materialFill) {
+        ctx.fillStyle = materialFill;
+    } else {
+        const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
+        grad.addColorStop(0, '#a3e635');   // verde lime illuminato
+        grad.addColorStop(0.55, '#65a30d'); // verde oliva medio
+        grad.addColorStop(1, '#3f6212');    // verde scuro in ombra
+        ctx.fillStyle = grad;
+    }
+    ctx.fill();
+
+    // Disattiva ombra per i dettagli interni
+    ctx.shadowColor = 'transparent';
+
+    // Bordo esterno sottile e naturale
+    ctx.strokeStyle = isSelected ? '#2563eb' : '#365314';
+    ctx.lineWidth = isSelected ? 2 : 1.1;
+    ctx.stroke();
+
+    // 3. Ciuffi di fogliame interni sovrapposti per dare volume
+    ctx.save();
+    ctx.translate(-r * 0.14, -r * 0.14);
+    drawOrganicBush(r * 0.58, 5, 1.5);
+    ctx.fillStyle = 'rgba(217, 249, 157, 0.35)';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(r * 0.16, r * 0.12);
+    drawOrganicBush(r * 0.46, 5, 2.8);
+    ctx.fillStyle = 'rgba(54, 83, 20, 0.22)';
+    ctx.fill();
+    ctx.restore();
+
+    // 4. Piccoli puntini / bacche o fiorellini discreti per arricchire la texture
+    const specks = [
+        { x: -0.35, y: -0.2, s: 0.05 },
+        { x: -0.1,  y: -0.42, s: 0.04 },
+        { x: 0.25,  y: -0.28, s: 0.045 },
+        { x: -0.28, y: 0.22, s: 0.04 },
+        { x: 0.15,  y: 0.3,  s: 0.045 }
+    ];
+    ctx.fillStyle = 'rgba(254, 249, 195, 0.55)';
+    for (const sp of specks) {
+        ctx.beginPath();
+        ctx.arc(r * sp.x, r * sp.y, Math.max(1.2, r * sp.s), 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.restore();
+    break;
+}
 
 case 'balcony': {
             ctx.shadowColor = 'transparent';
