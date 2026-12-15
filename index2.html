@@ -5103,14 +5103,28 @@ const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_gr
         const w = window.open('', '_blank');
         if (!w) return this.showToast('Abilita i popup per la stampa');
 
-        // Ingombro reale della pianta in cm (1 unità mondo = 1 cm)
+// Ingombro reale della pianta in cm (1 unità mondo = 1 cm)
         let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
         this.plan.walls.forEach(wall => {
-            const pad = wall.thickness / 2 + 45;
+            const pad = wall.thickness / 2 + 80;
             minX = Math.min(minX, wall.x1 - pad, wall.x2 - pad);
             minY = Math.min(minY, wall.y1 - pad, wall.y2 - pad);
             maxX = Math.max(maxX, wall.x1 + pad, wall.x2 + pad);
             maxY = Math.max(maxY, wall.y1 + pad, wall.y2 + pad);
+        });
+
+        // Includi anche tutti gli arredi ed elementi esterni (come il balcone) con la loro rotazione
+        this.plan.furniture.forEach(f => {
+            const rad = ((f.rotation || 0) * Math.PI) / 180;
+            const cos = Math.abs(Math.cos(rad));
+            const sin = Math.abs(Math.sin(rad));
+            const halfW = (f.w * cos + f.d * sin) / 2 + 45;
+            const halfH = (f.w * sin + f.d * cos) / 2 + 45;
+
+            minX = Math.min(minX, f.x - halfW);
+            maxX = Math.max(maxX, f.x + halfW);
+            minY = Math.min(minY, f.y - halfH);
+            maxY = Math.max(maxY, f.y + halfH);
         });
         const cmW = Math.max(100, maxX - minX);
         const cmH = Math.max(100, maxY - minY);
