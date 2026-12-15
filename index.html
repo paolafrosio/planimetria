@@ -5399,6 +5399,89 @@ window.addEventListener('mouseup', () => {
 }, true);
 })();
 
+/* ===================== EDIT DIRETTO SULLE QUOTE ===================== */
+(() => {
+const P = FloorPlanApp.prototype;
+const origDrawDims = P.drawDimensions;
+
+// 1. Memorizza le aree cliccabili delle quote mentre vengono disegnate
+P.drawDimensions = function (ctx) {
+    this._dimHitboxes = [];
+    const origFillText = ctx.fillText.bind(ctx);
+
+    ctx.fillText = (txt, x, y, ...rest) => {
+        origFillText(txt, x, y, ...rest);
+        // Trova il muro più vicino all'etichetta quota
+        let bestWall = null, bestDist = 45;
+        for (const w of this.plan.walls) {
+            const pr = this.projectPointOnSegment({ x, y }, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
+            const d = Math.hypot(x - pr.x, y - pr.y) - w.thickness / 2;
+            if (d < bestDist) { bestDist = d; bestWall = w; }
+        }
+        if (bestWall && /^[\d.,]+/.test(txt)) {
+            const scr = this.worldToScreen(x, y);
+            this._dimHitboxes.push({
+                x: scr.x, y: scr.y,
+                w: 58, h: 22,
+                wall: bestWall,
+                currentVal: parseFloat(txt)
+            });
+        }
+    };
+
+    origDrawDims.call(this, ctx);
+    ctx.fillText = origFillText;
+};
+
+// 2. Apri un input fluttuante al doppio click sopra una quota
+window.addEventListener('dblclick', (e) => {
+    if (!window.app || !app._dimHitboxes?.length) return;
+    const rect = app.canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+
+    const hit = app._dimHitboxes.find(b =>
+        Math.abs(sx - b.x) <= b.w / 2 && Math.abs(sy - b.y) <= b.h / 2
+    );
+    if (!hit) return;
+
+    e.stopImmediatePropagation();
+
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.step = app.getUnitStep();
+    inp.value = hit.currentVal;
+    inp.className = 'fixed z-50 w-20 px-1.5 py-0.5 text-xs font-mono-num font-bold text-center text-blue-700 bg-white border-2 border-blue-600 rounded shadow-lg outline-none';
+    inp.style.left = `${e.clientX - 40}px`;
+    inp.style.top = `${e.clientY - 13}px`;
+    document.body.appendChild(inp);
+    inp.focus();
+    inp.select();
+
+    const commit = () => {
+        const val = parseFloat(inp.value);
+        if (!isNaN(val) && val > 0 && val !== hit.currentVal) {
+            const diffCm = app.unitInputToCm(val - hit.currentVal);
+            const curLenCm = Math.hypot(hit.wall.x2 - hit.wall.x1, hit.wall.y2 - hit.wall.y1);
+            const newLenUnit = app.cmToUnitInput(Math.max(15, curLenCm + diffCm));
+
+            app.selected = { type: 'wall', id: hit.wall.id };
+            app.updateSelectedProp('length', newLenUnit);
+            app.updateInspector();
+            app.showToast(`Muro aggiornato a ${val} ${app.unit}`);
+        }
+        inp.remove();
+    };
+
+    inp.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+        if (ev.key === 'Escape') { inp.remove(); }
+    });
+    inp.addEventListener('blur', commit);
+}, true);
+})();
+
+    
 window.app = new FloorPlanApp();
 </script>
 </body>
