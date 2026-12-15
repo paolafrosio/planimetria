@@ -1786,35 +1786,98 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
     ctx.strokeRect(-hw, -hd, w, d);
     break;
 }
-        case 'outdoor_grass': {
-            ctx.shadowColor = 'transparent';
-            ctx.fillStyle = materialFill || '#65a30d';
+     case 'outdoor_grass': {
+    ctx.save();
+    ctx.shadowColor = 'transparent';
+
+    // Clippa tutto all'interno del rettangolo del prato
+    ctx.beginPath();
+    ctx.rect(-hw, -hd, w, d);
+    ctx.clip();
+
+    // 1. Base prato con leggera variazione cromatica naturale
+    if (typeof materialFill === 'string' && materialFill) {
+        ctx.fillStyle = materialFill;
+    } else {
+        const bgGrad = ctx.createLinearGradient(-hw, -hd, hw, hd);
+        bgGrad.addColorStop(0, '#bbf7d0');   // verde prato luminoso
+        bgGrad.addColorStop(0.5, '#86efac'); // verde medio
+        bgGrad.addColorStop(1, '#4ade80');   // verde leggermente più intenso
+        ctx.fillStyle = bgGrad;
+    }
+    ctx.fillRect(-hw, -hd, w, d);
+
+    // Funzione deterministica (non cambia durante lo zoom o il trascinamento)
+    const hash = (n) => {
+        const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+        return x - Math.floor(x);
+    };
+
+    // 2. Chiazze morbide di tonalità diverse (simula erba più folta/soleggiata)
+    const patchStep = 90;
+    let pIdx = 1;
+    for (let x = -hw; x < hw + patchStep; x += patchStep) {
+        for (let y = -hd; y < hd + patchStep; y += patchStep) {
+            const h1 = hash(pIdx++);
+            const h2 = hash(pIdx++);
+            const px = x + (h1 - 0.5) * 40;
+            const py = y + (h2 - 0.5) * 40;
+            const pr = 35 + h1 * 45;
+
             ctx.beginPath();
-            ctx.roundRect(-hw, -hd, w, d, 6);
+            ctx.arc(px, py, pr, 0, Math.PI * 2);
+            ctx.fillStyle = h2 > 0.5
+                ? 'rgba(220, 252, 231, 0.28)' // chiazza chiara soleggiata
+                : 'rgba(22, 163, 74, 0.12)';   // chiazza verde più denso
             ctx.fill();
-
-            ctx.strokeStyle = '#3f6212';
-            ctx.lineWidth = 1.2;
-            const step = 28;
-            for (let gx = -hw + 14; gx < hw - 10; gx += step) {
-                for (let gy = -hd + 18; gy < hd - 10; gy += step) {
-                    const shift = ((Math.abs(Math.round(gx + gy)) % 3) - 1) * 4;
-                    ctx.beginPath();
-                    ctx.moveTo(gx + shift, gy + 4);
-                    ctx.lineTo(gx + shift - 3, gy - 4);
-                    ctx.moveTo(gx + shift, gy + 4);
-                    ctx.lineTo(gx + shift + 3, gy - 4);
-                    ctx.stroke();
-                }
-            }
-
-            ctx.strokeStyle = isSelected ? '#2563eb' : '#4d7c0f';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.roundRect(-hw, -hd, w, d, 6);
-            ctx.stroke();
-            break;
         }
+    }
+
+    // 3. Ciuffi d'erba (3 fili inclinati a ventaglio) sparsi in modo naturale
+    ctx.strokeStyle = 'rgba(21, 128, 61, 0.42)';
+    ctx.lineWidth = 1.1;
+    ctx.lineCap = 'round';
+
+    const tuftStep = 34;
+    let tIdx = 100;
+    ctx.beginPath();
+    for (let x = -hw + 12; x < hw - 8; x += tuftStep) {
+        for (let y = -hd + 14; y < hd - 8; y += tuftStep) {
+            const r1 = hash(tIdx++);
+            const r2 = hash(tIdx++);
+            // Salta qualche cella per evitare l'effetto "griglia ordinata"
+            if (r1 < 0.28) continue;
+
+            const tx = x + (r1 - 0.5) * 18;
+            const ty = y + (r2 - 0.5) * 18;
+            const h = 4.5 + r2 * 3.5;
+
+            // Filo sinistro
+            ctx.moveTo(tx - 1, ty);
+            ctx.lineTo(tx - 3.5, ty - h * 0.85);
+            // Filo centrale
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx + (r1 - 0.5) * 2, ty - h);
+            // Filo destro
+            ctx.moveTo(tx + 1, ty);
+            ctx.lineTo(tx + 3.5, ty - h * 0.85);
+        }
+    }
+    ctx.stroke();
+
+    // 4. Leggera bordatura interna morbida (effetto taglio prato / aiuola)
+    ctx.strokeStyle = 'rgba(20, 83, 45, 0.18)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-hw, -hd, w, d);
+
+    ctx.restore();
+
+    // Bordo perimetrale nitido
+    ctx.strokeStyle = isSelected ? '#2563eb' : '#4ade80';
+    ctx.lineWidth = isSelected ? 2 : 1.2;
+    ctx.strokeRect(-hw, -hd, w, d);
+    break;
+}
 case 'outdoor_tree':
 case 'tree': {
     const r = Math.min(hw, hd);
