@@ -3569,11 +3569,12 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         return { x: wx * this.zoom + this.panX, y: wy * this.zoom + this.panY };
     }
 
-    applySnap(pt, anchor = null) {
+   applySnap(pt, anchor = null) {
+        this.alignGuides = [];
         if (!this.snapEnabled) return { x: pt.x, y: pt.y, snapped: false };
         const walls = this.plan.walls;
 
-        // 1. Estremità di muri esistenti
+        // 1. Estremità esatte di muri esistenti (priorità massima per chiudere gli angoli)
         for (const w of walls) {
             for (const e of [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]) {
                 if (Math.hypot(pt.x - e.x, pt.y - e.y) < 16) {
@@ -3582,36 +3583,59 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
             }
         }
 
-        // 2. Allineamento all'ancora / griglia
         let sx = pt.x;
         let sy = pt.y;
-        let snapped = false;
-        let r = null;
+        let snapX = false;
+        let snapY = false;
 
+        // 2. Allineamento all'ancora (punto da cui stai partendo a disegnare il muro)
         if (anchor) {
             if (this.shiftPressed) {
                 if (Math.abs(pt.x - anchor.x) >= Math.abs(pt.y - anchor.y)) {
-                    sy = anchor.y;
-                    sx = Math.round(sx / 10) * 10;
+                    sy = anchor.y; snapY = true;
                 } else {
-                    sx = anchor.x;
-                    sy = Math.round(sy / 10) * 10;
+                    sx = anchor.x; snapX = true;
                 }
-                r = { x: sx, y: sy, snapped: true };
             } else {
-                if (Math.abs(pt.x - anchor.x) < 14) { sx = anchor.x; snapped = true; }
-                if (Math.abs(pt.y - anchor.y) < 14) { sy = anchor.y; snapped = true; }
+                if (Math.abs(pt.x - anchor.x) < 14) { sx = anchor.x; snapX = true; }
+                if (Math.abs(pt.y - anchor.y) < 14) { sy = anchor.y; snapY = true; }
             }
-        }
-        if (!r) {
-            if (!snapped) {
-                sx = Math.round(sx / 10) * 10;
-                sy = Math.round(sy / 10) * 10;
-            }
-            r = { x: sx, y: sy, snapped };
         }
 
-        // 3. Aggancio al corpo dei muri
+        // 3. Guide di allineamento (X e Y) rispetto a tutti i vertici dei muri già disegnati
+        let bestDx = 14, bestDy = 14;
+        let guidePtX = null, guidePtY = null;
+
+        for (const w of walls) {
+            for (const e of [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]) {
+                if (!snapX && Math.abs(pt.x - e.x) < bestDx) {
+                    bestDx = Math.abs(pt.x - e.x);
+                    sx = e.x;
+                    guidePtX = e;
+                }
+                if (!snapY && Math.abs(pt.y - e.y) < bestDy) {
+                    bestDy = Math.abs(pt.y - e.y);
+                    sy = e.y;
+                    guidePtY = e;
+                }
+            }
+        }
+
+        if (guidePtX) {
+            snapX = true;
+            this.alignGuides.push({ x1: guidePtX.x, y1: guidePtX.y, x2: sx, y2: sy });
+        }
+        if (guidePtY) {
+            snapY = true;
+            this.alignGuides.push({ x1: guidePtY.x, y1: guidePtY.y, x2: sx, y2: sy });
+        }
+
+        // Griglia sugli assi non ancora agganciati
+        if (!snapX) sx = Math.round(sx / 10) * 10;
+        if (!snapY) sy = Math.round(sy / 10) * 10;
+        const r = { x: sx, y: sy, snapped: snapX || snapY };
+
+        // 4. Aggancio al corpo dei muri
         if (r.snapped && walls.some(w => dist(r, endPt(w, 1)) < 1 || dist(r, endPt(w, 2)) < 1)) return r;
         for (const w of walls) {
             const pr = this.projectPointOnSegment(r, endPt(w, 1), endPt(w, 2));
@@ -5263,6 +5287,29 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
     }
 
     drawToolPreviews(ctx) {
+
+drawToolPreviews(ctx) {
+        // Linee guida di allineamento con i muri esistenti
+        if (this.alignGuides && this.alignGuides.length > 0) {
+            ctx.save();
+            ctx.strokeStyle = '#ec4899'; // rosa magenta ben visibile
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([5, 4]);
+            for (const g of this.alignGuides) {
+                ctx.beginPath();
+                ctx.moveTo(g.x1, g.y1);
+                ctx.lineTo(g.x2, g.y2);
+                ctx.stroke();
+
+                // Pallino di riferimento sul vertice del muro da cui parte la guida
+                ctx.fillStyle = '#ec4899';
+                ctx.beginPath();
+                ctx.arc(g.x1, g.y1, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+        
         if (this.tool === 'wall' && this.snapPreview) {
             ctx.save();
             if (this.wallChainStart) {
