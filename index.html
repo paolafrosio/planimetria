@@ -3671,6 +3671,72 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
     /* ------------------------------------------------------------------ */
     /*  EVENTI                                                             */
     /* ------------------------------------------------------------------ */
+   projectPointOnSegment(p, a, b) {
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq < 1e-6) return { x: a.x, y: a.y, t: 0 };
+        const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq));
+        return { x: a.x + t * dx, y: a.y + t * dy, t };
+    }
+
+    pointInPolygon(pt, vs) {
+        let inside = false;
+        for (let i = 0, j = vs.length - 1; i < vs.length; j = i++) {
+            const xi = vs[i].x, yi = vs[i].y;
+            const xj = vs[j].x, yj = vs[j].y;
+            const intersect = ((yi > pt.y) !== (yj > pt.y)) &&
+                (pt.x < (xj - xi) * (pt.y - yi) / ((yj - yi) || 1e-9) + xi);
+            if (intersect) inside = !inside;
+        }
+        return inside;
+    }
+
+    hitTest(pt) {
+        for (let i = this.plan.labels.length - 1; i >= 0; i--) {
+            const l = this.plan.labels[i];
+            if (Math.abs(pt.x - l.x) <= 55 && Math.abs(pt.y - l.y) <= 20) {
+                return { type: 'label', id: l.id };
+            }
+        }
+        const orderedFurn = [...this.plan.furniture].sort((a, b) => {
+            const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_grass'].includes(t);
+            return (isBase(b.type) ? 0 : 1) - (isBase(a.type) ? 0 : 1);
+        });
+        for (const f of orderedFurn) {
+            const rad = -((f.rotation || 0) * Math.PI) / 180;
+            const dx = pt.x - f.x;
+            const dy = pt.y - f.y;
+            const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+            const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+            if (Math.abs(lx) <= f.w / 2 + 4 && Math.abs(ly) <= f.d / 2 + 4) {
+                return { type: 'furniture', id: f.id };
+            }
+        }
+        for (const op of this.plan.openings) {
+            const w = this.plan.walls.find(x => x.id === op.wallId);
+            if (!w) continue;
+            const cx = w.x1 + (w.x2 - w.x1) * op.t;
+            const cy = w.y1 + (w.y2 - w.y1) * op.t;
+            if (Math.hypot(pt.x - cx, pt.y - cy) <= Math.max(op.width / 2, 22)) {
+                return { type: 'opening', id: op.id };
+            }
+        }
+        for (const w of this.plan.walls) {
+            const proj = this.projectPointOnSegment(pt, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
+            if (Math.hypot(pt.x - proj.x, pt.y - proj.y) <= Math.max(w.thickness / 2 + 6, 12)) {
+                return { type: 'wall', id: w.id };
+            }
+        }
+        const rooms = [...this.detectedRooms].sort((a, b) => a.areaCm2 - b.areaCm2);
+        for (const r of rooms) {
+            if (this.pointInPolygon(pt, r.points)) {
+                return { type: 'room', id: r.id };
+            }
+        }
+        return null;
+    }
+    
     bindEvents() {
         window.addEventListener('resize', () => this.resizeCanvas());
 
