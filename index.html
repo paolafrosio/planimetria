@@ -3569,124 +3569,104 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         return { x: wx * this.zoom + this.panX, y: wy * this.zoom + this.panY };
     }
 
-    applySnap(pt, anchor = null) {
-        if (!this.snapEnabled) return { x: pt.x, y: pt.y, snapped: false };
-        const walls = this.plan.walls;
+   applySnap(pt, anchor = null) {
+    this.activeGuides = []; // Resetta le guide visive
+    if (!this.snapEnabled) return { x: pt.x, y: pt.y, snapped: false };
+    const walls = this.plan.walls;
 
-        // 1. Estremità di muri esistenti
-        for (const w of walls) {
-            for (const e of [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]) {
-                if (Math.hypot(pt.x - e.x, pt.y - e.y) < 16) {
-                    return { x: e.x, y: e.y, snapped: true };
-                }
+    // 1. Estremità di muri esistenti (Snap diretto al punto)
+    for (const w of walls) {
+        for (const e of [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]) {
+            if (Math.hypot(pt.x - e.x, pt.y - e.y) < 16) {
+                return { x: e.x, y: e.y, snapped: true };
             }
         }
+    }
 
-        // 2. Allineamento all'ancora / griglia
-        let sx = pt.x;
-        let sy = pt.y;
-        let snapped = false;
-        let r = null;
+    let sx = pt.x;
+    let sy = pt.y;
+    let snappedX = false;
+    let snappedY = false;
 
-        if (anchor) {
-            if (this.shiftPressed) {
-                if (Math.abs(pt.x - anchor.x) >= Math.abs(pt.y - anchor.y)) {
-                    sy = anchor.y;
-                    sx = Math.round(sx / 10) * 10;
-                } else {
-                    sx = anchor.x;
-                    sy = Math.round(sy / 10) * 10;
-                }
-                r = { x: sx, y: sy, snapped: true };
+    // 2. Allineamento ortogonale all'ancora (punto di partenza del muro)
+    if (anchor) {
+        if (this.shiftPressed) {
+            if (Math.abs(pt.x - anchor.x) >= Math.abs(pt.y - anchor.y)) {
+                sy = anchor.y;
+                snappedY = true;
+                this.activeGuides.push({ type: 'h', y: anchor.y, x1: anchor.x, x2: sx });
             } else {
-                if (Math.abs(pt.x - anchor.x) < 14) { sx = anchor.x; snapped = true; }
-                if (Math.abs(pt.y - anchor.y) < 14) { sy = anchor.y; snapped = true; }
+                sx = anchor.x;
+                snappedX = true;
+                this.activeGuides.push({ type: 'v', x: anchor.x, y1: anchor.y, y2: sy });
+            }
+        } else {
+            if (Math.abs(pt.x - anchor.x) < 14) {
+                sx = anchor.x;
+                snappedX = true;
+                this.activeGuides.push({ type: 'v', x: anchor.x, y1: anchor.y, y2: sy });
+            }
+            if (Math.abs(pt.y - anchor.y) < 14) {
+                sy = anchor.y;
+                snappedY = true;
+                this.activeGuides.push({ type: 'h', y: anchor.y, x1: anchor.x, x2: sx });
             }
         }
-        if (!r) {
-            if (!snapped) {
-                sx = Math.round(sx / 10) * 10;
-                sy = Math.round(sy / 10) * 10;
-            }
-            r = { x: sx, y: sy, snapped };
-        }
-
-        // 3. Aggancio al corpo dei muri
-        if (r.snapped && walls.some(w => dist(r, endPt(w, 1)) < 1 || dist(r, endPt(w, 2)) < 1)) return r;
-        for (const w of walls) {
-            const pr = this.projectPointOnSegment(r, endPt(w, 1), endPt(w, 2));
-            if (dist(r, pr) < 14) return { x: Math.round(pr.x), y: Math.round(pr.y), snapped: true };
-        }
-        return r;
     }
 
-    projectPointOnSegment(p, a, b) {
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const lenSq = dx * dx + dy * dy;
-        if (lenSq === 0) return { x: a.x, y: a.y, t: 0 };
-        const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq));
-        return { x: a.x + t * dx, y: a.y + t * dy, t };
+    // 3. Guide intelligenti (Smart Guides) rispetto agli estremi di tutti gli altri muri
+    const guideTol = 12;
+    let bestDx = guideTol;
+    let bestDy = guideTol;
+    let guidePtX = null;
+    let guidePtY = null;
+
+    for (const w of walls) {
+        for (const e of [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]) {
+            if (!snappedX && Math.abs(pt.x - e.x) < bestDx) {
+                bestDx = Math.abs(pt.x - e.x);
+                sx = e.x;
+                guidePtX = e;
+            }
+            if (!snappedY && Math.abs(pt.y - e.y) < bestDy) {
+                bestDy = Math.abs(pt.y - e.y);
+                sy = e.y;
+                guidePtY = e;
+            }
+        }
     }
 
-    pointInPolygon(pt, poly) {
-        let inside = false;
-        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-            const xi = poly[i].x, yi = poly[i].y;
-            const xj = poly[j].x, yj = poly[j].y;
-            const intersect = ((yi > pt.y) !== (yj > pt.y)) &&
-                (pt.x < (xj - xi) * (pt.y - yi) / (yj - yi + 1e-9) + xi);
-            if (intersect) inside = !inside;
-        }
-        return inside;
+    if (guidePtX) {
+        snappedX = true;
+        this.activeGuides.push({ type: 'v', x: sx, y1: guidePtX.y, y2: sy, isSmart: true });
+    }
+    if (guidePtY) {
+        snappedY = true;
+        this.activeGuides.push({ type: 'h', y: sy, x1: guidePtY.x, x2: sx, isSmart: true });
     }
 
-    hitTest(worldPt) {
-        for (let i = this.plan.labels.length - 1; i >= 0; i--) {
-            const lbl = this.plan.labels[i];
-            if (Math.abs(worldPt.x - lbl.x) < 70 && Math.abs(worldPt.y - lbl.y) < 22) {
-                return { type: 'label', id: lbl.id };
-            }
+    // Aggiorna la lunghezza delle guide dell'ancora se l'altro asse è scattato
+    this.activeGuides.forEach(g => {
+        if (!g.isSmart) {
+            if (g.type === 'v') g.y2 = sy;
+            if (g.type === 'h') g.x2 = sx;
         }
+    });
 
-        for (let i = this.plan.furniture.length - 1; i >= 0; i--) {
-            const f = this.plan.furniture[i];
-            const rad = -((f.rotation || 0) * Math.PI) / 180;
-            const dx = worldPt.x - f.x;
-            const dy = worldPt.y - f.y;
-            const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
-            const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
-            if (Math.abs(lx) <= f.w / 2 + 6 && Math.abs(ly) <= f.d / 2 + 6) {
-                return { type: 'furniture', id: f.id };
-            }
-        }
+    // 4. Arrotondamento alla griglia (10 cm) sugli assi non agganciati
+    if (!snappedX) sx = Math.round(sx / 10) * 10;
+    if (!snappedY) sy = Math.round(sy / 10) * 10;
 
-        for (const op of this.plan.openings) {
-            const w = this.plan.walls.find(x => x.id === op.wallId);
-            if (!w) continue;
-            const cx = w.x1 + (w.x2 - w.x1) * op.t;
-            const cy = w.y1 + (w.y2 - w.y1) * op.t;
-            if (Math.hypot(worldPt.x - cx, worldPt.y - cy) <= op.width / 2 + 12) {
-                return { type: 'opening', id: op.id };
-            }
-        }
+    const r = { x: sx, y: sy, snapped: snappedX || snappedY };
 
-        for (const w of this.plan.walls) {
-            const proj = this.projectPointOnSegment(worldPt, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
-            if (Math.hypot(worldPt.x - proj.x, worldPt.y - proj.y) <= w.thickness / 2 + 8) {
-                return { type: 'wall', id: w.id };
-            }
-        }
-
-        const sortedRooms = [...this.detectedRooms].sort((a, b) => a.areaCm2 - b.areaCm2);
-        for (const room of sortedRooms) {
-            if (this.pointInPolygon(worldPt, room.points)) {
-                return { type: 'room', id: room.id };
-            }
-        }
-
-        return null;
+    // 5. Aggancio al corpo dei muri esistenti
+    if (r.snapped && walls.some(w => dist(r, endPt(w, 1)) < 1 || dist(r, endPt(w, 2)) < 1)) return r;
+    for (const w of walls) {
+        const pr = this.projectPointOnSegment(r, endPt(w, 1), endPt(w, 2));
+        if (dist(r, pr) < 14) return { x: Math.round(pr.x), y: Math.round(pr.y), snapped: true };
     }
+    return r;
+}
 
     /* ------------------------------------------------------------------ */
     /*  EVENTI                                                             */
@@ -5262,9 +5242,38 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
         ctx.restore();
     }
 
-    drawToolPreviews(ctx) {
+   drawToolPreviews(ctx) {
         if (this.tool === 'wall' && this.snapPreview) {
             ctx.save();
+
+            // --- DISEGNO DELLE GUIDE DI ALLINEAMENTO ---
+            if (this.activeGuides && this.activeGuides.length > 0) {
+                for (const g of this.activeGuides) {
+                    // Magenta per allineamento con altri muri, Ciano per ortogonalità muro corrente
+                    ctx.strokeStyle = g.isSmart ? '#ec4899' : '#06b6d4';
+                    ctx.lineWidth = 1.3;
+                    ctx.setLineDash([5, 4]);
+                    ctx.beginPath();
+                    if (g.type === 'v') {
+                        ctx.moveTo(g.x, g.y1);
+                        ctx.lineTo(g.x, g.y2);
+                    } else {
+                        ctx.moveTo(g.x1, g.y);
+                        ctx.lineTo(g.x2, g.y);
+                    }
+                    ctx.stroke();
+
+                    // Pallino di riferimento sul vertice da cui parte la guida
+                    ctx.setLineDash([]);
+                    ctx.fillStyle = g.isSmart ? '#ec4899' : '#06b6d4';
+                    ctx.beginPath();
+                    ctx.arc(g.type === 'v' ? g.x : g.x1, g.type === 'v' ? g.y1 : g.y, 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.setLineDash([]);
+            }
+
+            // --- ANTEPRIMA MURO ---
             if (this.wallChainStart) {
                 ctx.strokeStyle = '#2563eb';
                 ctx.lineWidth = this.defaultWallThickness;
@@ -5285,10 +5294,23 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
                     ctx.fillText(this.formatDim(len), mx, my);
                 }
             }
+
+            // Mirino sul punto di aggancio
             ctx.fillStyle = '#2563eb';
             ctx.beginPath();
-            ctx.arc(this.snapPreview.x, this.snapPreview.y, 6, 0, Math.PI * 2);
+            ctx.arc(this.snapPreview.x, this.snapPreview.y, 5, 0, Math.PI * 2);
             ctx.fill();
+
+            // Croci di precisione
+            ctx.strokeStyle = 'rgba(37, 99, 235, 0.5)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(this.snapPreview.x - 12, this.snapPreview.y);
+            ctx.lineTo(this.snapPreview.x + 12, this.snapPreview.y);
+            ctx.moveTo(this.snapPreview.x, this.snapPreview.y - 12);
+            ctx.lineTo(this.snapPreview.x, this.snapPreview.y + 12);
+            ctx.stroke();
+
             ctx.restore();
         }
 
