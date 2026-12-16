@@ -2197,7 +2197,13 @@ class FloorPlanApp {
         this.bindEvents();
         this.resizeCanvas();
 
-        if (!this.loadFromLocalStorage()) {
+ try {
+            if (!this.loadFromLocalStorage()) {
+                this.loadDemoApartment();
+            }
+        } catch (err) {
+            console.error('Ripristino automatico dopo errore dati salvati:', err);
+            localStorage.removeItem('homeplan_2d_autosave_v2');
             this.loadDemoApartment();
         }
     }
@@ -3569,7 +3575,7 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         return { x: wx * this.zoom + this.panX, y: wy * this.zoom + this.panY };
     }
 
-   applySnap(pt, anchor = null) {
+   (pt, anchor = null) {
         this.alignGuides = [];
         if (!this.snapEnabled) return { x: pt.x, y: pt.y, snapped: false };
         const walls = this.plan.walls;
@@ -5568,8 +5574,7 @@ drawToolPreviews(ctx) {
         <span>Scala 1:${scale} (${printWcm} × ${printHcm} cm) · Superficie netta: ${tot} m²</span></div>
         <div class="note">Nota: nella finestra di stampa imposta Scala su <strong>100% / Dimensioni effettive</strong> (non "Adatta alla pagina").</div>
         <img src="${img}">
-        <script>window.onload=()=>{setTimeout(()=>{window.print();},150);}<\/script></body></html>`);
-        w.document.close();
+<script>window.onload=()=>{setTimeout(()=>{window.print();},150);}</scr` + `ipt></body></html>`);        w.document.close();
     }
 }
 
