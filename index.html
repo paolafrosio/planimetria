@@ -3338,11 +3338,12 @@ if (this.isLocked(this.getSelectedItem())) return this.showToast('Elemento blocc
             if (!f) return;
             if (prop === 'width' && val > 0) f.w = this.unitInputToCm(val);
             if (prop === 'depth' && val > 0) f.d = this.unitInputToCm(val);
-            if (prop === 'rotation' && !isNaN(val)) {
-                f.rotation = ((val % 360) + 360) % 360;
-                document.getElementById('propRotationRange').value = f.rotation;
-                document.getElementById('propRotation').value = f.rotation;
-            }
+if (prop === 'rotation' && !isNaN(val)) {
+    const target = ((val % 360) + 360) % 360;
+    const delta = target - (f.rotation || 0);
+    this.rotateSelected(delta);
+    return;
+}
         } else if (this.selected.type === 'label') {
             const lbl = this.plan.labels.find(x => x.id === this.selected.id);
             if (lbl && prop === 'label') lbl.text = val;
@@ -3440,15 +3441,44 @@ getFurnitureGroup(item) {
     return this.plan.furniture.filter(f => f.groupId === item.groupId);
 }
 rotateSelected(delta) {
-        if (!this.selected || this.selected.type !== 'furniture') return;
-        if (this.isLocked(this.getSelectedItem())) return this.showToast('Elemento bloccato 🔒'); // <-- QUI
-        const f = this.plan.furniture.find(x => x.id === this.selected.id);
-        if (!f) return;
-        f.rotation = (((f.rotation || 0) + delta) % 360 + 360) % 360;
-        this.updateInspector();
-        this.saveState();
-        this.render();
+    if (!this.selected || this.selected.type !== 'furniture') return;
+    if (this.isLocked(this.getSelectedItem())) return this.showToast('Elemento bloccato 🔒');
+
+    const sel = this.plan.furniture.find(x => x.id === this.selected.id);
+    if (!sel) return;
+
+    // Prende tutti gli arredi selezionati (multiSelected o gruppo), escludendo quelli bloccati
+    const members = (this.multiSelected?.includes(sel.id)
+        ? this.plan.furniture.filter(x => this.multiSelected.includes(x.id))
+        : this.getFurnitureGroup(sel)
+    ).filter(m => !this.isLocked(m));
+
+    if (members.length === 1) {
+        members[0].rotation = (((members[0].rotation || 0) + delta) % 360 + 360) % 360;
+    } else {
+        // Centro comune (baricentro) del gruppo
+        let cx = 0, cy = 0;
+        members.forEach(m => { cx += m.x; cy += m.y; });
+        cx /= members.length;
+        cy /= members.length;
+
+        const rad = (delta * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+
+        members.forEach(m => {
+            const dx = m.x - cx;
+            const dy = m.y - cy;
+            m.x = Math.round(cx + dx * cos - dy * sin);
+            m.y = Math.round(cy + dx * sin + dy * cos);
+            m.rotation = (((m.rotation || 0) + delta) % 360 + 360) % 360;
+        });
     }
+
+    this.updateInspector();
+    this.saveState();
+    this.render();
+}
 
     flipOpening(mode) {
         if (!this.selected || this.selected.type !== 'opening') return;
@@ -4138,10 +4168,37 @@ window.addEventListener('mousedown', e => {
             const r = this.canvas.getBoundingClientRect();
             const wp = this.screenToWorld(e.clientX - r.left, e.clientY - r.top);
             const f = this._furnHandle.f;
-            if (this._furnHandle.mode === 'rot') {
-                let deg = Math.round(((Math.atan2(wp.y - f.y, wp.x - f.x) * 180 / Math.PI) + 90 + 360) % 360);
-                if (this.snapEnabled) deg = Math.round(deg / 15) * 15;
-                f.rotation = deg % 360;
+if (this._furnHandle.mode === 'rot') {
+    let deg = Math.round(((Math.atan2(wp.y - f.y, wp.x - f.x) * 180 / Math.PI) + 90 + 360) % 360);
+    if (this.snapEnabled) deg = Math.round(deg / 15) * 15;
+    deg = deg % 360;
+    const delta = deg - (f.rotation || 0);
+    if (delta !== 0) {
+        const members = (this.multiSelected?.includes(f.id)
+            ? this.plan.furniture.filter(x => this.multiSelected.includes(x.id))
+            : this.getFurnitureGroup(f)
+        ).filter(m => !this.isLocked(m));
+
+        if (members.length <= 1) {
+            f.rotation = deg;
+        } else {
+            let cx = 0, cy = 0;
+            members.forEach(m => { cx += m.x; cy += m.y; });
+            cx /= members.length;
+            cy /= members.length;
+            const rad = (delta * Math.PI) / 180;
+            const cos = Math.cos(rad);
+            const sin = Math.sin(rad);
+            members.forEach(m => {
+                const dx = m.x - cx;
+                const dy = m.y - cy;
+                m.x = cx + dx * cos - dy * sin;
+                m.y = cy + dx * sin + dy * cos;
+                m.rotation = (((m.rotation || 0) + delta) % 360 + 360) % 360;
+            });
+        }
+    }
+}
             } else {
                 const { sx, sy, anchorWorld } = this._furnHandle;
                 const rotRad = ((f.rotation || 0) * Math.PI) / 180;
