@@ -4364,8 +4364,10 @@ if (this._furnHandle.mode === 'rot') {
         // --- Doppio click su una quota per modificarla ---
         window.addEventListener('dblclick', (e) => this.onDimensionDoubleClick(e), true);
       // Menu contestuale tasto destro sul canvas
+// Menu contestuale tasto destro sul canvas
         this.canvas.addEventListener('contextmenu', (e) => {
             e.preventDefault();
+            e.stopPropagation();
             this.isPanning = false;
             this.dragState = null;
             this.closeMenus();
@@ -4380,8 +4382,7 @@ if (this._furnHandle.mode === 'rot') {
                 this.render();
             }
             this.showContextMenu(e.clientX, e.clientY);
-        });
-
+        }, true);
 window.addEventListener('mousedown', (e) => {
             if (e.button === 2) return;
             if (!e.target.closest('#contextMenu')) this.hideContextMenu();
