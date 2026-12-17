@@ -2207,6 +2207,7 @@ class FloorPlanApp {
         this.hovered = null;
         this.dragState = null;
         this.wallChainStart = null;
+        this.wallLengthInput = ''; // buffer per la misura digitata mentre tracci un muro
         this.measureStart = null;
         this.mouseWorld = { x: 0, y: 0 };
         this.snapPreview = null;
@@ -2989,10 +2990,11 @@ this.plan.furniture.push(newItem);
     /* ------------------------------------------------------------------ */
     /*  STRUMENTI E INTERFACCIA                                            */
     /* ------------------------------------------------------------------ */
-    setTool(tool) {
-        this.tool = tool;
-        this.wallChainStart = null;
-        this.measureStart = null;
+setTool(tool) {
+    this.tool = tool;
+    this.wallChainStart = null;
+    this.wallLengthInput = '';
+    this.measureStart = null;
         document.querySelectorAll('.tool-btn').forEach(btn => {
             const active = btn.dataset.tool === tool;
             btn.className = active
@@ -3834,13 +3836,55 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
                 }
             }
             if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+            // Input numerico diretto mentre disegni un muro
+if (this.tool === 'wall' && this.wallChainStart) {
+    if (/^[0-9.,]$/.test(e.key)) {
+        e.preventDefault();
+        this.wallLengthInput += e.key === ',' ? '.' : e.key;
+        this.render();
+        return;
+    }
+    if (e.key === 'Backspace' && this.wallLengthInput.length > 0) {
+        e.preventDefault();
+        this.wallLengthInput = this.wallLengthInput.slice(0, -1);
+        this.render();
+        return;
+    }
+    if (e.key === 'Enter' && this.wallLengthInput.length > 0) {
+        e.preventDefault();
+        const val = parseFloat(this.wallLengthInput);
+        if (!isNaN(val) && val > 0 && this.snapPreview) {
+            const lenCm = this.unitInputToCm(val);
+            const dx = this.snapPreview.x - this.wallChainStart.x;
+            const dy = this.snapPreview.y - this.wallChainStart.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const endX = Math.round(this.wallChainStart.x + (dx / dist) * lenCm);
+            const endY = Math.round(this.wallChainStart.y + (dy / dist) * lenCm);
+
+            this.plan.walls.push({
+                id: 'wall_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                x1: this.wallChainStart.x,
+                y1: this.wallChainStart.y,
+                x2: endX,
+                y2: endY,
+                thickness: this.defaultWallThickness
+            });
+            this.wallChainStart = { x: endX, y: endY };
+            this.wallLengthInput = '';
+            this.saveState();
+            this.render();
+        }
+        return;
+    }
+}
             if (e.code === 'Space') { this.spacePressed = true; this.canvas.style.cursor = 'grab'; }
-            if (e.key === 'Escape') {
-                this.wallChainStart = null;
-                this.measureStart = null;
-                this.setTool('select');
-                this.clearSelection();
-            }
+if (e.key === 'Escape') {
+    this.wallChainStart = null;
+    this.wallLengthInput = '';
+    this.measureStart = null;
+    this.setTool('select');
+    this.clearSelection();
+}
             if ((e.key === 'Delete' || e.key === 'Backspace') && this.selected) {
                 e.preventDefault();
                 this.deleteSelected();
@@ -5467,8 +5511,18 @@ if (layerMode === 'normal') {
                     ctx.font = '600 12px "JetBrains Mono", monospace';
                     ctx.fillStyle = '#1d4ed8';
                     ctx.textAlign = 'center';
-                    ctx.fillText(this.formatDim(len), mx, my);
-                }
+if (this.wallLengthInput.length > 0) {
+    const label = `${this.wallLengthInput} ${this.unit}`;
+    const tw = ctx.measureText(label).width + 14;
+    ctx.fillStyle = '#2563eb';
+    ctx.beginPath();
+    ctx.roundRect(mx - tw / 2, my - 11, tw, 22, 5);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(label, mx, my + 4);
+} else {
+    ctx.fillText(this.formatDim(len), mx, my);
+}                }
             }
 
             // Mirino sul punto di aggancio
