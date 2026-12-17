@@ -257,7 +257,14 @@
             <div id="toastMsg" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-3 right-3 bg-slate-900/90 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg z-30">
                 Messaggio
             </div>
-
+<!-- Banner discreto di recupero salvataggio locale -->
+<div id="recoveryBanner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 bg-amber-50/95 backdrop-blur border border-amber-300 shadow-lg rounded-xl px-3.5 py-2 flex items-center gap-3 text-xs text-amber-900 z-30">
+    <span>💾 Trovato un lavoro recente non esportato su questo PC.</span>
+    <div class="flex items-center gap-1.5">
+        <button onclick="app.restoreAutosave()" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg transition">Riprendi</button>
+        <button onclick="app.dismissAutosave()" class="px-2.5 py-1 bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 font-medium rounded-lg transition">Ignora</button>
+    </div>
+</div>
             <!-- Controlli Zoom & Navigazione in basso a sinistra -->
             <div class="absolute bottom-3 left-3 flex items-center gap-1.5 bg-white/95 backdrop-blur border border-slate-200 rounded-xl p-1 shadow-md z-10">
                 <button onclick="app.zoomBy(1.2)" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-700" title="Zoom Avanti (+)">
@@ -2246,12 +2253,25 @@ this.hovered = null;
         this.bindEvents();
         this.resizeCanvas();
 
-const hasSaved = !!localStorage.getItem('homeplan_2d_autosave_v2');
-        if (hasSaved && confirm('È stato trovato un progetto salvato su questo PC.\nVuoi continuare da lì?\n\n• OK = Riprendi il lavoro salvato\n• Annulla = Riparti dal bilocale d\'esempio')) {
-            this.loadFromLocalStorage();
-        } else {
-            this.loadDemoApartment();
-        }
+this.hasUnsavedExport = false;
+const savedBackup = localStorage.getItem('homeplan_2d_autosave_v2');
+
+// Carica sempre il programma pulito senza popup bloccanti
+this.loadDemoApartment(false); // false = non sovrascrivere subito il backup nel browser!
+
+// Se c'era un salvataggio di emergenza su questo PC, mostra il banner discreto
+if (savedBackup) {
+    this._pendingAutosave = savedBackup;
+    document.getElementById('recoveryBanner')?.classList.remove('hidden');
+}
+
+// Avviso del browser se provano a chiudere la scheda senza aver esportato il .json
+window.addEventListener('beforeunload', (e) => {
+    if (this.hasUnsavedExport) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});
 }
     /* ------------------------------------------------------------------ */
     /*  TEXTURE PAVIMENTI                                                  */
@@ -2601,6 +2621,7 @@ const hasSaved = !!localStorage.getItem('homeplan_2d_autosave_v2');
         if (this.history.length > 50) this.history.shift();
         this.historyIndex = this.history.length - 1;
         this.updateHistoryButtons();
+        this.hasUnsavedExport = true;
         this.saveToLocalStorage();
     }
 
@@ -5870,8 +5891,10 @@ if (this.wallLengthInput.length > 0) {
     }
 
     loadDemoApartment() {
+loadDemoApartment(clearStorage = true) {
+    if (clearStorage) {
         try { localStorage.removeItem('homeplan_2d_autosave_v2'); } catch (e) {}
-        this.plan = {
+    }        this.plan = {
             walls: [
                 { id: 'w1', x1: 0, y1: 0, x2: 900, y2: 0, thickness: 30 },
                 { id: 'w2', x1: 900, y1: 0, x2: 900, y2: 650, thickness: 30 },
@@ -5933,8 +5956,14 @@ if (this.wallLengthInput.length > 0) {
             }
         };
         this.clearSelection();
-        this.saveState();
-        this.fitToScreen();
+if (clearStorage) {
+            this.saveState();
+        } else {
+            this.detectRooms();
+            this.history = [JSON.stringify(this.plan)];
+            this.historyIndex = 0;
+            this.updateHistoryButtons();
+        }        this.fitToScreen();
         this.showToast('Bilocale d\'esempio caricato');
     }
 
@@ -5946,6 +5975,7 @@ if (this.wallLengthInput.length > 0) {
         a.download = 'planimetria-homeplan2d.json';
         a.click();
         URL.revokeObjectURL(url);
+        this.hasUnsavedExport = false;
         this.showToast('Progetto JSON esportato');
     }
 
