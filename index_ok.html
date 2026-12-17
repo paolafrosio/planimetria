@@ -127,6 +127,15 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M6 10v4m4-4v2m4-2v4m4-4v2"/></svg>
                 <span class="hidden md:inline">Metro</span>
             </button>
+<button data-tool="trim" onclick="app.setTool('trim')" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900" title="Taglia Muro all'incrocio (X)">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"/></svg>
+                <span class="hidden lg:inline">Taglia</span>
+            </button>
+            <button data-tool="extend" onclick="app.setTool('extend')" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900" title="Estendi Muro fino al prossimo (E)">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 12h12m0 0l-4-4m4 4l-4 4m4-8v16"/></svg>
+                <span class="hidden lg:inline">Estendi</span>
+            </button>
+            
         </div>
 
         <!-- RIGHT: Undo/Redo, Unit Selector, Snap & Dimensioni -->
@@ -248,7 +257,14 @@
             <div id="toastMsg" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-3 right-3 bg-slate-900/90 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg z-30">
                 Messaggio
             </div>
-
+<!-- Banner discreto di recupero salvataggio locale -->
+<div id="recoveryBanner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 bg-amber-50/95 backdrop-blur border border-amber-300 shadow-lg rounded-xl px-3.5 py-2 flex items-center gap-3 text-xs text-amber-900 z-30">
+    <span>💾 Trovato un lavoro recente non esportato su questo PC.</span>
+    <div class="flex items-center gap-1.5">
+        <button onclick="app.restoreAutosave()" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg transition">Riprendi</button>
+        <button onclick="app.dismissAutosave()" class="px-2.5 py-1 bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 font-medium rounded-lg transition">Ignora</button>
+    </div>
+</div>
             <!-- Controlli Zoom & Navigazione in basso a sinistra -->
             <div class="absolute bottom-3 left-3 flex items-center gap-1.5 bg-white/95 backdrop-blur border border-slate-200 rounded-xl p-1 shadow-md z-10">
                 <button onclick="app.zoomBy(1.2)" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-700" title="Zoom Avanti (+)">
@@ -274,13 +290,16 @@
 
         <!-- RIGHT SIDEBAR: Inspector Proprietà Elemento Selezionato -->
         <aside id="inspectorPanel" class="hidden w-72 bg-white border-l border-slate-200 flex-col z-20 shrink-0 shadow-xl lg:shadow-none absolute lg:static inset-y-0 right-0">
-            <div class="p-3.5 border-b border-slate-100 flex items-center justify-between">
-                <div>
-                    <span id="inspectorTypeBadge" class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">Elemento</span>
-                    <h2 id="inspectorTitle" class="text-sm font-bold text-slate-800 mt-1">Proprietà</h2>
-                </div>
-                <button onclick="app.clearSelection()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600" title="Deseleziona">✕</button>
-            </div>
+          <div class="p-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+    <div class="min-w-0">
+        <span id="inspectorTypeBadge" class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">Elemento</span>
+        <h2 id="inspectorTitle" class="text-sm font-bold text-slate-800 mt-1 truncate">Proprietà</h2>
+    </div>
+    <div class="flex items-center gap-1 shrink-0">
+        <button id="lockToggleBtn" onclick="app.toggleLockSelected()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition" title="Blocca / Sblocca elemento (L)"></button>
+        <button onclick="app.clearSelection()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600" title="Deseleziona">✕</button>
+    </div>
+</div>
 
             <div id="inspectorBody" class="flex-1 overflow-y-auto p-3.5 space-y-4 text-xs">
                 <!-- Sezione Dimensioni -->
@@ -490,7 +509,14 @@
                     </div>
                 </div>
             </div>
-
+<div id="propGroupActions" class="hidden pt-2 border-t border-slate-100 flex gap-1.5">
+    <button onclick="app.groupSelectedFurniture()" class="flex-1 py-1.5 px-2 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 rounded-lg font-medium transition">
+        🔗 Raggruppa
+    </button>
+    <button onclick="app.ungroupSelectedFurniture()" class="flex-1 py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition">
+        ✂️ Separa
+    </button>
+</div>
             <!-- Azioni Inferiori Inspector -->
             <div id="inspectorFooterActions" class="p-3.5 border-t border-slate-100 flex gap-2">
                 <button id="duplicateBtn" onclick="app.duplicateSelected()" class="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition">
@@ -2203,10 +2229,12 @@ class FloorPlanApp {
         this.history = [];
         this.historyIndex = -1;
 
-        this.selected = null;
-        this.hovered = null;
+this.selected = null;
+this.multiSelected = [];
+this.hovered = null;
         this.dragState = null;
         this.wallChainStart = null;
+        this.wallLengthInput = ''; // buffer per la misura digitata mentre tracci un muro
         this.measureStart = null;
         this.mouseWorld = { x: 0, y: 0 };
         this.snapPreview = null;
@@ -2225,12 +2253,25 @@ class FloorPlanApp {
         this.bindEvents();
         this.resizeCanvas();
 
-const hasSaved = !!localStorage.getItem('homeplan_2d_autosave_v2');
-        if (hasSaved && confirm('È stato trovato un progetto salvato su questo PC.\nVuoi continuare da lì?\n\n• OK = Riprendi il lavoro salvato\n• Annulla = Riparti dal bilocale d\'esempio')) {
-            this.loadFromLocalStorage();
-        } else {
-            this.loadDemoApartment();
-        }
+this.hasUnsavedExport = false;
+const savedBackup = localStorage.getItem('homeplan_2d_autosave_v2');
+
+// Carica sempre il programma pulito senza popup bloccanti
+this.loadDemoApartment(false); // false = non sovrascrivere subito il backup nel browser!
+
+// Se c'era un salvataggio di emergenza su questo PC, mostra il banner discreto
+if (savedBackup) {
+    this._pendingAutosave = savedBackup;
+    document.getElementById('recoveryBanner')?.classList.remove('hidden');
+}
+
+// Avviso del browser se provano a chiudere la scheda senza aver esportato il .json
+window.addEventListener('beforeunload', (e) => {
+    if (this.hasUnsavedExport) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});
 }
     /* ------------------------------------------------------------------ */
     /*  TEXTURE PAVIMENTI                                                  */
@@ -2580,6 +2621,7 @@ const hasSaved = !!localStorage.getItem('homeplan_2d_autosave_v2');
         if (this.history.length > 50) this.history.shift();
         this.historyIndex = this.history.length - 1;
         this.updateHistoryButtons();
+        this.hasUnsavedExport = true;
         this.saveToLocalStorage();
     }
 
@@ -2618,7 +2660,7 @@ const hasSaved = !!localStorage.getItem('homeplan_2d_autosave_v2');
         } catch (e) {}
     }
 
-    loadFromLocalStorage() {
+loadFromLocalStorage() {
         try {
             const raw = localStorage.getItem('homeplan_2d_autosave_v2');
             if (raw) {
@@ -2636,6 +2678,33 @@ const hasSaved = !!localStorage.getItem('homeplan_2d_autosave_v2');
             }
         } catch (e) {}
         return false;
+    }
+
+    restoreAutosave() {
+        if (this._pendingAutosave) {
+            try {
+                const parsed = JSON.parse(this._pendingAutosave);
+                if (parsed && Array.isArray(parsed.walls)) {
+                    this.plan = parsed;
+                    if (!this.plan.roomStyles) this.plan.roomStyles = {};
+                    this.clearSelection();
+                    this.detectRooms();
+                    this.history = [JSON.stringify(this.plan)];
+                    this.historyIndex = 0;
+                    this.updateHistoryButtons();
+                    this.fitToScreen();
+                    this.showToast('Lavoro precedente ripristinato');
+                }
+            } catch (e) {
+                this.showToast('Impossibile ripristinare il salvataggio');
+            }
+        }
+        this.dismissAutosave();
+    }
+
+    dismissAutosave() {
+        this._pendingAutosave = null;
+        document.getElementById('recoveryBanner')?.classList.add('hidden');
     }
 
     /* ------------------------------------------------------------------ */
@@ -2989,10 +3058,11 @@ this.plan.furniture.push(newItem);
     /* ------------------------------------------------------------------ */
     /*  STRUMENTI E INTERFACCIA                                            */
     /* ------------------------------------------------------------------ */
-    setTool(tool) {
-        this.tool = tool;
-        this.wallChainStart = null;
-        this.measureStart = null;
+setTool(tool) {
+    this.tool = tool;
+    this.wallChainStart = null;
+    this.wallLengthInput = '';
+    this.measureStart = null;
         document.querySelectorAll('.tool-btn').forEach(btn => {
             const active = btn.dataset.tool === tool;
             btn.className = active
@@ -3089,12 +3159,37 @@ isStructuralItem(type) {
         this._toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
     }
 
-    clearSelection() {
-        this.selected = null;
-        document.getElementById('inspectorPanel').classList.add('hidden');
-        document.getElementById('inspectorPanel').classList.remove('flex');
-        this.resizeCanvas();
-    }
+getSelectedItem() {
+    if (!this.selected) return null;
+    const { type, id } = this.selected;
+    if (type === 'wall') return this.plan.walls.find(x => x.id === id);
+    if (type === 'opening') return this.plan.openings.find(x => x.id === id);
+    if (type === 'furniture') return this.plan.furniture.find(x => x.id === id);
+    if (type === 'label') return this.plan.labels.find(x => x.id === id);
+    return null;
+}
+
+isLocked(item) {
+    return !!(item && item.locked);
+}
+
+toggleLockSelected() {
+    const item = this.getSelectedItem();
+    if (!item) return;
+    item.locked = !item.locked;
+    this.saveState();
+    this.updateInspector();
+    this.render();
+    this.showToast(item.locked ? 'Elemento bloccato 🔒' : 'Elemento sbloccato 🔓');
+}
+    
+clearSelection() {
+    this.selected = null;
+    this.multiSelected = [];
+    document.getElementById('inspectorPanel').classList.add('hidden');
+    document.getElementById('inspectorPanel').classList.remove('flex');
+    this.resizeCanvas();
+}
 
     /* ------------------------------------------------------------------ */
     /*  INSPECTOR                                                          */
@@ -3117,7 +3212,7 @@ isStructuralItem(type) {
 
         const hideAll = () => {
             ['propDimensionsGroup', 'propLengthRow', 'propWidthRow', 'propDepthRow', 'propThicknessRow',
-             'propRotationGroup', 'propFurnitureMaterialGroup', 'propAlignGroup', 'propOpeningGroup', 'propTextGroup', 'propRoomFloorGroup', 'inspectorFooterActions']
+             'propRotationGroup', 'propFurnitureMaterialGroup', 'propAlignGroup', 'propOpeningGroup', 'propTextGroup', 'propRoomFloorGroup', 'propGroupActions', 'inspectorFooterActions']
                 .forEach(id => document.getElementById(id)?.classList.add('hidden'));
         };
         hideAll();
@@ -3186,6 +3281,7 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
                 }
             }
             document.getElementById('propAlignGroup').classList.remove('hidden');
+            document.getElementById('propGroupActions')?.classList.remove('hidden');
             if (['balcony', 'outdoor_tiles'].includes(f.type)) {
                 document.getElementById('propRoomFloorGroup').classList.remove('hidden');
                 document.getElementById('propFloorAngleRange').value = f.floorAngle || 0;
@@ -3240,6 +3336,20 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         // --- Rifiniture finali (ex patch) ---
         const s = this.selected;
         if (!s) return;
+       const lockBtn = document.getElementById('lockToggleBtn');
+const lockClosed = `<svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V7a4 4 0 018 0v4"/></svg>`;
+const lockOpen = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V7a4 4 0 017.5-2"/></svg>`;
+
+const locked = this.isLocked(this.getSelectedItem());
+if (lockBtn) {
+    lockBtn.classList.toggle('hidden', s.type === 'room');
+    lockBtn.innerHTML = locked ? lockClosed : lockOpen;
+    lockBtn.className = locked
+        ? 'p-1.5 rounded-lg bg-amber-50 text-amber-600 border border-amber-200 transition'
+        : 'p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition';
+}
+const delBtn = document.getElementById('deleteBtn');
+if (delBtn) delBtn.disabled = locked;
         document.getElementById('duplicateBtn').classList.toggle('hidden', s.type !== 'furniture');
         let room = null;
         if (s.type === 'room') room = this.detectedRooms.find(r => r.id === s.id);
@@ -3254,6 +3364,7 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
 
     updateSelectedProp(prop, val) {
         if (!this.selected) return;
+if (this.isLocked(this.getSelectedItem())) return this.showToast('Elemento bloccato 🔒');
         if (this.selected.type === 'wall') {
             const w = this.plan.walls.find(x => x.id === this.selected.id);
             if (!w) return;
@@ -3275,11 +3386,12 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
             if (!f) return;
             if (prop === 'width' && val > 0) f.w = this.unitInputToCm(val);
             if (prop === 'depth' && val > 0) f.d = this.unitInputToCm(val);
-            if (prop === 'rotation' && !isNaN(val)) {
-                f.rotation = ((val % 360) + 360) % 360;
-                document.getElementById('propRotationRange').value = f.rotation;
-                document.getElementById('propRotation').value = f.rotation;
-            }
+if (prop === 'rotation' && !isNaN(val)) {
+    const target = ((val % 360) + 360) % 360;
+    const delta = target - (f.rotation || 0);
+    this.rotateSelected(delta);
+    return;
+}
         } else if (this.selected.type === 'label') {
             const lbl = this.plan.labels.find(x => x.id === this.selected.id);
             if (lbl && prop === 'label') lbl.text = val;
@@ -3342,16 +3454,61 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         for (const f of this.plan.furniture) { if (along(f) > L * 0.5) shift(f, 'x', 'y'); }
         for (const l of this.plan.labels) { if (along(l) > L * 0.5) shift(l, 'x', 'y'); }
     }
-
-    rotateSelected(delta) {
-        if (!this.selected || this.selected.type !== 'furniture') return;
-        const f = this.plan.furniture.find(x => x.id === this.selected.id);
-        if (!f) return;
-        f.rotation = (((f.rotation || 0) + delta) % 360 + 360) % 360;
-        this.updateInspector();
-        this.saveState();
-        this.render();
+groupSelectedFurniture() {
+    if (!this.multiSelected || this.multiSelected.length < 2) {
+        return this.showToast('Seleziona almeno 2 arredi (Shift+Click)');
     }
+    const gid = 'grp_' + Date.now();
+    this.plan.furniture.forEach(f => {
+        if (this.multiSelected.includes(f.id) && !this.isLocked(f)) {
+            f.groupId = gid;
+        }
+    });
+    this.saveState();
+    this.render();
+    this.showToast('Arredi raggruppati');
+}
+
+ungroupSelectedFurniture() {
+    const sel = this.getSelectedItem();
+    if (!sel || !sel.groupId) {
+        return this.showToast('Questo arredo non fa parte di un gruppo');
+    }
+    const gid = sel.groupId;
+    this.plan.furniture.forEach(f => {
+        if (f.groupId === gid) delete f.groupId;
+    });
+    this.multiSelected = [];
+    this.saveState();
+    this.render();
+    this.showToast('Gruppo sciolto');
+}
+
+getFurnitureGroup(item) {
+    if (!item || !item.groupId) return item ? [item] : [];
+    return this.plan.furniture.filter(f => f.groupId === item.groupId);
+}
+rotateSelected(delta) {
+    if (!this.selected || this.selected.type !== 'furniture') return;
+    if (this.isLocked(this.getSelectedItem())) return this.showToast('Elemento bloccato 🔒');
+
+    const sel = this.plan.furniture.find(x => x.id === this.selected.id);
+    if (!sel) return;
+
+    // Prende tutti gli arredi selezionati (multiSelected o gruppo), escludendo quelli bloccati
+    const members = (this.multiSelected?.includes(sel.id)
+        ? this.plan.furniture.filter(x => this.multiSelected.includes(x.id))
+        : this.getFurnitureGroup(sel)
+    ).filter(m => !this.isLocked(m));
+
+   members.forEach(m => {
+    m.rotation = (((m.rotation || 0) + delta) % 360 + 360) % 360;
+});
+
+    this.updateInspector();
+    this.saveState();
+    this.render();
+}
 
     flipOpening(mode) {
         if (!this.selected || this.selected.type !== 'opening') return;
@@ -3607,8 +3764,9 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         }
     }
 
-    deleteSelected() {
+deleteSelected() {
         if (!this.selected) return;
+        if (this.isLocked(this.getSelectedItem())) return this.showToast('Elemento bloccato 🔒'); // <-- QUI
         const { type, id } = this.selected;
         if (type === 'wall') {
             this.plan.walls = this.plan.walls.filter(w => w.id !== id);
@@ -3834,19 +3992,70 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
                 }
             }
             if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+            // Input numerico diretto mentre disegni un muro
+if (this.tool === 'wall' && this.wallChainStart) {
+    if (/^[0-9.,]$/.test(e.key)) {
+        e.preventDefault();
+        this.wallLengthInput += e.key === ',' ? '.' : e.key;
+        this.render();
+        return;
+    }
+    if (e.key === 'Backspace' && this.wallLengthInput.length > 0) {
+        e.preventDefault();
+        this.wallLengthInput = this.wallLengthInput.slice(0, -1);
+        this.render();
+        return;
+    }
+    if (e.key === 'Enter' && this.wallLengthInput.length > 0) {
+        e.preventDefault();
+        const val = parseFloat(this.wallLengthInput);
+        if (!isNaN(val) && val > 0 && this.snapPreview) {
+            const lenCm = this.unitInputToCm(val);
+            const dx = this.snapPreview.x - this.wallChainStart.x;
+            const dy = this.snapPreview.y - this.wallChainStart.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const endX = Math.round(this.wallChainStart.x + (dx / dist) * lenCm);
+            const endY = Math.round(this.wallChainStart.y + (dy / dist) * lenCm);
+
+            this.plan.walls.push({
+                id: 'wall_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                x1: this.wallChainStart.x,
+                y1: this.wallChainStart.y,
+                x2: endX,
+                y2: endY,
+                thickness: this.defaultWallThickness
+            });
+            this.wallChainStart = { x: endX, y: endY };
+            this.wallLengthInput = '';
+            this.saveState();
+            this.render();
+        }
+        return;
+    }
+}
             if (e.code === 'Space') { this.spacePressed = true; this.canvas.style.cursor = 'grab'; }
-            if (e.key === 'Escape') {
-                this.wallChainStart = null;
-                this.measureStart = null;
-                this.setTool('select');
-                this.clearSelection();
-            }
+if (e.key === 'Escape') {
+    this.wallChainStart = null;
+    this.wallLengthInput = '';
+    this.measureStart = null;
+    this.setTool('select');
+    this.clearSelection();
+}
             if ((e.key === 'Delete' || e.key === 'Backspace') && this.selected) {
                 e.preventDefault();
                 this.deleteSelected();
             }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); this.undo(); }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); this.redo(); }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') {
+    e.preventDefault();
+    if (e.shiftKey) {
+        this.ungroupSelectedFurniture();
+    } else {
+        this.groupSelectedFurniture();
+    }
+    return;
+}
             if (e.key.toLowerCase() === 'r' && this.selected?.type === 'furniture') this.rotateSelected(90);
 if (this.selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
     e.preventDefault();
@@ -3880,6 +4089,8 @@ if (this.selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].include
             if (e.key.toLowerCase() === 't') this.setTool('text');
             if (e.key.toLowerCase() === 'm') this.setTool('measure');
             if (e.key.toLowerCase() === 'q') this.toggleDimensions();
+            if (e.key.toLowerCase() === 'x') this.setTool('trim');
+            if (e.key.toLowerCase() === 'e') this.setTool('extend');
         });
 
         window.addEventListener('keyup', (e) => {
@@ -3955,9 +4166,9 @@ if (this.selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].include
         this.canvas.addEventListener('touchend', () => { pinch = null; }, { passive: true });
 
       // --- Maniglie di rotazione / ridimensionamento dell'arredo selezionato ---
-        window.addEventListener('mousedown', e => {
-            const f = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
-            if (!f) return;
+window.addEventListener('mousedown', e => {
+    const f = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
+    if (!f || this.isLocked(f)) return;
             const r = this.canvas.getBoundingClientRect();
             const wp = this.screenToWorld(e.clientX - r.left, e.clientY - r.top);
             const rad = -((f.rotation || 0) * Math.PI) / 180;
@@ -3987,10 +4198,21 @@ if (this.selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].include
             const r = this.canvas.getBoundingClientRect();
             const wp = this.screenToWorld(e.clientX - r.left, e.clientY - r.top);
             const f = this._furnHandle.f;
-            if (this._furnHandle.mode === 'rot') {
-                let deg = Math.round(((Math.atan2(wp.y - f.y, wp.x - f.x) * 180 / Math.PI) + 90 + 360) % 360);
-                if (this.snapEnabled) deg = Math.round(deg / 15) * 15;
-                f.rotation = deg % 360;
+if (this._furnHandle.mode === 'rot') {
+    let deg = Math.round(((Math.atan2(wp.y - f.y, wp.x - f.x) * 180 / Math.PI) + 90 + 360) % 360);
+    if (this.snapEnabled) deg = Math.round(deg / 15) * 15;
+    deg = deg % 360;
+    const delta = deg - (f.rotation || 0);
+    if (delta !== 0) {
+        const members = (this.multiSelected?.includes(f.id)
+            ? this.plan.furniture.filter(x => this.multiSelected.includes(x.id))
+            : this.getFurnitureGroup(f)
+        ).filter(m => !this.isLocked(m));
+
+        members.forEach(m => {
+    m.rotation = (((m.rotation || 0) + delta) % 360 + 360) % 360;
+});
+    }
             } else {
                 const { sx, sy, anchorWorld } = this._furnHandle;
                 const rotRad = ((f.rotation || 0) * Math.PI) / 180;
@@ -4024,6 +4246,103 @@ if (this.selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].include
         window.addEventListener('dblclick', (e) => this.onDimensionDoubleClick(e), true);
     }
 
+lineIntersectParam(ax, ay, bx, by, cx, cy, dx, dy) {
+        const rX = bx - ax, rY = by - ay;
+        const sX = dx - cx, sY = dy - cy;
+        const denom = rX * sY - rY * sX;
+        if (Math.abs(denom) < 1e-6) return null;
+        const t = ((cx - ax) * sY - (cy - ay) * sX) / denom;
+        const u = ((cx - ax) * rY - (cy - ay) * rX) / denom;
+        return { t, u, x: ax + t * rX, y: ay + t * rY };
+    }
+
+    trimWallAt(worldPt) {
+        let bestWall = null, bestProj = null, minD = 30;
+        for (const w of this.plan.walls) {
+            const proj = this.projectPointOnSegment(worldPt, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
+            const d = Math.hypot(worldPt.x - proj.x, worldPt.y - proj.y);
+            if (d < minD) { minD = d; bestWall = w; bestProj = proj; }
+        }
+        if (!bestWall) { this.showToast('Clicca sulla parte di muro da tagliare'); return; }
+
+        const hits = [];
+        for (const o of this.plan.walls) {
+            if (o.id === bestWall.id) continue;
+            const inter = this.lineIntersectParam(bestWall.x1, bestWall.y1, bestWall.x2, bestWall.y2, o.x1, o.y1, o.x2, o.y2);
+            if (inter && inter.t > 0.01 && inter.t < 0.99 && inter.u >= -0.02 && inter.u <= 1.02) {
+                hits.push(inter);
+            }
+        }
+        if (!hits.length) { this.showToast('Nessun incrocio trovato su questo muro'); return; }
+
+        const tClick = bestProj.t;
+        const left = hits.filter(h => h.t < tClick).sort((a, b) => b.t - a.t)[0];
+        const right = hits.filter(h => h.t > tClick).sort((a, b) => a.t - b.t)[0];
+
+        if (left && right) {
+            const newWall = {
+                id: 'wall_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                x1: Math.round(right.x), y1: Math.round(right.y),
+                x2: bestWall.x2, y2: bestWall.y2,
+                thickness: bestWall.thickness
+            };
+            bestWall.x2 = Math.round(left.x);
+            bestWall.y2 = Math.round(left.y);
+            this.plan.walls.push(newWall);
+        } else if (left) {
+            bestWall.x2 = Math.round(left.x);
+            bestWall.y2 = Math.round(left.y);
+        } else if (right) {
+            bestWall.x1 = Math.round(right.x);
+            bestWall.y1 = Math.round(right.y);
+        }
+
+        this.saveState();
+        this.render();
+        this.showToast('Muro tagliato');
+    }
+
+    extendWallAt(worldPt) {
+        let bestWall = null, bestProj = null, minD = 30;
+        for (const w of this.plan.walls) {
+            const proj = this.projectPointOnSegment(worldPt, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
+            const d = Math.hypot(worldPt.x - proj.x, worldPt.y - proj.y);
+            if (d < minD) { minD = d; bestWall = w; bestProj = proj; }
+        }
+        if (!bestWall) { this.showToast('Clicca vicino all\'estremità del muro da estendere'); return; }
+
+        const extendEnd = bestProj.t >= 0.5;
+        let bestT = Infinity, targetPt = null;
+
+        for (const o of this.plan.walls) {
+            if (o.id === bestWall.id) continue;
+            const inter = this.lineIntersectParam(bestWall.x1, bestWall.y1, bestWall.x2, bestWall.y2, o.x1, o.y1, o.x2, o.y2);
+            if (!inter || inter.u < -0.02 || inter.u > 1.02) continue;
+
+            if (extendEnd && inter.t > 1.001 && inter.t < bestT) {
+                bestT = inter.t;
+                targetPt = inter;
+            } else if (!extendEnd && inter.t < -0.001 && Math.abs(inter.t) < bestT) {
+                bestT = Math.abs(inter.t);
+                targetPt = inter;
+            }
+        }
+
+        if (!targetPt) { this.showToast('Nessun muro davanti a questa estremità'); return; }
+
+        if (extendEnd) {
+            bestWall.x2 = Math.round(targetPt.x);
+            bestWall.y2 = Math.round(targetPt.y);
+        } else {
+            bestWall.x1 = Math.round(targetPt.x);
+            bestWall.y1 = Math.round(targetPt.y);
+        }
+
+        this.saveState();
+        this.render();
+        this.showToast('Muro esteso');
+    }
+    
     onPointerDown(clientX, clientY, button) {
         this.closeMenus();
         const rect = this.canvas.getBoundingClientRect();
@@ -4114,7 +4433,7 @@ if (this.selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].include
             return;
         }
 
-        if (this.tool === 'measure') {
+            if (this.tool === 'measure') {
             const snapped = this.applySnap(worldPt);
             if (!this.measureStart) {
                 this.measureStart = { x: snapped.x, y: snapped.y };
@@ -4126,15 +4445,67 @@ if (this.selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].include
             this.render();
             return;
         }
+if (this.tool === 'trim') {
+            this.trimWallAt(worldPt);
+            return;
+        }
+        if (this.tool === 'extend') {
+            this.extendWallAt(worldPt);
+            return;
+        }
+const hit = this.hitTest(worldPt);
+if (hit) {
+    if (hit.type === 'furniture') {
+        const clickedFurn = this.plan.furniture.find(x => x.id === hit.id);
+        const groupMembers = this.getFurnitureGroup(clickedFurn);
+        const targetIds = groupMembers.map(m => m.id);
 
-        const hit = this.hitTest(worldPt);
-        if (hit) {
-            this.selected = hit;
-            this.updateInspector();
+        if (this.shiftPressed) {
+            if (!this.multiSelected) this.multiSelected = [];
+            if (this.selected?.type === 'furniture' && !this.multiSelected.includes(this.selected.id)) {
+                const prevFurn = this.plan.furniture.find(x => x.id === this.selected.id);
+                this.getFurnitureGroup(prevFurn).forEach(m => {
+                    if (!this.multiSelected.includes(m.id)) this.multiSelected.push(m.id);
+                });
+            }
+            const allIn = targetIds.every(id => this.multiSelected.includes(id));
+            if (allIn) {
+                this.multiSelected = this.multiSelected.filter(id => !targetIds.includes(id));
+            } else {
+                targetIds.forEach(id => {
+                    if (!this.multiSelected.includes(id)) this.multiSelected.push(id);
+                });
+            }
+        } else {
+            // Se clicchi un oggetto GIÀ nella selezione multipla, NON azzerare la selezione!
+            // Così puoi trascinarli tutti insieme al volo.
+            if (!this.multiSelected || !this.multiSelected.includes(hit.id)) {
+                this.multiSelected = targetIds.length > 1 ? targetIds : [];
+            }
+        }
+    } else {
+        this.multiSelected = [];
+    }
 
-            if (hit.type === 'furniture') {
-                const f = this.plan.furniture.find(x => x.id === hit.id);
-                this.dragState = { type: 'furniture', id: f.id, offsetX: worldPt.x - f.x, offsetY: worldPt.y - f.y, moved: false };
+    this.selected = hit;
+    this.updateInspector();
+    if (this.isLocked(this.getSelectedItem())) { this.render(); return; }
+
+    if (hit.type === 'furniture') {
+        const f = this.plan.furniture.find(x => x.id === hit.id);
+const groupMembers = (this.multiSelected?.includes(f.id)
+    ? this.plan.furniture.filter(x => this.multiSelected.includes(x.id))
+    : this.getFurnitureGroup(f)
+).filter(m => !this.isLocked(m));        this.dragState = {
+            type: 'furniture',
+            id: f.id,
+            offsetX: worldPt.x - f.x,
+            offsetY: worldPt.y - f.y,
+            members: groupMembers.map(m => ({ item: m, startX: m.x, startY: m.y })),
+            startRefX: f.x,
+            startRefY: f.y,
+            moved: false
+        };
             } else if (hit.type === 'label') {
                 const lbl = this.plan.labels.find(x => x.id === hit.id);
                 this.dragState = { type: 'label', id: lbl.id, offsetX: worldPt.x - lbl.x, offsetY: worldPt.y - lbl.y, moved: false };
@@ -4237,14 +4608,20 @@ if (this.selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].include
             }
 
             ds.moved = true;
-            if (ds.type === 'furniture') {
-                const f = this.plan.furniture.find(x => x.id === ds.id);
-                if (f) {
-                    const raw = { x: worldPt.x - ds.offsetX, y: worldPt.y - ds.offsetY };
-                    f.x = this.snapEnabled ? Math.round(raw.x / 5) * 5 : Math.round(raw.x);
-                    f.y = this.snapEnabled ? Math.round(raw.y / 5) * 5 : Math.round(raw.y);
-                }
-            } else if (ds.type === 'label') {
+if (ds.type === 'furniture') {
+    const f = this.plan.furniture.find(x => x.id === ds.id);
+    if (f) {
+        const raw = { x: worldPt.x - ds.offsetX, y: worldPt.y - ds.offsetY };
+        const newX = this.snapEnabled ? Math.round(raw.x / 5) * 5 : Math.round(raw.x);
+        const newY = this.snapEnabled ? Math.round(raw.y / 5) * 5 : Math.round(raw.y);
+        const dx = newX - ds.startRefX;
+        const dy = newY - ds.startRefY;
+        (ds.members || []).forEach(m => {
+            m.item.x = m.startX + dx;
+            m.item.y = m.startY + dy;
+        });
+    }
+} else if (ds.type === 'label') {
                 const lbl = this.plan.labels.find(x => x.id === ds.id);
                 if (lbl) {
                     lbl.x = Math.round(worldPt.x - ds.offsetX);
@@ -4812,6 +5189,13 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
                 ctx.strokeRect(-f.w / 2 - 4, -f.d / 2 - 4, f.w + 8, f.d + 8);
                 ctx.setLineDash([]);
             }
+            else if (this.multiSelected?.includes(f.id)) {
+    ctx.strokeStyle = '#7c3aed';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 3]);
+    ctx.strokeRect(-f.w / 2 - 4, -f.d / 2 - 4, f.w + 8, f.d + 8);
+    ctx.setLineDash([]);
+}
             ctx.restore();
         }
 
@@ -4828,8 +5212,9 @@ if (layerMode === 'normal') {
                 ctx.strokeRect(-sel.w / 2 - 4, -sel.d / 2 - 4, sel.w + 8, sel.d + 8);
                 ctx.setLineDash([]);
                 ctx.restore();
-                this.drawFurnitureHandles(ctx, sel);
-            }
+if (!this.isLocked(sel)) {
+    this.drawFurnitureHandles(ctx, sel);
+}            }
         }
     }
 
@@ -5467,8 +5852,18 @@ if (layerMode === 'normal') {
                     ctx.font = '600 12px "JetBrains Mono", monospace';
                     ctx.fillStyle = '#1d4ed8';
                     ctx.textAlign = 'center';
-                    ctx.fillText(this.formatDim(len), mx, my);
-                }
+if (this.wallLengthInput.length > 0) {
+    const label = `${this.wallLengthInput} ${this.unit}`;
+    const tw = ctx.measureText(label).width + 14;
+    ctx.fillStyle = '#2563eb';
+    ctx.beginPath();
+    ctx.roundRect(mx - tw / 2, my - 11, tw, 22, 5);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(label, mx, my + 4);
+} else {
+    ctx.fillText(this.formatDim(len), mx, my);
+}                }
             }
 
             // Mirino sul punto di aggancio
@@ -5522,9 +5917,10 @@ if (layerMode === 'normal') {
         this.showToast('Nuova pianta vuota creata');
     }
 
-    loadDemoApartment() {
+loadDemoApartment(clearStorage = true) {
+    if (clearStorage) {
         try { localStorage.removeItem('homeplan_2d_autosave_v2'); } catch (e) {}
-        this.plan = {
+    }        this.plan = {
             walls: [
                 { id: 'w1', x1: 0, y1: 0, x2: 900, y2: 0, thickness: 30 },
                 { id: 'w2', x1: 900, y1: 0, x2: 900, y2: 650, thickness: 30 },
@@ -5586,8 +5982,14 @@ if (layerMode === 'normal') {
             }
         };
         this.clearSelection();
-        this.saveState();
-        this.fitToScreen();
+if (clearStorage) {
+            this.saveState();
+        } else {
+            this.detectRooms();
+            this.history = [JSON.stringify(this.plan)];
+            this.historyIndex = 0;
+            this.updateHistoryButtons();
+        }        this.fitToScreen();
         this.showToast('Bilocale d\'esempio caricato');
     }
 
@@ -5599,6 +6001,7 @@ if (layerMode === 'normal') {
         a.download = 'planimetria-homeplan2d.json';
         a.click();
         URL.revokeObjectURL(url);
+        this.hasUnsavedExport = false;
         this.showToast('Progetto JSON esportato');
     }
 
