@@ -2660,7 +2660,7 @@ window.addEventListener('beforeunload', (e) => {
         } catch (e) {}
     }
 
-    loadFromLocalStorage() {
+loadFromLocalStorage() {
         try {
             const raw = localStorage.getItem('homeplan_2d_autosave_v2');
             if (raw) {
@@ -2678,6 +2678,33 @@ window.addEventListener('beforeunload', (e) => {
             }
         } catch (e) {}
         return false;
+    }
+
+    restoreAutosave() {
+        if (this._pendingAutosave) {
+            try {
+                const parsed = JSON.parse(this._pendingAutosave);
+                if (parsed && Array.isArray(parsed.walls)) {
+                    this.plan = parsed;
+                    if (!this.plan.roomStyles) this.plan.roomStyles = {};
+                    this.clearSelection();
+                    this.detectRooms();
+                    this.history = [JSON.stringify(this.plan)];
+                    this.historyIndex = 0;
+                    this.updateHistoryButtons();
+                    this.fitToScreen();
+                    this.showToast('Lavoro precedente ripristinato');
+                }
+            } catch (e) {
+                this.showToast('Impossibile ripristinare il salvataggio');
+            }
+        }
+        this.dismissAutosave();
+    }
+
+    dismissAutosave() {
+        this._pendingAutosave = null;
+        document.getElementById('recoveryBanner')?.classList.add('hidden');
     }
 
     /* ------------------------------------------------------------------ */
@@ -5890,7 +5917,6 @@ if (this.wallLengthInput.length > 0) {
         this.showToast('Nuova pianta vuota creata');
     }
 
-    loadDemoApartment() {
 loadDemoApartment(clearStorage = true) {
     if (clearStorage) {
         try { localStorage.removeItem('homeplan_2d_autosave_v2'); } catch (e) {}
