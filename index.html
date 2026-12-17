@@ -2225,11 +2225,12 @@ class FloorPlanApp {
         this.bindEvents();
         this.resizeCanvas();
 
-        if (!this.loadFromLocalStorage()) {
+const hasSaved = !!localStorage.getItem('homeplan_2d_autosave_v2');
+        if (hasSaved && confirm('È stato trovato un progetto salvato su questo PC.\nVuoi continuare da lì?\n\n• OK = Riprendi il lavoro salvato\n• Annulla = Riparti dal bilocale d\'esempio')) {
+            this.loadFromLocalStorage();
+        } else {
             this.loadDemoApartment();
         }
-        this.updateLayersUI();
-    }
 
     /* ------------------------------------------------------------------ */
     /*  TEXTURE PAVIMENTI                                                  */
@@ -4351,12 +4352,13 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         ctx.scale(this.zoom, this.zoom);
 
 if (this.layers.structure) {
-            this.drawFurniture(ctx, true);
-            this.drawRooms(ctx);
-            this.drawWalls(ctx);
-            this.drawOpenings(ctx);
-        }
-        this.drawFurniture(ctx, false);
+    this.drawFurniture(ctx, 'grass');   // 1. Erba (fondo)
+    this.drawFurniture(ctx, 'tiles');   // 2. Piastrellato esterno (sopra l'erba, sotto i muri)
+    this.drawRooms(ctx);                // 3. Pavimenti interni
+    this.drawWalls(ctx);                // 4. Muri
+    this.drawOpenings(ctx);             // 5. Porte e finestre
+}
+this.drawFurniture(ctx, 'normal');      // 6. Balconi e arredi
 
         if (this.layers.dimensions && this.selected?.type === 'furniture') {
             this.drawSelectedClearances(ctx);
@@ -4731,10 +4733,11 @@ if (this.layers.structure) {
     }
 
 /* ---- Arredi ---- */
-drawFurniture(ctx, onlyGrass = false) {
+drawFurniture(ctx, layerMode = 'normal') {
         const items = this.plan.furniture.filter(f => {
-            if (onlyGrass) return f.type === 'outdoor_grass' && this.layers.structure;
-            if (f.type === 'outdoor_grass') return false;
+            if (layerMode === 'grass') return f.type === 'outdoor_grass' && this.layers.structure;
+            if (layerMode === 'tiles') return f.type === 'outdoor_tiles' && this.layers.structure;
+            if (f.type === 'outdoor_grass' || f.type === 'outdoor_tiles') return false;
             const isStruct = this.isStructuralItem(f.type);
             if (isStruct && !this.layers.structure) return false;
             if (!isStruct && !this.layers.furniture) return false;
@@ -4791,8 +4794,8 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
         }
 
 // Maniglie di rotazione e ridimensionamento sopra tutto
-        if (!onlyGrass) {
-            const sel = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
+if (layerMode === 'normal') {
+    const sel = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
             if (sel) {
                 ctx.save();
                 ctx.translate(sel.x, sel.y);
@@ -5660,11 +5663,14 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
             this.ctx.save();
             this.ctx.scale(pxPerCm, pxPerCm);
             this.ctx.translate(-minX, -minY);
-           this.drawFurniture(this.ctx, true);
-            this.drawRooms(this.ctx);
-            this.drawWalls(this.ctx);
-            this.drawOpenings(this.ctx);
-            this.drawFurniture(this.ctx, false);
+if (this.layers.structure) {
+    this.drawFurniture(this.ctx, 'grass');
+    this.drawFurniture(this.ctx, 'tiles');
+    this.drawRooms(this.ctx);
+    this.drawWalls(this.ctx);
+    this.drawOpenings(this.ctx);
+}
+this.drawFurniture(this.ctx, 'normal');
             if (this.showDimensions) this.drawDimensions(this.ctx);
             this.drawLabels(this.ctx);
             this.ctx.restore();
