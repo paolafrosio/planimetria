@@ -528,7 +528,42 @@
             </div>
         </aside>
     </div>
-
+<!-- Menu Contestuale Tasto Destro -->
+    <div id="contextMenu" class="hidden fixed z-50 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 text-xs text-slate-700">
+        <button id="ctxCopy" onclick="app.copySelected(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+            <span>Copia</span>
+            <span class="text-[10px] text-slate-400 font-mono-num">Ctrl+C</span>
+        </button>
+        <button id="ctxCut" onclick="app.cutSelected(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+            <span>Taglia</span>
+            <span class="text-[10px] text-slate-400 font-mono-num">Ctrl+X</span>
+        </button>
+        <button id="ctxPaste" onclick="app.pasteClipboard(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+            <span>Incolla qui</span>
+            <span class="text-[10px] text-slate-400 font-mono-num">Ctrl+V</span>
+        </button>
+        <button id="ctxDuplicate" onclick="app.duplicateSelected(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+            <span>Duplica</span>
+            <span class="text-[10px] text-slate-400 font-mono-num">Ctrl+D</span>
+        </button>
+        <button id="ctxDelete" onclick="app.deleteSelected(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-red-50 text-red-600 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+            <span>Elimina</span>
+            <span class="text-[10px] text-red-400 font-mono-num">Canc</span>
+        </button>
+        <div class="border-t border-slate-100 my-1"></div>
+        <button id="ctxUndo" onclick="app.undo(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+            <span>Annulla</span>
+            <span class="text-[10px] text-slate-400 font-mono-num">Ctrl+Z</span>
+        </button>
+        <button id="ctxRedo" onclick="app.redo(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+            <span>Ripeti</span>
+            <span class="text-[10px] text-slate-400 font-mono-num">Ctrl+Y</span>
+        </button>
+        <div class="border-t border-slate-100 my-1"></div>
+        <button onclick="app.fitToScreen(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between transition">
+            <span>Adatta alla schermata</span>
+        </button>
+    </div>
 <script>
 /**
  * ============================================================================
@@ -2231,6 +2266,8 @@ class FloorPlanApp {
 
 this.selected = null;
 this.multiSelected = [];
+this.clipboard = null;
+this.contextWorld = null;      
 this.hovered = null;
         this.dragState = null;
         this.wallChainStart = null;
@@ -3783,6 +3820,83 @@ deleteSelected() {
         this.render();
         this.showToast('Elemento eliminato');
     }
+    showContextMenu(clientX, clientY) {
+        const menu = document.getElementById('contextMenu');
+        if (!menu) return;
+
+        const hasSel = !!this.selected && this.selected.type !== 'room';
+        const isLocked = this.isLocked(this.getSelectedItem());
+        const canCopy = hasSel && ['furniture', 'label', 'wall'].includes(this.selected.type);
+
+        document.getElementById('ctxCopy').disabled = !canCopy;
+        document.getElementById('ctxCut').disabled = !canCopy || isLocked;
+        document.getElementById('ctxPaste').disabled = !this.clipboard;
+        document.getElementById('ctxDuplicate').disabled = !canCopy;
+        document.getElementById('ctxDelete').disabled = !hasSel || isLocked;
+        document.getElementById('ctxUndo').disabled = this.historyIndex <= 0;
+        document.getElementById('ctxRedo').disabled = this.historyIndex >= this.history.length - 1;
+
+        menu.classList.remove('hidden');
+        const mw = menu.offsetWidth || 208;
+        const mh = menu.offsetHeight || 220;
+        menu.style.left = Math.min(clientX, window.innerWidth - mw - 8) + 'px';
+        menu.style.top = Math.min(clientY, window.innerHeight - mh - 8) + 'px';
+    }
+
+    hideContextMenu() {
+        document.getElementById('contextMenu')?.classList.add('hidden');
+    }
+
+    copySelected() {
+        if (!this.selected) return;
+        const item = this.getSelectedItem();
+        if (!item || !['furniture', 'label', 'wall'].includes(this.selected.type)) return;
+        this.clipboard = { type: this.selected.type, data: JSON.parse(JSON.stringify(item)) };
+        this.showToast('Copiato negli appunti');
+    }
+
+    cutSelected() {
+        if (!this.selected || this.isLocked(this.getSelectedItem())) return this.showToast('Elemento bloccato 🔒');
+        this.copySelected();
+        if (this.clipboard) this.deleteSelected();
+    }
+
+    pasteClipboard() {
+        if (!this.clipboard) return;
+        const { type, data } = this.clipboard;
+        const copy = JSON.parse(JSON.stringify(data));
+        delete copy.locked;
+
+        const target = this.contextWorld || this.mouseWorld || { x: 0, y: 0 };
+        const round5 = (v) => (this.snapEnabled ? Math.round(v / 5) * 5 : Math.round(v));
+
+        if (type === 'furniture') {
+            copy.id = 'furn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+            copy.x = round5(target.x);
+            copy.y = round5(target.y);
+            this.plan.furniture.push(copy);
+        } else if (type === 'label') {
+            copy.id = 'lbl_' + Date.now();
+            copy.x = Math.round(target.x);
+            copy.y = Math.round(target.y);
+            this.plan.labels.push(copy);
+        } else if (type === 'wall') {
+            const cx = (copy.x1 + copy.x2) / 2;
+            const cy = (copy.y1 + copy.y2) / 2;
+            const dx = round5(target.x - cx);
+            const dy = round5(target.y - cy);
+            copy.id = 'wall_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+            copy.x1 += dx; copy.x2 += dx;
+            copy.y1 += dy; copy.y2 += dy;
+            this.plan.walls.push(copy);
+        }
+
+        this.selected = { type, id: copy.id };
+        this.saveState();
+        this.updateInspector();
+        this.render();
+        this.showToast('Elemento incollato');
+    }
 
     /* ------------------------------------------------------------------ */
     /*  GEOMETRIA E SNAP                                                   */
@@ -4047,6 +4161,10 @@ if (e.key === 'Escape') {
             }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); this.undo(); }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); this.redo(); }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); this.copySelected(); return; }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'x') { e.preventDefault(); this.cutSelected(); return; }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { e.preventDefault(); this.pasteClipboard(); return; }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); this.duplicateSelected(); return; }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') {
     e.preventDefault();
     if (e.shiftKey) {
@@ -4244,6 +4362,26 @@ if (this._furnHandle.mode === 'rot') {
 
         // --- Doppio click su una quota per modificarla ---
         window.addEventListener('dblclick', (e) => this.onDimensionDoubleClick(e), true);
+      // Menu contestuale tasto destro sul canvas
+        this.canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            this.closeMenus();
+            const rect = this.canvas.getBoundingClientRect();
+            const wp = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+            this.contextWorld = wp;
+
+            const hit = this.hitTest(wp);
+            if (hit && (!this.selected || this.selected.id !== hit.id)) {
+                this.selected = hit;
+                this.updateInspector();
+                this.render();
+            }
+            this.showContextMenu(e.clientX, e.clientY);
+        });
+
+        window.addEventListener('mousedown', (e) => {
+            if (!e.target.closest('#contextMenu')) this.hideContextMenu();
+        });  
     }
 
 lineIntersectParam(ax, ay, bx, by, cx, cy, dx, dy) {
