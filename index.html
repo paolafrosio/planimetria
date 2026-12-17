@@ -3306,6 +3306,7 @@ if (delBtn) delBtn.disabled = locked;
 
     updateSelectedProp(prop, val) {
         if (!this.selected) return;
+if (this.isLocked(this.getSelectedItem())) return this.showToast('Elemento bloccato 🔒');
         if (this.selected.type === 'wall') {
             const w = this.plan.walls.find(x => x.id === this.selected.id);
             if (!w) return;
@@ -4053,9 +4054,9 @@ if (this.selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].include
         this.canvas.addEventListener('touchend', () => { pinch = null; }, { passive: true });
 
       // --- Maniglie di rotazione / ridimensionamento dell'arredo selezionato ---
-        window.addEventListener('mousedown', e => {
-            const f = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
-            if (!f) return;
+window.addEventListener('mousedown', e => {
+    const f = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
+    if (!f || this.isLocked(f)) return;
             const r = this.canvas.getBoundingClientRect();
             const wp = this.screenToWorld(e.clientX - r.left, e.clientY - r.top);
             const rad = -((f.rotation || 0) * Math.PI) / 180;
@@ -5031,8 +5032,9 @@ if (layerMode === 'normal') {
                 ctx.strokeRect(-sel.w / 2 - 4, -sel.d / 2 - 4, sel.w + 8, sel.d + 8);
                 ctx.setLineDash([]);
                 ctx.restore();
-                this.drawFurnitureHandles(ctx, sel);
-            }
+if (!this.isLocked(sel)) {
+    this.drawFurnitureHandles(ctx, sel);
+}            }
         }
     }
 
