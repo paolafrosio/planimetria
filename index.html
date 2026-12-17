@@ -152,13 +152,42 @@
                 <span class="hidden sm:inline">Snap</span>
             </button>
 
-            <button id="dimToggleBtn" onclick="app.toggleDimensions()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1.5 transition" title="Mostra / Nascondi tutte le quote e superfici (Q)">
-                <svg id="dimEyeIcon" class="w-3.5 h-3.5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                </svg>
-                <span class="hidden sm:inline">Quote</span>
-            </button>
+<!-- Menu Livelli (Layer) -->
+<div class="relative">
+    <button id="layersMenuBtn" onclick="app.toggleMenu('layersMenu')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1.5 transition" title="Gestisci Livelli (Layer)">
+        <svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+        <span class="hidden sm:inline">Livelli</span>
+    </button>
+
+    <div id="layersMenu" class="hidden absolute right-0 mt-1.5 w-60 bg-white rounded-xl shadow-xl border border-slate-200 py-2 z-50 text-xs">
+        <div class="px-3 pb-1.5 mb-1 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Visibilità Livelli
+        </div>
+        <button id="layerBtn_structure" onclick="app.toggleLayer('structure')" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center justify-between gap-2 transition">
+            <span class="flex items-center gap-2 font-medium text-slate-700">
+                <span class="w-2.5 h-2.5 rounded-sm bg-slate-700"></span>
+                Struttura & Esterni
+            </span>
+            <span class="layer-eye text-blue-600"></span>
+        </button>
+        <button id="layerBtn_furniture" onclick="app.toggleLayer('furniture')" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center justify-between gap-2 transition">
+            <span class="flex items-center gap-2 font-medium text-slate-700">
+                <span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>
+                Arredi
+            </span>
+            <span class="layer-eye text-blue-600"></span>
+        </button>
+        <button id="layerBtn_dimensions" onclick="app.toggleLayer('dimensions')" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center justify-between gap-2 transition">
+            <span class="flex items-center gap-2 font-medium text-slate-700">
+                <span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span>
+                Misure / Quote
+            </span>
+            <span class="layer-eye text-blue-600"></span>
+        </button>
+    </div>
+</div>
         </div>
     </header>
 
@@ -2159,6 +2188,11 @@ class FloorPlanApp {
         this.snapEnabled = true;
         this.showDimensions = true;
         this.defaultWallThickness = 30;
+        this.layers = {
+    structure: true,
+    furniture: true,
+    dimensions: true
+};
         this.activeCategory = 'all';
         this.searchQuery = '';
 
@@ -2196,6 +2230,7 @@ class FloorPlanApp {
         if (!this.loadFromLocalStorage()) {
             this.loadDemoApartment();
         }
+        this.updateLayersUI();
     }
 
     /* ------------------------------------------------------------------ */
@@ -2990,13 +3025,51 @@ this.plan.furniture.push(newItem);
         this.showToast(this.snapEnabled ? 'Snap magnetico attivato' : 'Snap magnetico disattivato');
     }
 
-    toggleDimensions() {
-        this.showDimensions = !this.showDimensions;
-        const btn = document.getElementById('dimToggleBtn');
-        btn.className = this.showDimensions
-            ? 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1.5 transition'
-            : 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200 flex items-center gap-1.5 transition';
+isStructuralItem(type) {
+        return ['outdoor_grass', 'outdoor_tiles', 'balcony', 'pillar', 'round_pillar', 'stairs'].includes(type);
+    }
+
+    toggleLayer(name) {
+        this.layers[name] = !this.layers[name];
+        this.showDimensions = this.layers.dimensions;
+
+        if (!this.layers[name] && this.selected) {
+            if (name === 'furniture' && this.selected.type === 'furniture') {
+                const f = this.plan.furniture.find(x => x.id === this.selected.id);
+                if (f && !this.isStructuralItem(f.type)) this.clearSelection();
+            }
+            if (name === 'structure' && ['wall', 'opening', 'room', 'label'].includes(this.selected.type)) {
+                this.clearSelection();
+            }
+            if (name === 'structure' && this.selected.type === 'furniture') {
+                const f = this.plan.furniture.find(x => x.id === this.selected.id);
+                if (f && this.isStructuralItem(f.type)) this.clearSelection();
+            }
+        }
+
+        this.updateLayersUI();
         this.render();
+    }
+
+    toggleDimensions() {
+        this.toggleLayer('dimensions');
+    }
+
+    updateLayersUI() {
+        const eyeOpen = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>`;
+        const eyeClosed = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>`;
+
+        ['structure', 'furniture', 'dimensions'].forEach(key => {
+            const btn = document.getElementById(`layerBtn_${key}`);
+            if (!btn) return;
+            const active = this.layers[key];
+            const eyeSpan = btn.querySelector('.layer-eye');
+            if (eyeSpan) {
+                eyeSpan.innerHTML = active ? eyeOpen : eyeClosed;
+                eyeSpan.className = active ? 'layer-eye text-blue-600' : 'layer-eye text-slate-300';
+            }
+            btn.classList.toggle('opacity-55', !active);
+        });
     }
 
     toggleMenu(id) {
@@ -3006,6 +3079,7 @@ this.plan.furniture.push(newItem);
 
     closeMenus() {
         document.getElementById('projectMenu')?.classList.add('hidden');
+        document.getElementById('layersMenu')?.classList.add('hidden');
     }
 
     showToast(msg) {
