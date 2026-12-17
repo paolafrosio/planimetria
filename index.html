@@ -3848,6 +3848,29 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); this.undo(); }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); this.redo(); }
             if (e.key.toLowerCase() === 'r' && this.selected?.type === 'furniture') this.rotateSelected(90);
+if (this.selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    const step = this.snapEnabled ? 10 : 1; // 10 cm se Snap è attivo, 1 cm se disattivo
+    const dx = e.key === 'ArrowLeft' ? -step : (e.key === 'ArrowRight' ? step : 0);
+    const dy = e.key === 'ArrowUp' ? -step : (e.key === 'ArrowDown' ? step : 0);
+
+    if (this.selected.type === 'furniture') {
+        const f = this.plan.furniture.find(x => x.id === this.selected.id);
+        if (f) { f.x += dx; f.y += dy; }
+    } else if (this.selected.type === 'label') {
+        const l = this.plan.labels.find(x => x.id === this.selected.id);
+        if (l) { l.x += dx; l.y += dy; }
+    } else if (this.selected.type === 'wall') {
+        const w = this.plan.walls.find(x => x.id === this.selected.id);
+        if (w) { w.x1 += dx; w.x2 += dx; w.y1 += dy; w.y2 += dy; }
+    }
+
+    this._key = 'nudge_' + this.selected.id; // raggruppa gli spostamenti in un solo Undo
+    this.saveState();
+    this._key = null;
+    this.render();
+    return;
+} 
             if (e.key.toLowerCase() === 'v') this.setTool('select');
             if (e.key.toLowerCase() === 'w') this.setTool('wall');
             if (e.key.toLowerCase() === 'd') this.setTool('door');
