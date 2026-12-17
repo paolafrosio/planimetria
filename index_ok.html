@@ -4285,6 +4285,7 @@ if (this.selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].include
 
       // --- Maniglie di rotazione / ridimensionamento dell'arredo selezionato ---
 window.addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
     const f = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
     if (!f || this.isLocked(f)) return;
             const r = this.canvas.getBoundingClientRect();
@@ -4381,9 +4382,10 @@ if (this._furnHandle.mode === 'rot') {
             this.showContextMenu(e.clientX, e.clientY);
         });
 
-        window.addEventListener('mousedown', (e) => {
+window.addEventListener('mousedown', (e) => {
+            if (e.button === 2) return;
             if (!e.target.closest('#contextMenu')) this.hideContextMenu();
-        });  
+        }); 
     }
 
 lineIntersectParam(ax, ay, bx, by, cx, cy, dx, dy) {
@@ -4483,9 +4485,9 @@ lineIntersectParam(ax, ay, bx, by, cx, cy, dx, dy) {
         this.showToast('Muro esteso');
     }
     
-    onPointerDown(clientX, clientY, button) {
-        if (button === 2) return;
+onPointerDown(clientX, clientY, button) {
         this.closeMenus();
+        if (button === 2) return;
         const rect = this.canvas.getBoundingClientRect();
         const sx = clientX - rect.left;
         const sy = clientY - rect.top;
