@@ -502,7 +502,14 @@
                     </div>
                 </div>
             </div>
-
+<div id="propGroupActions" class="hidden pt-2 border-t border-slate-100 flex gap-1.5">
+    <button onclick="app.groupSelectedFurniture()" class="flex-1 py-1.5 px-2 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 rounded-lg font-medium transition">
+        🔗 Raggruppa
+    </button>
+    <button onclick="app.ungroupSelectedFurniture()" class="flex-1 py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition">
+        ✂️ Separa
+    </button>
+</div>
             <!-- Azioni Inferiori Inspector -->
             <div id="inspectorFooterActions" class="p-3.5 border-t border-slate-100 flex gap-2">
                 <button id="duplicateBtn" onclick="app.duplicateSelected()" class="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition">
@@ -3128,12 +3135,13 @@ toggleLockSelected() {
     this.showToast(item.locked ? 'Elemento bloccato 🔒' : 'Elemento sbloccato 🔓');
 }
     
-    clearSelection() {
-        this.selected = null;
-        document.getElementById('inspectorPanel').classList.add('hidden');
-        document.getElementById('inspectorPanel').classList.remove('flex');
-        this.resizeCanvas();
-    }
+clearSelection() {
+    this.selected = null;
+    this.multiSelected = [];
+    document.getElementById('inspectorPanel').classList.add('hidden');
+    document.getElementById('inspectorPanel').classList.remove('flex');
+    this.resizeCanvas();
+}
 
     /* ------------------------------------------------------------------ */
     /*  INSPECTOR                                                          */
@@ -3156,7 +3164,7 @@ toggleLockSelected() {
 
         const hideAll = () => {
             ['propDimensionsGroup', 'propLengthRow', 'propWidthRow', 'propDepthRow', 'propThicknessRow',
-             'propRotationGroup', 'propFurnitureMaterialGroup', 'propAlignGroup', 'propOpeningGroup', 'propTextGroup', 'propRoomFloorGroup', 'inspectorFooterActions']
+             'propRotationGroup', 'propFurnitureMaterialGroup', 'propAlignGroup', 'propOpeningGroup', 'propTextGroup', 'propRoomFloorGroup', 'propGroupActions', 'inspectorFooterActions']
                 .forEach(id => document.getElementById(id)?.classList.add('hidden'));
         };
         hideAll();
@@ -3225,6 +3233,7 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
                 }
             }
             document.getElementById('propAlignGroup').classList.remove('hidden');
+            document.getElementById('propGroupActions')?.classList.remove('hidden');
             if (['balcony', 'outdoor_tiles'].includes(f.type)) {
                 document.getElementById('propRoomFloorGroup').classList.remove('hidden');
                 document.getElementById('propFloorAngleRange').value = f.floorAngle || 0;
