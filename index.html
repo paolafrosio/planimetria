@@ -4386,19 +4386,31 @@ const hit = this.hitTest(worldPt);
 if (hit) {
     if (hit.type === 'furniture') {
         const clickedFurn = this.plan.furniture.find(x => x.id === hit.id);
+        const groupMembers = this.getFurnitureGroup(clickedFurn);
+        const targetIds = groupMembers.map(m => m.id);
+
         if (this.shiftPressed) {
             if (!this.multiSelected) this.multiSelected = [];
             if (this.selected?.type === 'furniture' && !this.multiSelected.includes(this.selected.id)) {
-                this.multiSelected.push(this.selected.id);
+                const prevFurn = this.plan.furniture.find(x => x.id === this.selected.id);
+                this.getFurnitureGroup(prevFurn).forEach(m => {
+                    if (!this.multiSelected.includes(m.id)) this.multiSelected.push(m.id);
+                });
             }
-            if (this.multiSelected.includes(hit.id)) {
-                this.multiSelected = this.multiSelected.filter(id => id !== hit.id);
+            const allIn = targetIds.every(id => this.multiSelected.includes(id));
+            if (allIn) {
+                this.multiSelected = this.multiSelected.filter(id => !targetIds.includes(id));
             } else {
-                this.multiSelected.push(hit.id);
+                targetIds.forEach(id => {
+                    if (!this.multiSelected.includes(id)) this.multiSelected.push(id);
+                });
             }
         } else {
-            const groupMembers = this.getFurnitureGroup(clickedFurn);
-            this.multiSelected = groupMembers.length > 1 ? groupMembers.map(m => m.id) : [];
+            // Se clicchi un oggetto GIÀ nella selezione multipla, NON azzerare la selezione!
+            // Così puoi trascinarli tutti insieme al volo.
+            if (!this.multiSelected || !this.multiSelected.includes(hit.id)) {
+                this.multiSelected = targetIds.length > 1 ? targetIds : [];
+            }
         }
     } else {
         this.multiSelected = [];
