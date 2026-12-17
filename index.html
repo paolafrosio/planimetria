@@ -3762,17 +3762,23 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         return inside;
     }
 
-    hitTest(pt) {
-        for (let i = this.plan.labels.length - 1; i >= 0; i--) {
-            const l = this.plan.labels[i];
-            if (Math.abs(pt.x - l.x) <= 55 && Math.abs(pt.y - l.y) <= 20) {
-                return { type: 'label', id: l.id };
+ hitTest(pt) {
+        if (this.layers.structure) {
+            for (let i = this.plan.labels.length - 1; i >= 0; i--) {
+                const l = this.plan.labels[i];
+                if (Math.abs(pt.x - l.x) <= 55 && Math.abs(pt.y - l.y) <= 20) {
+                    return { type: 'label', id: l.id };
+                }
             }
         }
-        const orderedFurn = [...this.plan.furniture].sort((a, b) => {
-            const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_grass'].includes(t);
-            return (isBase(b.type) ? 0 : 1) - (isBase(a.type) ? 0 : 1);
-        });
+
+        const orderedFurn = [...this.plan.furniture]
+            .filter(f => this.isStructuralItem(f.type) ? this.layers.structure : this.layers.furniture)
+            .sort((a, b) => {
+                const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_grass'].includes(t);
+                return (isBase(b.type) ? 0 : 1) - (isBase(a.type) ? 0 : 1);
+            });
+
         for (const f of orderedFurn) {
             const rad = -((f.rotation || 0) * Math.PI) / 180;
             const dx = pt.x - f.x;
@@ -3783,27 +3789,31 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
                 return { type: 'furniture', id: f.id };
             }
         }
-        for (const op of this.plan.openings) {
-            const w = this.plan.walls.find(x => x.id === op.wallId);
-            if (!w) continue;
-            const cx = w.x1 + (w.x2 - w.x1) * op.t;
-            const cy = w.y1 + (w.y2 - w.y1) * op.t;
-            if (Math.hypot(pt.x - cx, pt.y - cy) <= Math.max(op.width / 2, 22)) {
-                return { type: 'opening', id: op.id };
+
+        if (this.layers.structure) {
+            for (const op of this.plan.openings) {
+                const w = this.plan.walls.find(x => x.id === op.wallId);
+                if (!w) continue;
+                const cx = w.x1 + (w.x2 - w.x1) * op.t;
+                const cy = w.y1 + (w.y2 - w.y1) * op.t;
+                if (Math.hypot(pt.x - cx, pt.y - cy) <= Math.max(op.width / 2, 22)) {
+                    return { type: 'opening', id: op.id };
+                }
+            }
+            for (const w of this.plan.walls) {
+                const proj = this.projectPointOnSegment(pt, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
+                if (Math.hypot(pt.x - proj.x, pt.y - proj.y) <= Math.max(w.thickness / 2 + 6, 12)) {
+                    return { type: 'wall', id: w.id };
+                }
+            }
+            const rooms = [...this.detectedRooms].sort((a, b) => a.areaCm2 - b.areaCm2);
+            for (const r of rooms) {
+                if (this.pointInPolygon(pt, r.points)) {
+                    return { type: 'room', id: r.id };
+                }
             }
         }
-        for (const w of this.plan.walls) {
-            const proj = this.projectPointOnSegment(pt, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
-            if (Math.hypot(pt.x - proj.x, pt.y - proj.y) <= Math.max(w.thickness / 2 + 6, 12)) {
-                return { type: 'wall', id: w.id };
-            }
-        }
-        const rooms = [...this.detectedRooms].sort((a, b) => a.areaCm2 - b.areaCm2);
-        for (const r of rooms) {
-            if (this.pointInPolygon(pt, r.points)) {
-                return { type: 'room', id: r.id };
-            }
-        }
+
         return null;
     }
     
@@ -4342,23 +4352,25 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         ctx.translate(this.panX, this.panY);
         ctx.scale(this.zoom, this.zoom);
 
-this.drawFurniture(ctx, true);
-        this.drawRooms(ctx);
-        this.drawWalls(ctx);
-        this.drawOpenings(ctx);
+if (this.layers.structure) {
+            this.drawFurniture(ctx, true);
+            this.drawRooms(ctx);
+            this.drawWalls(ctx);
+            this.drawOpenings(ctx);
+        }
         this.drawFurniture(ctx, false);
 
-   if (this.showDimensions && this.selected?.type === 'furniture') {
+        if (this.layers.dimensions && this.selected?.type === 'furniture') {
             this.drawSelectedClearances(ctx);
-        } else if (this.showDimensions && this.selected?.type === 'wall') {
+        } else if (this.layers.dimensions && this.selected?.type === 'wall') {
             this.drawSelectedWallDistances(ctx);
         }
 
-        if (this.showDimensions) {
+        if (this.layers.dimensions) {
             this.drawDimensions(ctx);
         }
 
-this.drawLabels(ctx);
+        if (this.layers.structure) this.drawLabels(ctx);
         this.drawToolPreviews(ctx);
 
     if (this._highlightAnim) {
@@ -4722,9 +4734,14 @@ this.drawLabels(ctx);
 
 /* ---- Arredi ---- */
 drawFurniture(ctx, onlyGrass = false) {
-        const items = this.plan.furniture.filter(f =>
-            onlyGrass ? f.type === 'outdoor_grass' : f.type !== 'outdoor_grass'
-        );
+        const items = this.plan.furniture.filter(f => {
+            if (onlyGrass) return f.type === 'outdoor_grass' && this.layers.structure;
+            if (f.type === 'outdoor_grass') return false;
+            const isStruct = this.isStructuralItem(f.type);
+            if (isStruct && !this.layers.structure) return false;
+            if (!isStruct && !this.layers.furniture) return false;
+            return true;
+        });
         const sortedFurniture = [...items].sort((a, b) => {
             const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles'].includes(t);
             return (isBase(a.type) ? 0 : 1) - (isBase(b.type) ? 0 : 1);
