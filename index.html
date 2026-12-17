@@ -4410,8 +4410,10 @@ if (hit) {
 
     if (hit.type === 'furniture') {
         const f = this.plan.furniture.find(x => x.id === hit.id);
-        const groupMembers = this.getFurnitureGroup(f).filter(m => !this.isLocked(m));
-        this.dragState = {
+const groupMembers = (this.multiSelected?.includes(f.id)
+    ? this.plan.furniture.filter(x => this.multiSelected.includes(x.id))
+    : this.getFurnitureGroup(f)
+).filter(m => !this.isLocked(m));        this.dragState = {
             type: 'furniture',
             id: f.id,
             offsetX: worldPt.x - f.x,
