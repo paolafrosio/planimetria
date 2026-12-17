@@ -4365,6 +4365,8 @@ if (this._furnHandle.mode === 'rot') {
       // Menu contestuale tasto destro sul canvas
         this.canvas.addEventListener('contextmenu', (e) => {
             e.preventDefault();
+            this.isPanning = false;
+            this.dragState = null;
             this.closeMenus();
             const rect = this.canvas.getBoundingClientRect();
             const wp = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
@@ -4482,6 +4484,7 @@ lineIntersectParam(ax, ay, bx, by, cx, cy, dx, dy) {
     }
     
     onPointerDown(clientX, clientY, button) {
+        if (button === 2) return;
         this.closeMenus();
         const rect = this.canvas.getBoundingClientRect();
         const sx = clientX - rect.left;
