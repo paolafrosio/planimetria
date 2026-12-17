@@ -3453,27 +3453,9 @@ rotateSelected(delta) {
         : this.getFurnitureGroup(sel)
     ).filter(m => !this.isLocked(m));
 
-    if (members.length === 1) {
-        members[0].rotation = (((members[0].rotation || 0) + delta) % 360 + 360) % 360;
-    } else {
-        // Centro comune (baricentro) del gruppo
-        let cx = 0, cy = 0;
-        members.forEach(m => { cx += m.x; cy += m.y; });
-        cx /= members.length;
-        cy /= members.length;
-
-        const rad = (delta * Math.PI) / 180;
-        const cos = Math.cos(rad);
-        const sin = Math.sin(rad);
-
-        members.forEach(m => {
-            const dx = m.x - cx;
-            const dy = m.y - cy;
-            m.x = Math.round(cx + dx * cos - dy * sin);
-            m.y = Math.round(cy + dx * sin + dy * cos);
-            m.rotation = (((m.rotation || 0) + delta) % 360 + 360) % 360;
-        });
-    }
+   members.forEach(m => {
+    m.rotation = (((m.rotation || 0) + delta) % 360 + 360) % 360;
+});
 
     this.updateInspector();
     this.saveState();
@@ -4179,24 +4161,9 @@ if (this._furnHandle.mode === 'rot') {
             : this.getFurnitureGroup(f)
         ).filter(m => !this.isLocked(m));
 
-        if (members.length <= 1) {
-            f.rotation = deg;
-        } else {
-            let cx = 0, cy = 0;
-            members.forEach(m => { cx += m.x; cy += m.y; });
-            cx /= members.length;
-            cy /= members.length;
-            const rad = (delta * Math.PI) / 180;
-            const cos = Math.cos(rad);
-            const sin = Math.sin(rad);
-            members.forEach(m => {
-                const dx = m.x - cx;
-                const dy = m.y - cy;
-                m.x = cx + dx * cos - dy * sin;
-                m.y = cy + dx * sin + dy * cos;
-                m.rotation = (((m.rotation || 0) + delta) % 360 + 360) % 360;
-            });
-        }
+        members.forEach(m => {
+    m.rotation = (((m.rotation || 0) + delta) % 360 + 360) % 360;
+});
     }
             } else {
                 const { sx, sy, anchorWorld } = this._furnHandle;
