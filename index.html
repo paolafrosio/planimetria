@@ -4250,11 +4250,19 @@ deleteSelected() {
             }
         }
 
+const layerOrder = {
+            outdoor_grass: 0,
+            outdoor_tiles: 1,
+            balcony: 2,
+            rug: 3,
+            round_rug: 3
+        };
         const orderedFurn = [...this.plan.furniture]
             .filter(f => this.isStructuralItem(f.type) ? this.layers.structure : this.layers.furniture)
             .sort((a, b) => {
-                const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_grass'].includes(t);
-                return (isBase(b.type) ? 0 : 1) - (isBase(a.type) ? 0 : 1);
+                const orderA = layerOrder[a.type] ?? 10;
+                const orderB = layerOrder[b.type] ?? 10;
+                return orderB - orderA;
             });
 
         for (const f of orderedFurn) {
@@ -5521,9 +5529,17 @@ const items = this.plan.furniture.filter(f => {
     if (!isStruct && !this.layers.furniture) return false;
     return true;
 });
+const layerOrder = {
+            outdoor_grass: 0,
+            outdoor_tiles: 1,
+            balcony: 2,
+            rug: 3,
+            round_rug: 3
+        };
         const sortedFurniture = [...items].sort((a, b) => {
-            const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles'].includes(t);
-            return (isBase(a.type) ? 0 : 1) - (isBase(b.type) ? 0 : 1);
+            const orderA = layerOrder[a.type] ?? 10;
+            const orderB = layerOrder[b.type] ?? 10;
+            return orderA - orderB;
         });
         for (const f of sortedFurniture) {
             const isSelected = this.selected?.type === 'furniture' && this.selected.id === f.id;
