@@ -1874,7 +1874,6 @@ case 'outdoor_tiles': {
             ctx.strokeRect(-hw, -hd, w, d);
             break;
         }
-}
 case 'outdoor_grass': {
     ctx.save();
     ctx.shadowColor = 'transparent';
@@ -2583,7 +2582,89 @@ this.floorPatterns.grass = makeOffscreen(128, 128, (ctx, W, H) => {
                 const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
                 return s - Math.floor(s);
             };
-this.floorPatterns.outdoor_stones = makeOffscreen(240, 240, (ctx, W, H) => {
+
+            // 1. Base verde prato compatta
+            ctx.fillStyle = '#2d7209';
+            ctx.fillRect(0, 0, W, H);
+
+            // 2. Micro-variazioni di fondo (toglie l'effetto piatto)
+            for (let i = 0; i < 400; i++) {
+                const x = hash(i * 1.3) * W;
+                const y = hash(i * 2.1 + 10) * H;
+                const r = 4 + hash(i * 3.7) * 10;
+                ctx.fillStyle = hash(i * 5.1) > 0.5
+                    ? 'rgba(75, 148, 18, 0.25)'
+                    : 'rgba(22, 62, 4, 0.28)';
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Funzione per disegnare un filo corto con wrapping seamless (senza bordi)
+            const drawBlade = (x, y, len, angle, width, color) => {
+                const dx = Math.sin(angle) * len;
+                const dy = -Math.cos(angle) * len;
+                ctx.strokeStyle = color;
+                ctx.lineWidth = width;
+                ctx.lineCap = 'round';
+
+                // Disegna anche sui bordi opposti per rendere il pattern seamless
+                for (let ox = -W; ox <= W; ox += W) {
+                    for (let oy = -H; oy <= H; oy += H) {
+                        const bx = x + ox;
+                        const by = y + oy;
+                        if (bx + len < 0 || bx - len > W || by + len < 0 || by - len > H) continue;
+                        ctx.beginPath();
+                        ctx.moveTo(bx, by);
+                        ctx.quadraticCurveTo(bx + dx * 0.4, by + dy * 0.6, bx + dx, by + dy);
+                        ctx.stroke();
+                    }
+                }
+            };
+
+            // Palette estratta dai toni caldi e rigogliosi dell'immagine
+            const darkBlades  = ['#1b4d05', '#215906', '#286608'];
+            const midBlades   = ['#337d0b', '#3b8c0e', '#439912'];
+            const lightBlades = ['#4fa816', '#5cb81a', '#6bc421'];
+
+            // 3. Strato di fondo scuro (crea profondità fitta)
+            for (let i = 0; i < 900; i++) {
+                drawBlade(
+                    hash(i * 7.1 + 100) * W,
+                    hash(i * 9.3 + 200) * H,
+                    5 + hash(i * 3.1) * 7,
+                    (hash(i * 11.7) - 0.5) * 0.75,
+                    1.0 + hash(i * 4.3) * 0.8,
+                    darkBlades[Math.floor(hash(i * 13.1) * darkBlades.length)]
+                );
+            }
+
+            // 4. Strato intermedio fitto (il corpo del prato)
+            for (let i = 0; i < 1100; i++) {
+                drawBlade(
+                    hash(i * 5.7 + 300) * W,
+                    hash(i * 8.9 + 400) * H,
+                    4 + hash(i * 2.7) * 7,
+                    (hash(i * 12.3) - 0.5) * 0.85,
+                    0.8 + hash(i * 6.1) * 0.8,
+                    midBlades[Math.floor(hash(i * 15.7) * midBlades.length)]
+                );
+            }
+
+            // 5. Strato superiore luminoso (le punte al sole)
+            for (let i = 0; i < 550; i++) {
+                drawBlade(
+                    hash(i * 6.3 + 500) * W,
+                    hash(i * 10.1 + 600) * H,
+                    3 + hash(i * 3.9) * 5,
+                    (hash(i * 14.9) - 0.5) * 0.9,
+                    0.7 + hash(i * 2.9) * 0.6,
+                    lightBlades[Math.floor(hash(i * 17.3) * lightBlades.length)]
+                );
+            }
+        });
+
+        this.floorPatterns.outdoor_stones = makeOffscreen(240, 240, (ctx, W, H) => {
             const hash = (n) => {
                 const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
                 return s - Math.floor(s);
@@ -2641,7 +2722,6 @@ this.floorPatterns.outdoor_stones = makeOffscreen(240, 240, (ctx, W, H) => {
             // Disegna una pietra con angoli smussati e sfumatura naturale
             const drawRoundedStone = (poly, cx, cy, seed) => {
                 if (poly.length < 3) return;
-                // Riduce leggermente il poligono per creare lo spessore della fuga
                 const shrunk = poly.map(p => ({
                     x: cx + (p.x - cx) * 0.86,
                     y: cy + (p.y - cy) * 0.86
@@ -2665,13 +2745,10 @@ this.floorPatterns.outdoor_stones = makeOffscreen(240, 240, (ctx, W, H) => {
                 }
                 ctx.closePath();
 
-                // Ombra interna / bordo smussato
                 ctx.fillStyle = baseCol;
                 ctx.fill();
-
                 ctx.clip();
 
-                // Leggera luce diagonale per dare effetto 3D
                 const grad = ctx.createLinearGradient(cx - 22, cy - 22, cx + 22, cy + 22);
                 grad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
                 grad.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
@@ -2679,7 +2756,6 @@ this.floorPatterns.outdoor_stones = makeOffscreen(240, 240, (ctx, W, H) => {
                 ctx.fillStyle = grad;
                 ctx.fillRect(cx - 45, cy - 45, 90, 90);
 
-                // Porosità / puntinatura tipica della pietra
                 for (let k = 0; k < 18; k++) {
                     const px = cx + (hash(seed + k * 5.3) - 0.5) * 44;
                     const py = cy + (hash(seed + k * 8.1 + 3) - 0.5) * 44;
@@ -2717,7 +2793,6 @@ this.floorPatterns.outdoor_stones = makeOffscreen(240, 240, (ctx, W, H) => {
                     }
                 }
 
-                // Disegna la pietra anche replicata sui bordi per evitare tagli netti
                 for (let ox = -W; ox <= W; ox += W) {
                     for (let oy = -H; oy <= H; oy += H) {
                         const shifted = poly.map(p => ({ x: p.x + ox, y: p.y + oy }));
@@ -2726,87 +2801,8 @@ this.floorPatterns.outdoor_stones = makeOffscreen(240, 240, (ctx, W, H) => {
                 }
             }
         });
-            // 1. Base verde prato compatta
-            ctx.fillStyle = '#2d7209';
-            ctx.fillRect(0, 0, W, H);
-
-            // 2. Micro-variazioni di fondo (toglie l'effetto piatto)
-            for (let i = 0; i < 400; i++) {
-                const x = hash(i * 1.3) * W;
-                const y = hash(i * 2.1 + 10) * H;
-                const r = 4 + hash(i * 3.7) * 10;
-                ctx.fillStyle = hash(i * 5.1) > 0.5
-                    ? 'rgba(75, 148, 18, 0.25)'
-                    : 'rgba(22, 62, 4, 0.28)';
-                ctx.beginPath();
-                ctx.arc(x, y, r, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            // Funzione per disegnare un filo corto con wrapping seamless (senza bordi)
-            const drawBlade = (x, y, len, angle, width, color) => {
-                const dx = Math.sin(angle) * len;
-                const dy = -Math.cos(angle) * len;
-                ctx.strokeStyle = color;
-                ctx.lineWidth = width;
-                ctx.lineCap = 'round';
-
-                // Disegna anche sui bordi opposti per rendere il pattern seamless
-                for (let ox = -W; ox <= W; ox += W) {
-                    for (let oy = -H; oy <= H; oy += H) {
-                        const bx = x + ox;
-                        const by = y + oy;
-                        if (bx + len < 0 || bx - len > W || by + len < 0 || by - len > H) continue;
-                        ctx.beginPath();
-                        ctx.moveTo(bx, by);
-                        ctx.quadraticCurveTo(bx + dx * 0.4, by + dy * 0.6, bx + dx, by + dy);
-                        ctx.stroke();
-                    }
-                }
-            };
-
-            // Palette estratta dai toni caldi e rigogliosi dell'immagine
-            const darkBlades  = ['#1b4d05', '#215906', '#286608'];
-            const midBlades   = ['#337d0b', '#3b8c0e', '#439912'];
-            const lightBlades = ['#4fa816', '#5cb81a', '#6bc421'];
-
-            // 3. Strato di fondo scuro (crea profondità fitta)
-            for (let i = 0; i < 900; i++) {
-                drawBlade(
-                    hash(i * 7.1 + 100) * W,
-                    hash(i * 9.3 + 200) * H,
-                    5 + hash(i * 3.1) * 7,              // fili corti (5-12px)
-                    (hash(i * 11.7) - 0.5) * 0.75,      // orientamento quasi verticale
-                    1.0 + hash(i * 4.3) * 0.8,
-                    darkBlades[Math.floor(hash(i * 13.1) * darkBlades.length)]
-                );
-            }
-
-            // 4. Strato intermedio fitto (il corpo del prato)
-            for (let i = 0; i < 1100; i++) {
-                drawBlade(
-                    hash(i * 5.7 + 300) * W,
-                    hash(i * 8.9 + 400) * H,
-                    4 + hash(i * 2.7) * 7,              // fili corti (4-11px)
-                    (hash(i * 12.3) - 0.5) * 0.85,
-                    0.8 + hash(i * 6.1) * 0.8,
-                    midBlades[Math.floor(hash(i * 15.7) * midBlades.length)]
-                );
-            }
-
-            // 5. Strato superiore luminoso (le punte al sole)
-            for (let i = 0; i < 550; i++) {
-                drawBlade(
-                    hash(i * 6.3 + 500) * W,
-                    hash(i * 10.1 + 600) * H,
-                    3 + hash(i * 3.9) * 5,              // punte molto corte (3-8px)
-                    (hash(i * 14.9) - 0.5) * 0.9,
-                    0.7 + hash(i * 2.9) * 0.6,
-                    lightBlades[Math.floor(hash(i * 17.3) * lightBlades.length)]
-                );
-            }
-        });
     } // <-- chiusura corretta di initFloorPatterns()
+        
     /* ------------------------------------------------------------------ */
     /*  UNITÀ DI MISURA                                                    */
     /* ------------------------------------------------------------------ */
