@@ -1875,7 +1875,7 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
     ctx.strokeRect(-hw, -hd, w, d);
     break;
 }
-   case 'outdoor_grass': {
+case 'outdoor_grass': {
     ctx.save();
     ctx.shadowColor = 'transparent';
 
@@ -1886,78 +1886,23 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
     if (materialFill && typeof materialFill !== 'string') {
         ctx.fillStyle = materialFill;
         ctx.fillRect(-hw, -hd, w, d);
-    } else {
-        if (typeof materialFill === 'string' && materialFill) {
-            ctx.fillStyle = materialFill;
-        } else {
-            const bgGrad = ctx.createLinearGradient(-hw, -hd, hw, hd);
-            bgGrad.addColorStop(0, '#65c446');
-            bgGrad.addColorStop(0.5, '#48a832');
-            bgGrad.addColorStop(1, '#348e22');
-            ctx.fillStyle = bgGrad;
-        }
+    } else if (typeof materialFill === 'string' && materialFill) {
+        ctx.fillStyle = materialFill;
         ctx.fillRect(-hw, -hd, w, d);
-
-        const hash = (n) => {
-            const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-            return x - Math.floor(x);
-        };
-
-        const patchStep = 90;
-        let pIdx = 1;
-        for (let x = -hw; x < hw + patchStep; x += patchStep) {
-            for (let y = -hd; y < hd + patchStep; y += patchStep) {
-                const h1 = hash(pIdx++);
-                const h2 = hash(pIdx++);
-                const px = x + (h1 - 0.5) * 40;
-                const py = y + (h2 - 0.5) * 40;
-                const pr = 35 + h1 * 45;
-
-                ctx.beginPath();
-                ctx.arc(px, py, pr, 0, Math.PI * 2);
-                ctx.fillStyle = h2 > 0.5
-                    ? 'rgba(220, 252, 231, 0.28)'
-                    : 'rgba(22, 163, 74, 0.12)';
-                ctx.fill();
-            }
-        }
-
-        ctx.strokeStyle = 'rgba(21, 128, 61, 0.42)';
-        ctx.lineWidth = 1.1;
-        ctx.lineCap = 'round';
-
-        const tuftStep = 34;
-        let tIdx = 100;
-        ctx.beginPath();
-        for (let x = -hw + 12; x < hw - 8; x += tuftStep) {
-            for (let y = -hd + 14; y < hd - 8; y += tuftStep) {
-                const r1 = hash(tIdx++);
-                const r2 = hash(tIdx++);
-                if (r1 < 0.28) continue;
-
-                const tx = x + (r1 - 0.5) * 18;
-                const ty = y + (r2 - 0.5) * 18;
-                const h = 4.5 + r2 * 3.5;
-
-                ctx.moveTo(tx - 1, ty);
-                ctx.lineTo(tx - 3.5, ty - h * 0.85);
-                ctx.moveTo(tx, ty);
-                ctx.lineTo(tx + (r1 - 0.5) * 2, ty - h);
-                ctx.moveTo(tx + 1, ty);
-                ctx.lineTo(tx + 3.5, ty - h * 0.85);
-            }
-        }
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(20, 83, 45, 0.18)';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(-hw, -hd, w, d);
+    } else if (window.app?.floorPatterns?.grass) {
+        // Usa la nuova texture ad alta densità creata in initFloorPatterns
+        ctx.fillStyle = window.app.floorPatterns.grass;
+        ctx.fillRect(-hw, -hd, w, d);
+    } else {
+        // Fallback rapido per le miniature del catalogo
+        ctx.fillStyle = '#18521b';
+        ctx.fillRect(-hw, -hd, w, d);
     }
 
     ctx.restore();
 
-    ctx.strokeStyle = isSelected ? '#2563eb' : '#4ade80';
-    ctx.lineWidth = isSelected ? 2 : 1.2;
+    ctx.strokeStyle = isSelected ? '#2563eb' : '#14532d';
+    ctx.lineWidth = isSelected ? 2 : 1.4;
     ctx.strokeRect(-hw, -hd, w, d);
     break;
 }
@@ -2632,15 +2577,85 @@ window.addEventListener('beforeunload', (e) => {
             }
         });
 
-        this.floorPatterns.grass = makeOffscreen(96, 96, (g, W, H) => {
-            g.fillStyle = '#5a9a43'; g.fillRect(0, 0, W, H);
-            g.strokeStyle = '#3f762b'; g.lineWidth = 1.2;
-            for (let i = 0; i < 48; i++) {
-                const x = (i * 29) % W, y = (i * 47) % H;
-                g.beginPath(); g.moveTo(x, y); g.lineTo(x + (i % 3) - 1, y - 6); g.stroke();
+this.floorPatterns.grass = makeOffscreen(160, 160, (g, W, H) => {
+    // Base verde scurissima per dare profondità tra i fili d'erba
+    g.fillStyle = '#0d3310';
+    g.fillRect(0, 0, W, H);
+
+    // Funzione pseudocasuale deterministica
+    const hash = (n) => {
+        const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+        return x - Math.floor(x);
+    };
+
+    // Disegna un singolo filo d'erba curvo e appuntito
+    const drawBlade = (cx, cy, angle, len, width, curve, col) => {
+        g.save();
+        g.translate(cx, cy);
+        g.rotate(angle);
+        g.fillStyle = col;
+        g.beginPath();
+        g.moveTo(0, -width / 2);
+        g.quadraticCurveTo(len * 0.55, -width * 0.35 + curve, len, curve * 1.4);
+        g.quadraticCurveTo(len * 0.55, width * 0.35 + curve, 0, width / 2);
+        g.closePath();
+        g.fill();
+        g.restore();
+    };
+
+    // Disegna un ciuffo ripetuto sui bordi per una texture perfettamente continua (seamless)
+    const drawTuft = (x, y, blades, minLen, maxLen, palette, seed) => {
+        const offsets = [
+            [0, 0], [-W, 0], [W, 0], [0, -H], [0, H],
+            [-W, -H], [W, -H], [-W, H], [W, H]
+        ];
+        for (const [ox, oy] of offsets) {
+            const px = x + ox;
+            const py = y + oy;
+            if (px < -45 || px > W + 45 || py < -45 || py > H + 45) continue;
+            for (let b = 0; b < blades; b++) {
+                const r1 = hash(seed + b * 13.7);
+                const r2 = hash(seed + b * 29.3);
+                const angle = (b / blades) * Math.PI * 2 + (r1 - 0.5) * 0.7;
+                const len = minLen + r2 * (maxLen - minLen);
+                const width = 2.4 + r1 * 1.8;
+                const curve = (hash(seed + b * 7.1) - 0.5) * 9;
+                const col = palette[Math.floor(r1 * palette.length)];
+                drawBlade(px, py, angle, len, width, curve, col);
             }
-        });
+        }
+    };
+
+    // Strato 1: foglie profonde in ombra
+    const darkPalette = ['#134216', '#18521b', '#1b5e1e'];
+    for (let i = 0; i < 42; i++) {
+        drawTuft(
+            hash(i * 3.1) * W,
+            hash(i * 7.3) * H,
+            6, 14, 24, darkPalette, i * 17
+        );
     }
+
+    // Strato 2: ciuffi medi
+    const midPalette = ['#237a24', '#2c8f28', '#339e2b'];
+    for (let i = 0; i < 38; i++) {
+        drawTuft(
+            hash(i * 5.9 + 100) * W,
+            hash(i * 11.1 + 200) * H,
+            6, 13, 22, midPalette, i * 23 + 500
+        );
+    }
+
+    // Strato 3: punte luminose in primo piano
+    const lightPalette = ['#42b52f', '#52c437', '#66d141'];
+    for (let i = 0; i < 30; i++) {
+        drawTuft(
+            hash(i * 9.7 + 300) * W,
+            hash(i * 13.3 + 400) * H,
+            5, 11, 20, lightPalette, i * 31 + 900
+        );
+    }
+});
 
     /* ------------------------------------------------------------------ */
     /*  UNITÀ DI MISURA                                                    */
