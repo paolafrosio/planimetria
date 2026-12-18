@@ -1837,43 +1837,43 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             }
             break;
         }
-       case 'outdoor_tiles': {
-    ctx.shadowColor = 'transparent';
-    if (materialFill && typeof materialFill === 'object' && materialFill.pattern) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(-hw, -hd, w, d);
-        ctx.clip();
-        ctx.rotate((materialFill.angle * Math.PI) / 180);
-        const sc = (materialFill.scale || 100) / 100;
-        ctx.scale(sc, sc);
-        ctx.fillStyle = materialFill.pattern;
-        const span = Math.max(w, d, 3000) / sc;
-        ctx.fillRect(-span, -span, span * 2, span * 2);
-        ctx.restore();
-    } else {
-        ctx.fillStyle = (typeof materialFill === 'string' ? materialFill : null) || '#f8fafc';
-        ctx.fillRect(-hw, -hd, w, d);
+case 'outdoor_tiles': {
+            ctx.shadowColor = 'transparent';
+            if (materialFill && typeof materialFill === 'object' && materialFill.pattern) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(-hw, -hd, w, d);
+                ctx.clip();
+                ctx.rotate((materialFill.angle * Math.PI) / 180);
+                const sc = (materialFill.scale || 100) / 100;
+                ctx.scale(sc, sc);
+                ctx.fillStyle = materialFill.pattern;
+                const span = Math.max(w, d, 3000) / sc;
+                ctx.fillRect(-span, -span, span * 2, span * 2);
+                ctx.restore();
+            } else if (typeof materialFill === 'string' && materialFill) {
+                ctx.fillStyle = materialFill;
+                ctx.fillRect(-hw, -hd, w, d);
+            } else if (window.app?.floorPatterns?.outdoor_stones) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(-hw, -hd, w, d);
+                ctx.clip();
+                ctx.fillStyle = window.app.floorPatterns.outdoor_stones;
+                ctx.fillRect(-hw, -hd, w, d);
+                ctx.restore();
+            } else {
+                // Fallback rapido per le miniature del catalogo
+                ctx.fillStyle = '#d2c9ba';
+                ctx.fillRect(-hw, -hd, w, d);
+            }
 
-        // Griglia piastrelle standard 50x50 cm
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 1;
-        const step = 50;
-        ctx.beginPath();
-        for (let x = -hw + step; x < hw; x += step) {
-            ctx.moveTo(x, -hd); ctx.lineTo(x, hd);
+            // Bordo perimetrale
+            ctx.strokeStyle = isSelected ? '#2563eb' : '#78716c';
+            ctx.lineWidth = isSelected ? 2 : 1.5;
+            ctx.strokeRect(-hw, -hd, w, d);
+            break;
         }
-        for (let y = -hd + step; y < hd; y += step) {
-            ctx.moveTo(-hw, y); ctx.lineTo(hw, y);
-        }
-        ctx.stroke();
-    }
-
-    // Bordo perimetrale
-    ctx.strokeStyle = isSelected ? '#2563eb' : '#94a3b8';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(-hw, -hd, w, d);
-    break;
 }
 case 'outdoor_grass': {
     ctx.save();
@@ -2583,7 +2583,149 @@ this.floorPatterns.grass = makeOffscreen(128, 128, (ctx, W, H) => {
                 const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
                 return s - Math.floor(s);
             };
+this.floorPatterns.outdoor_stones = makeOffscreen(240, 240, (ctx, W, H) => {
+            const hash = (n) => {
+                const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+                return s - Math.floor(s);
+            };
 
+            // 1. Base fughe (grigio-tortora scuro)
+            ctx.fillStyle = '#8b8378';
+            ctx.fillRect(0, 0, W, H);
+
+            // Leggera grana sulla malta delle fughe
+            for (let i = 0; i < 600; i++) {
+                ctx.fillStyle = hash(i * 3.1) > 0.5
+                    ? 'rgba(255, 255, 255, 0.05)'
+                    : 'rgba(40, 35, 30, 0.08)';
+                ctx.fillRect(hash(i * 1.7) * W, hash(i * 2.3) * H, 2, 2);
+            }
+
+            // 2. Genera i centri delle pietre su una griglia "jitterata" (seamless)
+            const cols = 6;
+            const rows = 6;
+            const cellW = W / cols;
+            const cellH = H / rows;
+            const sites = [];
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const seed = r * 31 + c * 17 + 5;
+                    const ox = (hash(seed) - 0.5) * 0.58;
+                    const oy = (hash(seed + 100) - 0.5) * 0.58;
+                    sites.push({
+                        x: (c + 0.5 + ox) * cellW,
+                        y: (r + 0.5 + oy) * cellH,
+                        seed
+                    });
+                }
+            }
+
+            // Funzione per ritagliare una cella di Voronoi contro il piano bisettore
+            const clipPoly = (poly, px, py, nx, ny) => {
+                const out = [];
+                for (let i = 0; i < poly.length; i++) {
+                    const a = poly[i];
+                    const b = poly[(i + 1) % poly.length];
+                    const da = (a.x - px) * nx + (a.y - py) * ny;
+                    const db = (b.x - px) * nx + (b.y - py) * ny;
+                    if (da <= 0) out.push(a);
+                    if ((da < 0 && db > 0) || (da > 0 && db < 0)) {
+                        const t = da / (da - db);
+                        out.push({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
+                    }
+                }
+                return out;
+            };
+
+            // Disegna una pietra con angoli smussati e sfumatura naturale
+            const drawRoundedStone = (poly, cx, cy, seed) => {
+                if (poly.length < 3) return;
+                // Riduce leggermente il poligono per creare lo spessore della fuga
+                const shrunk = poly.map(p => ({
+                    x: cx + (p.x - cx) * 0.86,
+                    y: cy + (p.y - cy) * 0.86
+                }));
+
+                const stoneColors = ['#ddd6c9', '#d2c9ba', '#cfc5b6', '#e0d9cc', '#c9bfaf'];
+                const baseCol = stoneColors[Math.floor(hash(seed + 7) * stoneColors.length)];
+
+                ctx.save();
+                ctx.beginPath();
+                for (let i = 0; i < shrunk.length; i++) {
+                    const prev = shrunk[(i - 1 + shrunk.length) % shrunk.length];
+                    const curr = shrunk[i];
+                    const next = shrunk[(i + 1) % shrunk.length];
+                    const mx1 = (prev.x + curr.x) / 2;
+                    const my1 = (prev.y + curr.y) / 2;
+                    const mx2 = (curr.x + next.x) / 2;
+                    const my2 = (curr.y + next.y) / 2;
+                    if (i === 0) ctx.moveTo(mx1, my1);
+                    ctx.quadraticCurveTo(curr.x, curr.y, mx2, my2);
+                }
+                ctx.closePath();
+
+                // Ombra interna / bordo smussato
+                ctx.fillStyle = baseCol;
+                ctx.fill();
+
+                ctx.clip();
+
+                // Leggera luce diagonale per dare effetto 3D
+                const grad = ctx.createLinearGradient(cx - 22, cy - 22, cx + 22, cy + 22);
+                grad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+                grad.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+                grad.addColorStop(1, 'rgba(70, 62, 52, 0.16)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(cx - 45, cy - 45, 90, 90);
+
+                // Porosità / puntinatura tipica della pietra
+                for (let k = 0; k < 18; k++) {
+                    const px = cx + (hash(seed + k * 5.3) - 0.5) * 44;
+                    const py = cy + (hash(seed + k * 8.1 + 3) - 0.5) * 44;
+                    ctx.fillStyle = hash(seed + k) > 0.45
+                        ? 'rgba(110, 100, 88, 0.16)'
+                        : 'rgba(255, 255, 255, 0.18)';
+                    ctx.beginPath();
+                    ctx.arc(px, py, 0.7 + hash(seed + k * 2) * 1.1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            };
+
+            // 3. Costruisci ogni cella tenendo conto dei bordi opposti (tiling seamless)
+            for (const s of sites) {
+                let poly = [
+                    { x: s.x - cellW * 1.2, y: s.y - cellH * 1.2 },
+                    { x: s.x + cellW * 1.2, y: s.y - cellH * 1.2 },
+                    { x: s.x + cellW * 1.2, y: s.y + cellH * 1.2 },
+                    { x: s.x - cellW * 1.2, y: s.y + cellH * 1.2 }
+                ];
+
+                for (const other of sites) {
+                    for (let ox = -W; ox <= W; ox += W) {
+                        for (let oy = -H; oy <= H; oy += H) {
+                            const nx = (other.x + ox) - s.x;
+                            const ny = (other.y + oy) - s.y;
+                            if (Math.hypot(nx, ny) < 1) continue;
+                            if (Math.abs(nx) > cellW * 2.2 || Math.abs(ny) > cellH * 2.2) continue;
+                            const mx = s.x + nx / 2;
+                            const my = s.y + ny / 2;
+                            poly = clipPoly(poly, mx, my, nx, ny);
+                        }
+                    }
+                }
+
+                // Disegna la pietra anche replicata sui bordi per evitare tagli netti
+                for (let ox = -W; ox <= W; ox += W) {
+                    for (let oy = -H; oy <= H; oy += H) {
+                        const shifted = poly.map(p => ({ x: p.x + ox, y: p.y + oy }));
+                        drawRoundedStone(shifted, s.x + ox, s.y + oy, s.seed);
+                    }
+                }
+            }
+        });
             // 1. Base verde prato compatta
             ctx.fillStyle = '#2d7209';
             ctx.fillRect(0, 0, W, H);
