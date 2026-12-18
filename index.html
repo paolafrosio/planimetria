@@ -619,8 +619,7 @@ const FURNITURE_CATALOG = [
     { id: 'outdoor_tree', name: 'Alberello', cat: 'outdoor', w: 130, d: 130 },
     { id: 'outdoor_shrub', name: 'Arbusto / Siepe', cat: 'outdoor', w: 80, d: 80 },
     { id: 'outdoor_lounger', name: 'Lettino Prendisole', cat: 'outdoor', w: 75, d: 195 },
-    { id: 'outdoor_table', name: 'Tavolo Esterno 4p', cat: 'outdoor', w: 110, d: 110 },
-    { id: 'bbq', name: 'Barbecue', cat: 'outdoor', w: 110, d: 55 },
+{ id: 'outdoor_table', name: 'Tavolo Esterno 8p', cat: 'outdoor', w: 165, d: 165 },    { id: 'bbq', name: 'Barbecue', cat: 'outdoor', w: 110, d: 55 },
     // ACCESSORI, LUCI & DECOR
     { id: 'floor_lamp', name: 'Lampada da Terra', cat: 'decor', w: 45, d: 45 },
     { id: 'table_lamp', name: 'Abat-jour / Luce', cat: 'decor', w: 32, d: 32 },
@@ -1807,35 +1806,121 @@ case 'kitchen_L': {
             break;
         }
         case 'outdoor_table': {
-            const r = Math.min(hw, hd) * 0.72;
-            const drawChairTop = (cx, cy, rotRad) => {
+            ctx.save();
+            ctx.shadowColor = 'transparent';
+
+            // Funzione per disegnare una sedia da esterno con braccioli in legno e tessuto grigio
+            const drawOutdoorChair = (cx, cy, rotRad) => {
                 ctx.save();
                 ctx.translate(cx, cy);
                 ctx.rotate(rotRad);
-                ctx.fillStyle = upSeat;
+
+                const cw = 36;
+                const cd = 32;
+                const armW = 5;
+
+                // Braccioli laterali in legno
+                ctx.fillStyle = '#c49a6c';
                 ctx.strokeStyle = strokeMain;
+                ctx.lineWidth = 1.1;
                 ctx.beginPath();
-                ctx.roundRect(-16, -12, 32, 24, 5);
+                ctx.roundRect(-cw / 2, -cd / 2 + 2, armW, cd - 2, 1.5);
+                ctx.roundRect(cw / 2 - armW, -cd / 2 + 2, armW, cd - 2, 1.5);
                 ctx.fill();
                 ctx.stroke();
+
+                // Seduta in tessuto grigio (leggermente incassata tra i braccioli)
+                ctx.fillStyle = '#9ca3af';
+                ctx.beginPath();
+                ctx.roundRect(-cw / 2 + armW, -cd / 2 + 7, cw - armW * 2, cd - 8, 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Schienale superiore in tessuto grigio più chiaro
+                ctx.fillStyle = '#aeb4bd';
+                ctx.beginPath();
+                ctx.roundRect(-cw / 2 + armW - 1, -cd / 2, cw - armW * 2 + 2, 9, 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Piega/cucitura leggera sullo schienale
+                ctx.strokeStyle = '#6b7280';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(-cw / 2 + armW + 2, -cd / 2 + 8);
+                ctx.lineTo(cw / 2 - armW - 2, -cd / 2 + 8);
+                ctx.stroke();
+
                 ctx.restore();
             };
-            ctx.shadowColor = 'transparent';
-            drawChairTop(0, -r - 8, 0);
-            drawChairTop(0, r + 8, Math.PI);
-            drawChairTop(-r - 8, 0, -Math.PI / 2);
-            drawChairTop(r + 8, 0, Math.PI / 2);
 
-            ctx.fillStyle = materialFill || '#d4b48c';
+            // Posizione delle 2 sedie per ogni lato (8 totali)
+            const tableW = w * 0.66;
+            const tableD = d * 0.66;
+            const tw = tableW / 2;
+            const td = tableD / 2;
+            const offX = tableW * 0.24;
+            const offY = tableD * 0.24;
+            const chairGap = 15;
+
+            // Alto (2 sedie)
+            drawOutdoorChair(-offX, -td - chairGap, 0);
+            drawOutdoorChair(offX, -td - chairGap, 0);
+            // Basso (2 sedie)
+            drawOutdoorChair(-offX, td + chairGap, Math.PI);
+            drawOutdoorChair(offX, td + chairGap, Math.PI);
+            // Sinistra (2 sedie)
+            drawOutdoorChair(-tw - chairGap, -offY, -Math.PI / 2);
+            drawOutdoorChair(-tw - chairGap, offY, -Math.PI / 2);
+            // Destra (2 sedie)
+            drawOutdoorChair(tw + chairGap, -offY, Math.PI / 2);
+            drawOutdoorChair(tw + chairGap, offY, Math.PI / 2);
+
+            // Ombra del piano del tavolo
+            ctx.shadowColor = isSelected ? 'rgba(37, 99, 235, 0.28)' : 'rgba(15, 23, 42, 0.16)';
+            ctx.shadowBlur = isSelected ? 12 : 6;
+            ctx.shadowOffsetY = 2;
+
+            // Cornice esterna del tavolo in legno
+            const baseWood = materialFill || '#b8926a';
+            ctx.fillStyle = baseWood;
             ctx.strokeStyle = strokeMain;
+            ctx.lineWidth = isSelected ? 2 : 1.4;
             ctx.beginPath();
-            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.rect(-tw, -td, tableW, tableD);
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = '#475569';
-            ctx.beginPath();
-            ctx.arc(0, 0, 5, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.shadowColor = 'transparent';
+
+            // Doghe interne verticali in legno
+            const frameT = 5;
+            const innerX = -tw + frameT;
+            const innerY = -td + frameT;
+            const innerW = tableW - frameT * 2;
+            const innerD = tableD - frameT * 2;
+            const planks = 9;
+            const plankW = innerW / planks;
+
+            for (let i = 0; i < planks; i++) {
+                const px = innerX + i * plankW;
+                // Alterna leggermente la tonalità tra le doghe per un effetto naturale
+                ctx.fillStyle = materialFill
+                    ? (i % 2 === 0 ? materialFill : shadeColor(materialFill, -8))
+                    : (i % 2 === 0 ? '#c49d74' : '#b58d63');
+                ctx.fillRect(px, innerY, plankW, innerD);
+
+                // Fuga scura tra le doghe
+                ctx.strokeStyle = 'rgba(62, 42, 22, 0.55)';
+                ctx.lineWidth = 0.9;
+                ctx.strokeRect(px, innerY, plankW, innerD);
+            }
+
+            // Bordo interno cornice
+            ctx.strokeStyle = 'rgba(62, 42, 22, 0.7)';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(innerX, innerY, innerW, innerD);
+
+            ctx.restore();
             break;
         }
         case 'bbq': {
