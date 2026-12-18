@@ -529,8 +529,7 @@
         </aside>
     </div>
 <!-- Menu Contestuale Tasto Destro -->
-    <div id="contextMenu" class="hidden fixed z-50 w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 text-xs text-slate-700">
-        <button id="ctxCopy" onclick="app.copySelected(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+<div id="contextMenu" class="hidden fixed z-[9999] pointer-events-auto w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 text-xs text-slate-700">        <button id="ctxCopy" onclick="app.copySelected(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
             <span>Copia</span>
             <span class="text-[10px] text-slate-400 font-mono-num">Ctrl+C</span>
         </button>
@@ -4365,7 +4364,7 @@ if (this._furnHandle.mode === 'rot') {
         window.addEventListener('dblclick', (e) => this.onDimensionDoubleClick(e), true);
       // Menu contestuale tasto destro sul canvas
 // Menu contestuale tasto destro sul canvas
-        this.canvas.addEventListener('contextmenu', (e) => {
+this.container.addEventListener('contextmenu', (e) => {
             e.preventDefault();
             e.stopPropagation();
             this.isPanning = false;
@@ -4382,7 +4381,7 @@ if (this._furnHandle.mode === 'rot') {
                 this.render();
             }
             this.showContextMenu(e.clientX, e.clientY);
-        }, true);
+        });
 window.addEventListener('mousedown', (e) => {
             if (e.button === 2) return;
             if (!e.target.closest('#contextMenu')) this.hideContextMenu();
