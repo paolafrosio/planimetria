@@ -4902,7 +4902,7 @@ if (this.layers.structure) {
     this.drawOpenings(ctx);             // 5. Porte e finestre
 }
 this.drawFurniture(ctx, 'normal');      // 6. Balconi e arredi
-
+if (this.layers.structure) this.drawOpeningArcs(ctx);
         if (this.layers.dimensions && this.selected?.type === 'furniture') {
             this.drawSelectedClearances(ctx);
         } else if (this.layers.dimensions && this.selected?.type === 'wall') {
@@ -5234,16 +5234,6 @@ this.drawFurniture(ctx, 'normal');      // 6. Balconi e arredi
                 ctx.fillRect(hingeX - 5, hingeY, 5, swing * op.width);
             }
 
-            ctx.strokeStyle = isSelected ? '#60a5fa' : '#94a3b8';
-            ctx.lineWidth = 1.2;
-            ctx.setLineDash([4, 3]);
-            ctx.beginPath();
-            if (hinge > 0 && swing > 0) ctx.arc(hingeX, hingeY, op.width, 0, Math.PI / 2);
-            if (hinge > 0 && swing < 0) ctx.arc(hingeX, hingeY, op.width, -Math.PI / 2, 0);
-            if (hinge < 0 && swing > 0) ctx.arc(hingeX, hingeY, op.width, Math.PI / 2, Math.PI);
-            if (hinge < 0 && swing < 0) ctx.arc(hingeX, hingeY, op.width, Math.PI, Math.PI * 1.5);
-            ctx.stroke();
-            ctx.setLineDash([]);
         }
         ctx.restore();
     }
@@ -5268,19 +5258,49 @@ drawLeafOpening(ctx, op) {
         ctx.fillStyle = sel ? '#2563eb' : '#334155';
         ctx.fillRect(dir > 0 ? hx : hx - 5, hy, 5, sw * r);
 
-        ctx.strokeStyle = sel ? '#60a5fa' : '#94a3b8';
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        if (dir > 0 && sw > 0) ctx.arc(hx, hy, r, 0, Math.PI / 2);
-        if (dir > 0 && sw < 0) ctx.arc(hx, hy, r, -Math.PI / 2, 0);
-        if (dir < 0 && sw > 0) ctx.arc(hx, hy, r, Math.PI / 2, Math.PI);
-        if (dir < 0 && sw < 0) ctx.arc(hx, hy, r, Math.PI, Math.PI * 1.5);
-        ctx.stroke();
-        ctx.setLineDash([]);
     }
     ctx.restore();
 }
 
+drawOpeningArcs(ctx) {
+    for (const op of this.plan.openings) {
+        if (op.type !== 'door' && op.type !== 'french_window') continue;
+        const w = this.plan.walls.find(x => x.id === op.wallId);
+        if (!w) continue;
+
+        const sel = this.selected?.type === 'opening' && this.selected.id === op.id;
+        const hw = op.width / 2;
+        const ht = w.thickness / 2;
+        const sw = op.swing || 1;
+        const hg = op.hinge || 1;
+
+        ctx.save();
+        ctx.translate(w.x1 + (w.x2 - w.x1) * op.t, w.y1 + (w.y2 - w.y1) * op.t);
+        ctx.rotate(Math.atan2(w.y2 - w.y1, w.x2 - w.x1));
+
+        ctx.strokeStyle = sel ? '#2563eb' : 'rgba(100, 116, 139, 0.8)';
+        ctx.lineWidth = sel ? 1.5 : 1.2;
+        ctx.setLineDash([4, 3]);
+
+        const leaves = op.double
+            ? [[-hw, 1, hw], [hw, -1, hw]]
+            : [[hg > 0 ? -hw : hw, hg, op.width]];
+
+        for (const [hx, dir, r] of leaves) {
+            const hy = sw > 0 ? ht : -ht;
+            ctx.beginPath();
+            if (dir > 0 && sw > 0) ctx.arc(hx, hy, r, 0, Math.PI / 2);
+            if (dir > 0 && sw < 0) ctx.arc(hx, hy, r, -Math.PI / 2, 0);
+            if (dir < 0 && sw > 0) ctx.arc(hx, hy, r, Math.PI / 2, Math.PI);
+            if (dir < 0 && sw < 0) ctx.arc(hx, hy, r, Math.PI, Math.PI * 1.5);
+            ctx.stroke();
+        }
+
+        ctx.setLineDash([]);
+        ctx.restore();
+    }
+}
+    
 /* ---- Arredi ---- */
 drawFurniture(ctx, layerMode = 'normal') {
 const items = this.plan.furniture.filter(f => {
@@ -6246,6 +6266,7 @@ if (this.layers.structure) {
     this.drawOpenings(this.ctx);
 }
 this.drawFurniture(this.ctx, 'normal');
+            if (this.layers.structure) this.drawOpeningArcs(this.ctx);
             if (this.showDimensions) this.drawDimensions(this.ctx);
             this.drawLabels(this.ctx);
             this.ctx.restore();
