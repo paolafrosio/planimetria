@@ -2153,22 +2153,70 @@ case 'balcony': {
                 ctx.fillRect(-3000, -3000, 6000, 6000);
                 ctx.restore();
             } else {
-                // Soletta / pavimento neutro del balcone
-                ctx.fillStyle = materialFill || '#f1f5f9';
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(-hw, -hd, w, d);
+                ctx.clip();
+
+                // Colore di base delle fughe (grigio molto chiaro)
+                ctx.fillStyle = '#e5e7eb';
                 ctx.fillRect(-hw, -hd, w, d);
 
-                // Tratteggio piastrelle / giunti soletta
-                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-                ctx.lineWidth = 1;
-                const step = 40;
-                ctx.beginPath();
-                for (let x = -hw + step; x < hw; x += step) {
-                    ctx.moveTo(x, -hd); ctx.lineTo(x, hd);
+                // Modulo ripetibile 180x180 cm stile "opus" (quadrati grandi, piccoli e rettangoli)
+                const mod = 180;
+                const tiles = [
+                    // [x, y, larghezza, altezza, tono di grigio]
+                    [0,   0,   60, 60, '#b5b2ab'],
+                    [60,  0,   30, 60, '#a6a39c'],
+                    [90,  0,   60, 30, '#c0bcb4'],
+                    [150, 0,   30, 60, '#aba8a1'],
+                    [90,  30,  30, 30, '#b8b4ac'],
+                    [120, 30,  30, 60, '#9f9c95'],
+
+                    [0,   60,  30, 60, '#a9a69f'],
+                    [30,  60,  60, 60, '#bdb9b0'],
+                    [90,  60,  30, 30, '#a3a099'],
+                    [150, 60,  30, 30, '#b6b3ac'],
+                    [90,  90,  60, 60, '#b2afa8'],
+                    [150, 90,  30, 60, '#c2beb5'],
+
+                    [0,   120, 60, 30, '#bcb8af'],
+                    [60,  120, 30, 60, '#a7a49d'],
+                    [0,   150, 30, 30, '#a19e97'],
+                    [30,  150, 30, 30, '#b4b0a9'],
+                    [90,  150, 30, 30, '#bfbbb2'],
+                    [120, 150, 60, 30, '#aaa7a0']
+                ];
+
+                const gap = 1.6;
+                const startX = Math.floor(-hw / mod) * mod;
+                const startY = Math.floor(-hd / mod) * mod;
+
+                for (let ox = startX; ox < hw; ox += mod) {
+                    for (let oy = startY; oy < hd; oy += mod) {
+                        for (const [tx, ty, tw, th, col] of tiles) {
+                            const x = ox + tx + gap / 2;
+                            const y = oy + ty + gap / 2;
+                            const rw = tw - gap;
+                            const rh = th - gap;
+
+                            // Riempimento piastrella
+                            ctx.fillStyle = materialFill || col;
+                            ctx.fillRect(x, y, rw, rh);
+
+                            // Leggera sfumatura effetto pietra naturale (solo se non c'è un colore fisso)
+                            if (!materialFill) {
+                                const grad = ctx.createLinearGradient(x, y, x + rw, y + rh);
+                                grad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+                                grad.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+                                grad.addColorStop(1, 'rgba(40, 38, 35, 0.10)');
+                                ctx.fillStyle = grad;
+                                ctx.fillRect(x, y, rw, rh);
+                            }
+                        }
+                    }
                 }
-                for (let y = -hd + step; y < hd; y += step) {
-                    ctx.moveTo(-hw, y); ctx.lineTo(hw, y);
-                }
-                ctx.stroke();
+                ctx.restore();
             }
 
             // Linea di attacco al muro (lato superiore -hd)
