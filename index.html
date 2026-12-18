@@ -1910,26 +1910,26 @@ case 'tree': {
     const r = Math.min(hw, hd);
     ctx.save();
 
-    // 1. Ombra profonda e spostata sul prato (crea stacco 3D immediato)
+    // 1. Ombra morbida proiettata sul prato (in basso a destra)
     ctx.save();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.fillStyle = 'rgba(8, 22, 10, 0.45)';
     ctx.beginPath();
-    ctx.arc(r * 0.16, r * 0.18, r * 0.88, 0, Math.PI * 2);
+    ctx.ellipse(r * 0.16, r * 0.18, r * 0.90, r * 0.87, 0, 0, Math.PI * 2);
     ctx.filter = 'blur(8px)';
     ctx.fill();
     ctx.restore();
 
-    // 2. Genera la texture ad alta risoluzione una sola volta
-    if (!window._realisticTreeCanvasV3) {
+    // 2. Genera la chioma ad alta risoluzione una sola volta in cache
+    if (!window._realisticTreeCanvasV4) {
         const size = 512;
         const half = size / 2;
-        const maxR = half * 0.9;
+        const maxR = half * 0.88;
         const off = document.createElement('canvas');
         off.width = size;
         off.height = size;
         const g = off.getContext('2d');
 
-        let seed = 7331;
+        let seed = 9187;
         const rand = () => {
             seed = (seed * 16807) % 2147483647;
             return (seed - 1) / 2147483646;
@@ -1937,100 +1937,128 @@ case 'tree': {
 
         g.translate(half, half);
 
-        // Strato 1: Base circolare organica scura (isola l'albero dall'erba sotto)
-        const basePath = (rad) => {
-            g.beginPath();
-            const steps = 60;
-            for (let i = 0; i <= steps; i++) {
-                const a = (i / steps) * Math.PI * 2;
-                const mod = 1 + Math.sin(a * 7) * 0.06 + Math.cos(a * 11 + 1.2) * 0.04;
-                const px = Math.cos(a) * rad * mod;
-                const py = Math.sin(a) * rad * mod;
-                i === 0 ? g.moveTo(px, py) : g.lineTo(px, py);
-            }
-            g.closePath();
-        };
-
-        basePath(maxR * 0.95);
-        g.fillStyle = '#182b18'; // verde pino molto scuro
-        g.fill();
-        g.lineWidth = 5;
-        g.strokeStyle = 'rgba(10, 20, 10, 0.75)';
-        g.stroke();
-
-        // Strato 2: Rami scuri nodosi ben visibili
-        const tips = [];
-        const branch = (x, y, ang, len, thick, depth) => {
-            if (depth <= 0 || len < 8) { tips.push({ x, y }); return; }
-            const ex = x + Math.cos(ang) * len;
-            const ey = y + Math.sin(ang) * len;
-            const mx = (x + ex) / 2 + (rand() - 0.5) * len * 0.25;
-            const my = (y + ey) / 2 + (rand() - 0.5) * len * 0.25;
-            g.strokeStyle = '#1c150e';
-            g.lineWidth = thick;
-            g.lineCap = 'round';
-            g.beginPath();
-            g.moveTo(x, y);
-            g.quadraticCurveTo(mx, my, ex, ey);
-            g.stroke();
-            if (depth <= 2) tips.push({ x: ex, y: ey });
-            const n = depth >= 4 ? 3 : 2;
-            for (let i = 0; i < n; i++) {
-                const spread = (i - (n - 1) / 2) * 0.55 + (rand() - 0.5) * 0.25;
-                if (Math.hypot(ex, ey) < maxR * 0.82) {
-                    branch(ex, ey, ang + spread, len * (0.65 + rand() * 0.18), thick * 0.65, depth - 1);
-                }
-            }
-        };
-        for (let i = 0; i < 6; i++) {
-            branch(0, 0, (i / 6) * Math.PI * 2 + 0.2, maxR * 0.30, 11, 5);
+        // Genera i centri dei "ciuffi" principali per una forma organica a lobi frastagliati
+        const clusters = [];
+        for (let i = 0; i < 48; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.6) * maxR * 0.72;
+            clusters.push({
+                x: Math.cos(a) * d,
+                y: Math.sin(a) * d,
+                rad: 38 + rand() * 34
+            });
+        }
+        // Aggiunge lobi sul perimetro esterno per il contorno naturale frastagliato
+        const rimCount = 16;
+        for (let i = 0; i < rimCount; i++) {
+            const a = (i / rimCount) * Math.PI * 2 + (rand() - 0.5) * 0.25;
+            const d = maxR * (0.62 + rand() * 0.16);
+            clusters.push({
+                x: Math.cos(a) * d,
+                y: Math.sin(a) * d,
+                rad: 26 + rand() * 22
+            });
         }
 
-        // Strato 3: Ciuffi di foglie verdi-salvia/bosco (freddi e desaturati, si staccano dall'erba)
-        const darkCanopy = ['#1e3f28', '#254c30', '#2b5737', '#1a3622'];
-        const midCanopy  = ['#356b43', '#3e7a4d', '#498757', '#2f5f3c'];
-        const hiCanopy   = ['#64a36e', '#76b57f', '#89c490', '#a3d4a6'];
+        // Palette verde bosco/smeraldo freddo con tocchi di muschio e salvia-grigio
+        const darkPalette  = ['#142e1b', '#193822', '#1f4228', '#122918', '#22452b'];
+        const midPalette   = ['#275231', '#2f6138', '#386e40', '#417845', '#345c3c', '#4a6e4c'];
+        const sagePalette  = ['#5c7d5e', '#6d8c6c', '#4e6e50', '#799677'];
+        const lightPalette = ['#689e3c', '#7cb342', '#89bf4b', '#558735'];
 
-        const drawCluster = (cx, cy, radius, palette, count) => {
-            for (let i = 0; i < count; i++) {
+        // Strato 1: Sottofondo denso scuro (elimina la trasparenza sul prato)
+        for (const c of clusters) {
+            for (let i = 0; i < 45; i++) {
                 const a = rand() * Math.PI * 2;
-                const d = Math.pow(rand(), 0.7) * radius;
-                const lr = 5 + rand() * 8;
-                g.fillStyle = palette[Math.floor(rand() * palette.length)];
+                const d = Math.pow(rand(), 0.65) * c.rad;
+                const lr = 6 + rand() * 10;
+                g.fillStyle = darkPalette[Math.floor(rand() * darkPalette.length)];
                 g.beginPath();
-                g.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, lr, lr * 0.75, rand() * Math.PI, 0, Math.PI * 2);
+                g.ellipse(
+                    c.x + Math.cos(a) * d,
+                    c.y + Math.sin(a) * d,
+                    lr, lr * (0.6 + rand() * 0.35),
+                    rand() * Math.PI, 0, Math.PI * 2
+                );
                 g.fill();
             }
-        };
+        }
 
-        // Ombra interna chioma (in basso a destra)
-        tips.forEach(t => drawCluster(t.x + 6, t.y + 6, 26, darkCanopy, 8));
-        // Corpo medio chioma
-        tips.forEach(t => drawCluster(t.x, t.y, 24, midCanopy, 10));
-        // Luce in alto a sinistra
-        tips.forEach(t => {
-            if (t.x < maxR * 0.45 && t.y < maxR * 0.45) {
-                drawCluster(t.x - 5, t.y - 5, 20, hiCanopy, 7);
+        // Strato 2: Fogliame medio fittissimo (corpo principale della chioma)
+        for (const c of clusters) {
+            for (let i = 0; i < 55; i++) {
+                const a = rand() * Math.PI * 2;
+                const d = Math.pow(rand(), 0.7) * (c.rad * 0.92);
+                const lr = 3.5 + rand() * 6.5;
+                g.fillStyle = midPalette[Math.floor(rand() * midPalette.length)];
+                g.globalAlpha = 0.8 + rand() * 0.2;
+                g.beginPath();
+                g.ellipse(
+                    c.x + Math.cos(a) * d,
+                    c.y + Math.sin(a) * d,
+                    lr, lr * (0.55 + rand() * 0.35),
+                    rand() * Math.PI, 0, Math.PI * 2
+                );
+                g.fill();
             }
-        });
+        }
 
-        // Centro luminoso morbido per dare la cupola 3D
-        const domeGrad = g.createRadialGradient(-maxR * 0.25, -maxR * 0.25, 10, 0, 0, maxR);
-        domeGrad.addColorStop(0, 'rgba(210, 245, 210, 0.22)');
-        domeGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0)');
-        domeGrad.addColorStop(1, 'rgba(0, 15, 5, 0.35)');
-        basePath(maxR * 0.95);
-        g.fillStyle = domeGrad;
-        g.fill();
+        // Strato 3: Micro-foglioline frastagliate sui bordi per dare l'effetto realistico
+        for (let i = 0; i < 1600; i++) {
+            const c = clusters[Math.floor(rand() * clusters.length)];
+            const a = rand() * Math.PI * 2;
+            const d = c.rad * (0.4 + rand() * 0.78);
+            const fx = c.x + Math.cos(a) * d;
+            const fy = c.y + Math.sin(a) * d;
+            if (Math.hypot(fx, fy) > maxR * 1.06) continue;
+            const lw = 2.0 + rand() * 3.8;
+            const lh = 1.2 + rand() * 2.2;
+            g.fillStyle = rand() > 0.3
+                ? midPalette[Math.floor(rand() * midPalette.length)]
+                : darkPalette[Math.floor(rand() * darkPalette.length)];
+            g.globalAlpha = 0.75 + rand() * 0.25;
+            g.beginPath();
+            g.ellipse(fx, fy, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
 
-        window._realisticTreeCanvasV3 = off;
+        // Strato 4: Macchie morbide di riflessi verde salvia/grigio (tipiche della foto)
+        for (let i = 0; i < 380; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.72) * maxR * 0.86;
+            const lw = 2.5 + rand() * 5.0;
+            const lh = 1.5 + rand() * 3.0;
+            g.fillStyle = sagePalette[Math.floor(rand() * sagePalette.length)];
+            g.globalAlpha = 0.45 + rand() * 0.35;
+            g.beginPath();
+            g.ellipse(Math.cos(a) * d, Math.sin(a) * d, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        // Strato 5: Tocchi sparsi di luce brillante (concentrati leggermente verso alto-sinistra)
+        for (let i = 0; i < 520; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.75) * maxR * 0.88;
+            const fx = Math.cos(a) * d - maxR * 0.08;
+            const fy = Math.sin(a) * d - maxR * 0.08;
+            const lw = 1.6 + rand() * 3.2;
+            const lh = 1.0 + rand() * 1.9;
+            g.fillStyle = lightPalette[Math.floor(rand() * lightPalette.length)];
+            g.globalAlpha = 0.6 + rand() * 0.35;
+            g.beginPath();
+            g.ellipse(fx, fy, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        g.globalAlpha = 1;
+        window._realisticTreeCanvasV4 = off;
     }
 
-    // 3. Disegna l'albero dalla cache
+    // 3. Disegna l'albero dalla cache centrato e scalato
     const drawSize = r * 2.15;
-    ctx.drawImage(window._realisticTreeCanvasV3, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+    ctx.drawImage(window._realisticTreeCanvasV4, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
 
-    // 4. Selezione
+    // 4. Cerchio sottile di selezione solo quando è selezionato
     if (isSelected) {
         ctx.strokeStyle = '#2563eb';
         ctx.lineWidth = 1.6;
