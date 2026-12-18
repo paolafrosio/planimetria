@@ -1701,9 +1701,11 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             ctx.setLineDash([]);
             break;
         }
-        case 'kitchen_L': {
+case 'kitchen_L': {
             const cD = Math.min(65, d * 0.38);
             const sideW = Math.min(65, w * 0.32);
+
+            // Piano della cucina ad L
             ctx.fillStyle = materialFill || '#f1f5f9';
             ctx.beginPath();
             ctx.moveTo(-hw, -hd);
@@ -1716,15 +1718,57 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             ctx.fill();
             ctx.stroke();
             ctx.shadowColor = 'transparent';
+
+            // 1. Lavello Cucina (sul lato orizzontale in alto)
+            const sinkW = Math.min(85, w * 0.42);
+            const sinkD = cD;
+            const sinkCX = Math.max(-hw + sideW + sinkW / 2 + 10, w * 0.14);
+            const sinkCY = -hd + cD / 2;
+
+            ctx.save();
+            ctx.translate(sinkCX, sinkCY);
             ctx.fillStyle = '#e2e8f0';
-            ctx.strokeStyle = strokeSoft;
+            ctx.strokeStyle = strokeMain;
             ctx.beginPath();
-            ctx.roundRect(10, -hd + 10, 44, cD - 18, 4);
-            ctx.fill(); ctx.stroke();
+            ctx.roundRect(-sinkW / 2 + 8, -sinkD / 2 + 10, sinkW * 0.45, sinkD - 18, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = strokeSoft;
+            for (let i = 0; i < 4; i++) {
+                const gx = 6 + i * ((sinkW * 0.4) / 4);
+                ctx.beginPath();
+                ctx.moveTo(gx, -sinkD / 2 + 12);
+                ctx.lineTo(gx, sinkD / 2 - 10);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            ctx.arc(-sinkW * 0.2, -sinkD / 2 + 7, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 2. Piano Cottura 4F (sul lato verticale a sinistra)
+            const stoveW = sideW;
+            const stoveD = Math.min(60, Math.max(46, d - cD - 24));
+            const stoveCX = -hw + sideW / 2;
+            const stoveCY = -hd + cD + (d - cD) / 2;
+
+            ctx.save();
+            ctx.translate(stoveCX, stoveCY);
             ctx.fillStyle = '#1e293b';
             ctx.beginPath();
-            ctx.roundRect(-hw + 10, 12, sideW - 18, 52, 4);
+            ctx.roundRect(-stoveW / 2 + 6, -stoveD / 2 + 6, stoveW - 12, stoveD - 12, 4);
             ctx.fill();
+            const bx = [-stoveW * 0.22, stoveW * 0.22];
+            const by = [-stoveD * 0.2, stoveD * 0.2];
+            bx.forEach((x, xi) => by.forEach((y, yi) => {
+                ctx.strokeStyle = '#94a3b8';
+                ctx.beginPath();
+                ctx.arc(x, y, (xi + yi) % 2 === 0 ? 8.5 : 6, 0, Math.PI * 2);
+                ctx.stroke();
+            }));
+            ctx.restore();
+
             break;
         }
 
