@@ -5529,24 +5529,31 @@ const items = this.plan.furniture.filter(f => {
             const isSelected = this.selected?.type === 'furniture' && this.selected.id === f.id;
             const matFill = this.getFurnitureMaterialFill(f);
 
-            let balconyStyle = null;
-            if (['balcony', 'outdoor_tiles'].includes(f.type) && f.floor && f.floor !== 'none') {
-                let pat = f.floor === 'custom'
-                    ? this.floorPatterns['custom_' + f.id]
-                    : this.floorPatterns[f.floor];
+let balconyStyle = null;
+            if (['balcony', 'outdoor_tiles'].includes(f.type)) {
+                let pat = null;
+                if (f.floor && f.floor !== 'none') {
+                    pat = f.floor === 'custom'
+                        ? this.floorPatterns['custom_' + f.id]
+                        : this.floorPatterns[f.floor];
 
-                if (!pat && f.floor === 'custom' && f.customFloorImg) {
-                    const img = new Image();
-                    img.onload = () => {
-                        const c = document.createElement('canvas');
-                        c.width = 256;
-                        c.height = 256;
-                        c.getContext('2d').drawImage(img, 0, 0, 256, 256);
-                        this.floorPatterns['custom_' + f.id] = this.ctx.createPattern(c, 'repeat');
-                        this.render();
-                    };
-                    img.src = f.customFloorImg;
+                    if (!pat && f.floor === 'custom' && f.customFloorImg) {
+                        const img = new Image();
+                        img.onload = () => {
+                            const c = document.createElement('canvas');
+                            c.width = 256;
+                            c.height = 256;
+                            c.getContext('2d').drawImage(img, 0, 0, 256, 256);
+                            this.floorPatterns['custom_' + f.id] = this.ctx.createPattern(c, 'repeat');
+                            this.render();
+                        };
+                        img.src = f.customFloorImg;
+                    }
+                } else if (f.type === 'outdoor_tiles') {
+                    // Usa la texture di default così scala e orientamento funzionano subito
+                    pat = this.floorPatterns.outdoor_stones;
                 }
+
                 if (pat) {
                     balconyStyle = {
                         pattern: pat,
