@@ -1910,14 +1910,17 @@ case 'tree': {
     const r = Math.min(hw, hd);
     ctx.save();
 
-    // 1. Ombra morbida proiettata sul terreno
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
-    ctx.shadowBlur = r * 0.16;
-    ctx.shadowOffsetX = r * 0.08;
-    ctx.shadowOffsetY = r * 0.1;
+    // 1. Ombra morbida ma ben definita proiettata sul prato
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 28, 8, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.14, r * 0.16, r * 0.90, r * 0.86, 0, 0, Math.PI * 2);
+    ctx.filter = 'blur(6px)';
+    ctx.fill();
+    ctx.restore();
 
     // 2. Genera la texture ad alta risoluzione dell'albero una sola volta in cache
-    if (!window._realisticTreeCanvas) {
+    if (!window._realisticTreeCanvasV2) {
         const size = 512;
         const half = size / 2;
         const maxR = half * 0.92;
@@ -1926,7 +1929,6 @@ case 'tree': {
         off.height = size;
         const g = off.getContext('2d');
 
-        // PRNG deterministico (così l'albero è sempre uguale e non sfarfalla)
         let seed = 4219;
         const rand = () => {
             seed = (seed * 16807) % 2147483647;
@@ -1935,37 +1937,31 @@ case 'tree': {
 
         g.translate(half, half);
 
-        // Strato 1: Sottofondo fogliame scuro e traspirante (dà profondità)
-        const baseGreens = ['#1f3a12', '#2d4e16', '#36581a', '#244114'];
-        for (let i = 0; i < 420; i++) {
-            const ang = rand() * Math.PI * 2;
-            const dist = Math.pow(rand(), 0.62) * maxR * 0.94;
-            const lx = Math.cos(ang) * dist;
-            const ly = Math.sin(ang) * dist;
-            const lr = 3 + rand() * 8;
-            g.fillStyle = baseGreens[Math.floor(rand() * baseGreens.length)];
-            g.globalAlpha = 0.28 + rand() * 0.25;
-            g.beginPath();
-            g.ellipse(lx, ly, lr, lr * (0.55 + rand() * 0.35), rand() * Math.PI, 0, Math.PI * 2);
-            g.fill();
-        }
-        g.globalAlpha = 1;
+        // Strato 1: Base scura densa che copre l'erba e fa risaltare l'albero
+        const baseGrad = g.createRadialGradient(-maxR * 0.15, -maxR * 0.15, maxR * 0.1, 0, 0, maxR * 0.94);
+        baseGrad.addColorStop(0, 'rgba(34, 58, 18, 0.92)');
+        baseGrad.addColorStop(0.7, 'rgba(26, 46, 14, 0.85)');
+        baseGrad.addColorStop(1, 'rgba(26, 46, 14, 0)');
+        g.fillStyle = baseGrad;
+        g.beginPath();
+        g.arc(0, 0, maxR * 0.94, 0, Math.PI * 2);
+        g.fill();
 
-        // Strato 2: Rami scuri nodosi ricorsivi che partono dal tronco centrale
+        // Strato 2: Rami scuri nodosi ricorsivi
         const branchTips = [];
         const drawBranch = (x, y, ang, len, thick, depth) => {
             if (depth <= 0 || len < 6) {
                 branchTips.push({ x, y, depth: 0 });
                 return;
             }
-            const curve = (rand() - 0.5) * 0.48;
+            const curve = (rand() - 0.5) * 0.45;
             const midAng = ang + curve;
             const ex = x + Math.cos(ang) * len;
             const ey = y + Math.sin(ang) * len;
             const mx = x + Math.cos(midAng) * (len * 0.5);
             const my = y + Math.sin(midAng) * (len * 0.5);
 
-            g.strokeStyle = depth >= 4 ? '#1c1812' : (depth >= 2 ? '#292218' : '#332b1f');
+            g.strokeStyle = depth >= 4 ? '#16110b' : (depth >= 2 ? '#241c13' : '#2f251a');
             g.lineWidth = thick;
             g.lineCap = 'round';
             g.beginPath();
@@ -1973,46 +1969,35 @@ case 'tree': {
             g.quadraticCurveTo(mx, my, ex, ey);
             g.stroke();
 
-            // Memorizza anche nodi intermedi per infoltire la chioma
-            if (depth <= 3) branchTips.push({ x: ex, y: ey, depth });
+            branchTips.push({ x: ex, y: ey, depth });
 
             const subCount = depth >= 4 ? (rand() > 0.4 ? 3 : 2) : (rand() > 0.35 ? 2 : 3);
             for (let i = 0; i < subCount; i++) {
-                const spread = (i - (subCount - 1) / 2) * (0.52 + rand() * 0.28) + (rand() - 0.5) * 0.25;
-                const nextLen = len * (0.64 + rand() * 0.22);
-                const nextThick = Math.max(1.0, thick * 0.62);
+                const spread = (i - (subCount - 1) / 2) * (0.50 + rand() * 0.25) + (rand() - 0.5) * 0.24;
+                const nextLen = len * (0.64 + rand() * 0.20);
+                const nextThick = Math.max(1.2, thick * 0.64);
                 if (Math.hypot(ex, ey) < maxR * 0.88) {
                     drawBranch(ex, ey, ang + spread, nextLen, nextThick, depth - 1);
                 }
             }
         };
 
-        // 7 rami principali dal centro
         const mainBranches = 7;
         for (let i = 0; i < mainBranches; i++) {
             const ang = (i / mainBranches) * Math.PI * 2 + (rand() - 0.5) * 0.3;
-            drawBranch(0, 0, ang, maxR * (0.28 + rand() * 0.08), 9.5, 5);
+            drawBranch(0, 0, ang, maxR * (0.28 + rand() * 0.08), 10.5, 5);
         }
 
-        // Centro scuro del tronco
-        const trunkGrad = g.createRadialGradient(0, 0, 2, 0, 0, 18);
-        trunkGrad.addColorStop(0, '#14100b');
-        trunkGrad.addColorStop(1, 'rgba(20, 16, 11, 0)');
-        g.fillStyle = trunkGrad;
-        g.beginPath();
-        g.arc(0, 0, 18, 0, Math.PI * 2);
-        g.fill();
-
-        // Strato 3: Migliaia di foglioline raggruppate sulle punte dei rami
+        // Strato 3: Foglioline fitte su TUTTI i rami (anche interni), toni oliva/foresta
         const leafPalette = [
-            '#3a5f17', '#4a731c', '#588521', '#679624',
-            '#76a629', '#4f7a24', '#315214', '#86b532',
-            '#5e822e', '#6f9138', '#42661b'
+            '#254212', '#2f5217', '#3b631b', '#49731e',
+            '#568221', '#659426', '#33591b', '#446b24',
+            '#73a329', '#527829'
         ];
 
         for (const tip of branchTips) {
-            const count = tip.depth === 0 ? 18 : 10;
-            const spread = tip.depth === 0 ? 22 : 16;
+            const count = tip.depth === 0 ? 22 : (tip.depth <= 2 ? 16 : 10);
+            const spread = tip.depth === 0 ? 24 : 20;
             for (let i = 0; i < count; i++) {
                 const a = rand() * Math.PI * 2;
                 const d = rand() * spread;
@@ -2020,39 +2005,39 @@ case 'tree': {
                 const fy = tip.y + Math.sin(a) * d;
                 if (Math.hypot(fx, fy) > maxR) continue;
 
-                const lw = 2.0 + rand() * 3.4;
-                const lh = 1.2 + rand() * 2.0;
+                const lw = 2.6 + rand() * 4.2;
+                const lh = 1.6 + rand() * 2.6;
                 g.fillStyle = leafPalette[Math.floor(rand() * leafPalette.length)];
-                g.globalAlpha = 0.72 + rand() * 0.28;
+                g.globalAlpha = 0.82 + rand() * 0.18;
                 g.beginPath();
                 g.ellipse(fx, fy, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
                 g.fill();
             }
         }
 
-        // Strato 4: Tocchi di luce primaverile sulla parte alta/centrale della chioma
-        const lightLeaves = ['#88bc2f', '#97cc38', '#79ab26', '#a4d644'];
-        for (let i = 0; i < 650; i++) {
+        // Strato 4: Tocchi di luce calda concentrati in alto a sinistra (volume 3D)
+        const lightLeaves = ['#88bc2f', '#9ccc3b', '#a8d646', '#7eb027'];
+        for (let i = 0; i < 800; i++) {
             const ang = rand() * Math.PI * 2;
-            const dist = Math.pow(rand(), 0.78) * maxR * 0.88;
-            const fx = Math.cos(ang) * dist;
-            const fy = Math.sin(ang) * dist;
-            const lw = 1.6 + rand() * 2.8;
-            const lh = 1.0 + rand() * 1.6;
+            const dist = Math.pow(rand(), 0.72) * maxR * 0.82;
+            const fx = Math.cos(ang) * dist - maxR * 0.08;
+            const fy = Math.sin(ang) * dist - maxR * 0.08;
+            const lw = 2.0 + rand() * 3.4;
+            const lh = 1.2 + rand() * 2.0;
             g.fillStyle = lightLeaves[Math.floor(rand() * lightLeaves.length)];
-            g.globalAlpha = 0.55 + rand() * 0.35;
+            g.globalAlpha = 0.60 + rand() * 0.35;
             g.beginPath();
             g.ellipse(fx, fy, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
             g.fill();
         }
 
         g.globalAlpha = 1;
-        window._realisticTreeCanvas = off;
+        window._realisticTreeCanvasV2 = off;
     }
 
     // 3. Disegna l'albero dalla cache centrato e scalato
     const drawSize = r * 2.15;
-    ctx.drawImage(window._realisticTreeCanvas, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+    ctx.drawImage(window._realisticTreeCanvasV2, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
 
     // 4. Cerchio sottile di selezione solo quando l'albero è selezionato
     if (isSelected) {
