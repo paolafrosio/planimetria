@@ -4362,30 +4362,31 @@ if (this._furnHandle.mode === 'rot') {
 
         // --- Doppio click su una quota per modificarla ---
         window.addEventListener('dblclick', (e) => this.onDimensionDoubleClick(e), true);
-      // Menu contestuale tasto destro sul canvas
-// Menu contestuale tasto destro sul canvas
+// Menu contestuale tasto destro sul canvas (e sul suo contenitore)
 this.container.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            this.isPanning = false;
-            this.dragState = null;
-            this.closeMenus();
-            const rect = this.canvas.getBoundingClientRect();
-            const wp = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
-            this.contextWorld = wp;
+    e.preventDefault();
+    e.stopPropagation();
+    this.isPanning = false;
+    this.dragState = null;
+    this.closeMenus();
 
-            const hit = this.hitTest(wp);
-            if (hit && (!this.selected || this.selected.id !== hit.id)) {
-                this.selected = hit;
-                this.updateInspector();
-                this.render();
-            }
-            this.showContextMenu(e.clientX, e.clientY);
-        });
+    const rect = this.canvas.getBoundingClientRect();
+    const wp = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+    this.contextWorld = wp;
+
+    const hit = this.hitTest(wp);
+    if (hit && (!this.selected || this.selected.id !== hit.id)) {
+        this.selected = hit;
+        this.updateInspector();
+        this.render();
+    }
+    this.showContextMenu(e.clientX, e.clientY);
+});
+
 window.addEventListener('mousedown', (e) => {
-            if (e.button === 2) return;
-            if (!e.target.closest('#contextMenu')) this.hideContextMenu();
-        }); 
+    if (e.button === 2 || (e.button === 0 && e.ctrlKey)) return;
+    if (!e.target.closest('#contextMenu')) this.hideContextMenu();
+});
     }
 
 lineIntersectParam(ax, ay, bx, by, cx, cy, dx, dy) {
