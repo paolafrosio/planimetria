@@ -595,7 +595,6 @@ const FURNITURE_CATALOG = [
     { id: 'double_bed', name: 'Letto Matrimoniale', cat: 'bedroom', w: 170, d: 210 },
     { id: 'single_bed', name: 'Letto Singolo', cat: 'bedroom', w: 100, d: 205 },
     { id: 'wardrobe', name: 'Armadio 4 Ante', cat: 'bedroom', w: 200, d: 60 },
-    { id: 'walkin_closet', name: 'Cabina Armadio', cat: 'bedroom', w: 220, d: 140 },
     { id: 'nightstand', name: 'Comodino', cat: 'bedroom', w: 50, d: 42 },
     { id: 'desk', name: 'Scrivania Studio', cat: 'bedroom', w: 140, d: 70 },
     // CUCINA
@@ -1677,30 +1676,7 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             ctx.stroke();
             break;
         }
-        case 'walkin_closet': {
-            ctx.fillStyle = materialFill || '#fef3c7';
-            const wingD = Math.min(50, d * 0.36);
-            const sideW = Math.min(50, w * 0.24);
-            ctx.fillRect(-hw, -hd, w, wingD);
-            ctx.strokeRect(-hw, -hd, w, wingD);
-            ctx.fillRect(-hw, -hd + wingD, sideW, d - wingD);
-            ctx.strokeRect(-hw, -hd + wingD, sideW, d - wingD);
-            ctx.fillRect(hw - sideW, -hd + wingD, sideW, d - wingD);
-            ctx.strokeRect(hw - sideW, -hd + wingD, sideW, d - wingD);
-            ctx.shadowColor = 'transparent';
-            ctx.strokeStyle = '#64748b';
-            ctx.setLineDash([4, 3]);
-            ctx.beginPath();
-            ctx.moveTo(-hw + 8, -hd + wingD * 0.5);
-            ctx.lineTo(hw - 8, -hd + wingD * 0.5);
-            ctx.moveTo(-hw + sideW * 0.5, -hd + wingD);
-            ctx.lineTo(-hw + sideW * 0.5, hd - 8);
-            ctx.moveTo(hw - sideW * 0.5, -hd + wingD);
-            ctx.lineTo(hw - sideW * 0.5, hd - 8);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            break;
-        }
+
 case 'kitchen_L': {
             const cD = Math.min(65, d * 0.38);
             const sideW = Math.min(65, w * 0.32);
