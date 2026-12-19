@@ -2185,7 +2185,7 @@ case 'outdoor_shrub': {
     ctx.save();
     ctx.fillStyle = 'rgba(8, 22, 10, 0.42)';
     ctx.beginPath();
-    ctx.ellipse(r * 0.11, r * 0.12, r * 0.90, r * 0.87, 0, 0, Math.PI * 2);
+ctx.ellipse(-r * 0.11, -r * 0.12, r * 0.90, r * 0.87, 0, 0, Math.PI * 2);
     ctx.filter = 'blur(5px)';
     ctx.fill();
     ctx.restore();
