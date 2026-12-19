@@ -517,6 +517,15 @@
         ✂️ Separa
     </button>
 </div>
+<div id="propZOrderActions" class="hidden pt-2 border-t border-slate-100 flex gap-1.5">
+    <button onclick="app.changeFurnitureOrder('front')" class="flex-1 py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition" title="Porta in primo piano">
+        ↑ Avanti
+    </button>
+    <button onclick="app.changeFurnitureOrder('back')" class="flex-1 py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition" title="Manda sullo sfondo">
+        ↓ Indietro
+    </button>
+</div>
+            
             <!-- Azioni Inferiori Inspector -->
             <div id="inspectorFooterActions" class="p-3.5 border-t border-slate-100 flex gap-2">
                 <button id="duplicateBtn" onclick="app.duplicateSelected()" class="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition">
@@ -4278,7 +4287,7 @@ clearSelection() {
 
         const hideAll = () => {
             ['propDimensionsGroup', 'propLengthRow', 'propWidthRow', 'propDepthRow', 'propThicknessRow',
-             'propRotationGroup', 'propFurnitureMaterialGroup', 'propAlignGroup', 'propOpeningGroup', 'propTextGroup', 'propRoomFloorGroup', 'propGroupActions', 'inspectorFooterActions']
+             'propRotationGroup', 'propFurnitureMaterialGroup', 'propAlignGroup', 'propOpeningGroup', 'propTextGroup', 'propRoomFloorGroup', 'propGroupActions', 'propZOrderActions', 'inspectorFooterActions']
                 .forEach(id => document.getElementById(id)?.classList.add('hidden'));
         };
         hideAll();
@@ -4348,6 +4357,8 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
             }
             document.getElementById('propAlignGroup').classList.remove('hidden');
             document.getElementById('propGroupActions')?.classList.remove('hidden');
+
+            document.getElementById('propZOrderActions')?.classList.remove('hidden');
             if (['balcony', 'outdoor_tiles'].includes(f.type)) {
                 document.getElementById('propRoomFloorGroup').classList.remove('hidden');
                 document.getElementById('propFloorAngleRange').value = f.floorAngle || 0;
@@ -4549,7 +4560,23 @@ ungroupSelectedFurniture() {
     this.render();
     this.showToast('Gruppo sciolto');
 }
-
+changeFurnitureOrder(dir) {
+        if (!this.selected || this.selected.type !== 'furniture') return;
+        const sel = this.plan.furniture.find(x => x.id === this.selected.id);
+        if (!sel) return;
+        const order = this.getFurnitureOrder(sel);
+        const peers = this.plan.furniture.filter(f => this.getFurnitureOrder(f) === order);
+        const zVals = peers.map(f => f.zIndex ?? 0);
+        if (dir === 'front') {
+            sel.zIndex = Math.max(0, ...zVals) + 1;
+            this.showToast('Portato in primo piano');
+        } else {
+            sel.zIndex = Math.min(0, ...zVals) - 1;
+            this.showToast('Mandato sullo sfondo');
+        }
+        this.saveState();
+        this.render();
+    }
 getFurnitureGroup(item) {
     if (!item || !item.groupId) return item ? [item] : [];
     return this.plan.furniture.filter(f => f.groupId === item.groupId);
@@ -5060,7 +5087,27 @@ deleteSelected() {
         }
         return inside;
     }
+getFurnitureOrder(item) {
+        if (item.type === 'outdoor_grass') return 0;
+        if (item.type === 'outdoor_tiles') return 1;
+        if (item.type === 'balcony') return 2;
+        if (item.type === 'rug' || item.type === 'round_rug') return 3;
+        return 10;
+    }
 
+    sortFurnitureForDraw(items) {
+        return [...items].sort((a, b) => {
+            const oa = this.getFurnitureOrder(a);
+            const ob = this.getFurnitureOrder(b);
+            if (oa !== ob) return oa - ob;
+            const za = a.zIndex ?? 0;
+            const zb = b.zIndex ?? 0;
+            if (za !== zb) return za - zb;
+            // Fallback intelligente: a parità di livello e zIndex, gli oggetti grandi stanno sotto
+            return (b.w * b.d) - (a.w * a.d);
+        });
+    }
+    
  hitTest(pt) {
         if (this.layers.structure) {
             for (let i = this.plan.labels.length - 1; i >= 0; i--) {
@@ -5070,21 +5117,27 @@ deleteSelected() {
                 }
             }
         }
+hitTestAllFurniture(pt) {
+        const orderedFurn = this.sortFurnitureForDraw(
+            this.plan.furniture.filter(f => this.isStructuralItem(f.type) ? this.layers.structure : this.layers.furniture)
+        ).reverse();
 
-const layerOrder = {
-            outdoor_grass: 0,
-            outdoor_tiles: 1,
-            balcony: 2,
-            rug: 3,
-            round_rug: 3
-        };
-        const orderedFurn = [...this.plan.furniture]
-            .filter(f => this.isStructuralItem(f.type) ? this.layers.structure : this.layers.furniture)
-            .sort((a, b) => {
-                const orderA = layerOrder[a.type] ?? 10;
-                const orderB = layerOrder[b.type] ?? 10;
-                return orderB - orderA;
-            });
+        const hits = [];
+        for (const f of orderedFurn) {
+            const rad = -((f.rotation || 0) * Math.PI) / 180;
+            const dx = pt.x - f.x;
+            const dy = pt.y - f.y;
+            const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+            const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+            if (Math.abs(lx) <= f.w / 2 + 4 && Math.abs(ly) <= f.d / 2 + 4) {
+                hits.push({ type: 'furniture', id: f.id });
+            }
+        }
+        return hits;
+    }
+const orderedFurn = this.sortFurnitureForDraw(
+            this.plan.furniture.filter(f => this.isStructuralItem(f.type) ? this.layers.structure : this.layers.furniture)
+        ).reverse();
 
         for (const f of orderedFurn) {
             const rad = -((f.rotation || 0) * Math.PI) / 180;
@@ -5635,8 +5688,20 @@ if (this.tool === 'trim') {
             this.extendWallAt(worldPt);
             return;
         }
-const hit = this.hitTest(worldPt);
-if (hit) {
+let hit = this.hitTest(worldPt);
+// Click ciclico: cliccando più volte nello stesso punto, cicla tra gli arredi sovrapposti
+if (hit?.type === 'furniture' && !this.shiftPressed) {
+    const stack = this.hitTestAllFurniture(worldPt);
+    const sameSpot = this._lastClickWorld &&
+        Math.hypot(worldPt.x - this._lastClickWorld.x, worldPt.y - this._lastClickWorld.y) < 5;
+    if (stack.length > 1 && sameSpot && this.selected?.type === 'furniture') {
+        const curIdx = stack.findIndex(x => x.id === this.selected.id);
+        if (curIdx !== -1) {
+            hit = stack[(curIdx + 1) % stack.length];
+        }
+    }
+}
+this._lastClickWorld = { x: worldPt.x, y: worldPt.y };if (hit) {
     if (hit.type === 'furniture') {
         const clickedFurn = this.plan.furniture.find(x => x.id === hit.id);
         const groupMembers = this.getFurnitureGroup(clickedFurn);
@@ -6350,18 +6415,7 @@ const items = this.plan.furniture.filter(f => {
     if (!isStruct && !this.layers.furniture) return false;
     return true;
 });
-const layerOrder = {
-            outdoor_grass: 0,
-            outdoor_tiles: 1,
-            balcony: 2,
-            rug: 3,
-            round_rug: 3
-        };
-        const sortedFurniture = [...items].sort((a, b) => {
-            const orderA = layerOrder[a.type] ?? 10;
-            const orderB = layerOrder[b.type] ?? 10;
-            return orderA - orderB;
-        });
+const sortedFurniture = this.sortFurnitureForDraw(items);
         for (const f of sortedFurniture) {
             const isSelected = this.selected?.type === 'furniture' && this.selected.id === f.id;
             const matFill = this.getFurnitureMaterialFill(f);
