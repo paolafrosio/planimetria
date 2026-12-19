@@ -308,6 +308,7 @@
                 <span class="text-slate-300">|</span>
                 <span id="totalAreaBadge" class="text-slate-700 font-semibold">Superficie netta: 0.0 m²</span>
             </div>
+        <button id="reopenInspectorBtn" onclick="app.toggleInspectorCollapse()" class="hidden absolute top-1/2 -translate-y-1/2 right-0 bg-white border border-r-0 border-slate-200 shadow-md rounded-l-xl px-2 py-4 text-slate-600 hover:text-blue-600 z-20" title="Mostra barra proprietà">«</button>
         </main>
 
         <!-- RIGHT SIDEBAR: Inspector Proprietà Elemento Selezionato -->
@@ -319,6 +320,7 @@
     </div>
     <div class="flex items-center gap-1 shrink-0">
         <button id="lockToggleBtn" onclick="app.toggleLockSelected()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition" title="Blocca / Sblocca elemento (L)"></button>
+       <button onclick="app.toggleInspectorCollapse()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition" title="Riduci barra proprietà">»</button>
         <button onclick="app.clearSelection()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600" title="Deseleziona">✕</button>
     </div>
 </div>
@@ -3126,6 +3128,7 @@ this.hovered = null;
         this.lastPanScreen = { x: 0, y: 0 };
         this.spacePressed = false;
         this.shiftPressed = false;
+        this.inspectorCollapsed = false;
 
         this._dimHitboxes = [];
         this._furnHandle = null;
@@ -4319,8 +4322,28 @@ toggleLockSelected() {
 clearSelection() {
     this.selected = null;
     this.multiSelected = [];
+    this.inspectorCollapsed = false;
     document.getElementById('inspectorPanel').classList.add('hidden');
     document.getElementById('inspectorPanel').classList.remove('flex');
+    document.getElementById('reopenInspectorBtn')?.classList.add('hidden');
+    this.resizeCanvas();
+}
+
+toggleInspectorCollapse() {
+    this.inspectorCollapsed = !this.inspectorCollapsed;
+    const panel = document.getElementById('inspectorPanel');
+    const reopenBtn = document.getElementById('reopenInspectorBtn');
+    if (this.inspectorCollapsed) {
+        panel.classList.add('hidden');
+        panel.classList.remove('flex');
+        if (this.selected) reopenBtn?.classList.remove('hidden');
+    } else {
+        reopenBtn?.classList.add('hidden');
+        if (this.selected) {
+            panel.classList.remove('hidden');
+            panel.classList.add('flex');
+        }
+    }
     this.resizeCanvas();
 }
 
@@ -4335,13 +4358,20 @@ clearSelection() {
             this.resizeCanvas();
             return;
         }
-
+if (this.inspectorCollapsed) {
+    panel.classList.add('hidden');
+    panel.classList.remove('flex');
+    document.getElementById('reopenInspectorBtn')?.classList.remove('hidden');
+    return;
+}
+document.getElementById('reopenInspectorBtn')?.classList.add('hidden');
         const wasHidden = panel.classList.contains('hidden');
         panel.classList.remove('hidden');
         panel.classList.add('flex');
         if (wasHidden) {
             this.resizeCanvas();
         }
+        this.ensureSelectedVisible();
 
         const hideAll = () => {
             ['propDimensionsGroup', 'propLengthRow', 'propWidthRow', 'propDepthRow', 'propThicknessRow',
@@ -5315,8 +5345,14 @@ if (this.tool === 'wall' && this.wallChainStart) {
         return;
     }
 }
-            if (e.code === 'Space') { this.spacePressed = true; this.canvas.style.cursor = 'grab'; }
-if (e.key === 'Escape') {
+if (e.code === 'Space') {
+             e.preventDefault();
+             if (!this.spacePressed) {
+                 this.spacePressed = true;
+                 this.canvas.style.cursor = this.isPanning ? 'grabbing' : 'grab';
+             }
+             return;
+         }if (e.key === 'Escape') {
     this.wallChainStart = null;
     this.wallLengthInput = '';
     this.measureStart = null;
@@ -5389,6 +5425,7 @@ if (this.selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].include
             }
             if (e.code === 'Space') {
                 this.spacePressed = false;
+                this.isPanning = false;
                 this.canvas.style.cursor = this.tool === 'select' ? 'default' : 'crosshair';
             }
         });
@@ -6030,7 +6067,46 @@ if (ds.type === 'furniture') {
     zoomBy(factor) {
         this.zoomAt(this.canvas.clientWidth / 2, this.canvas.clientHeight / 2, factor);
     }
+smoothPanBy(deltaX, deltaY = 0, duration = 260) {
+     if (Math.abs(deltaX) < 1 && Math.abs(deltaY) < 1) return;
+     if (this._panAnimId) cancelAnimationFrame(this._panAnimId);
+     const startX = this.panX, startY = this.panY, startTime = performance.now();
+     const step = (now) => {
+         const t = Math.min(1, (now - startTime) / duration);
+         const ease = 1 - Math.pow(1 - t, 3);
+         this.panX = startX + deltaX * ease;
+         this.panY = startY + deltaY * ease;
+         this.render();
+         if (t < 1) this._panAnimId = requestAnimationFrame(step);
+         else this._panAnimId = null;
+     };
+     this._panAnimId = requestAnimationFrame(step);
+ }
 
+ ensureSelectedVisible() {
+     if (!this.selected || this.inspectorCollapsed) return;
+     let pt = null;
+     if (this.selected.type === 'furniture') {
+         const f = this.plan.furniture.find(x => x.id === this.selected.id);
+         if (f) pt = { x: f.x, y: f.y };
+     } else if (this.selected.type === 'wall') {
+         const w = this.plan.walls.find(x => x.id === this.selected.id);
+         if (w) pt = { x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 };
+     } else if (this.selected.type === 'opening') {
+         const op = this.plan.openings.find(x => x.id === this.selected.id);
+         const w = op && this.plan.walls.find(x => x.id === op.wallId);
+         if (op && w) pt = { x: w.x1 + (w.x2 - w.x1) * op.t, y: w.y1 + (w.y2 - w.y1) * op.t };
+     } else if (this.selected.type === 'label') {
+         const l = this.plan.labels.find(x => x.id === this.selected.id);
+         if (l) pt = { x: l.x, y: l.y };
+     }
+     if (!pt) return;
+     const screenPt = this.worldToScreen(pt.x, pt.y);
+     const panel = document.getElementById('inspectorPanel');
+     const overlayW = (window.innerWidth < 1024 && panel && !panel.classList.contains('hidden')) ? panel.offsetWidth : 0;
+     const safeRight = this.canvas.clientWidth - overlayW - 90;
+     if (screenPt.x > safeRight) this.smoothPanBy(safeRight - screenPt.x, 0);
+ }
     fitToScreen() {
         if (!this.plan.walls.length) {
             this.zoom = 0.75;
