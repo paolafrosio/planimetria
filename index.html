@@ -5143,13 +5143,26 @@ deleteSelected() {
 
     const r = { x: sx, y: sy, snapped: snappedX || snappedY };
 
-    // 5. Aggancio al corpo dei muri esistenti
-    if (r.snapped && walls.some(w => dist(r, endPt(w, 1)) < 1 || dist(r, endPt(w, 2)) < 1)) return r;
-    for (const w of walls) {
-        const pr = this.projectPointOnSegment(r, endPt(w, 1), endPt(w, 2));
-        if (dist(r, pr) < 14) return { x: Math.round(pr.x), y: Math.round(pr.y), snapped: true };
-    }
-    return r;
+   // 5. Aggancio al corpo dei muri esistenti (rispettando lo snap a 10 cm)
+ if (r.snapped && walls.some(w => dist(r, endPt(w, 1)) < 1 || dist(r, endPt(w, 2)) < 1)) return r;
+ for (const w of walls) {
+     const pr = this.projectPointOnSegment(r, endPt(w, 1), endPt(w, 2));
+     if (dist(r, pr) < 14) {
+         const isHoriz = Math.abs(w.y2 - w.y1) < 5;
+         const isVert = Math.abs(w.x2 - w.x1) < 5;
+         const px = isHoriz ? Math.round(pr.x / 10) * 10 : Math.round(pr.x);
+         const py = isVert ? Math.round(pr.y / 10) * 10 : Math.round(pr.y);
+
+         // Aggiorna anche la lunghezza delle guide visive al punto snappato
+         this.activeGuides.forEach(g => {
+             if (g.type === 'v') g.y2 = py;
+             if (g.type === 'h') g.x2 = px;
+         });
+
+         return { x: px, y: py, snapped: true };
+     }
+ }
+ return r;
 }
 
     /* ------------------------------------------------------------------ */
