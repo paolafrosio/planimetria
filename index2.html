@@ -2782,12 +2782,12 @@ case 'outdoor_shrub': {
 
     // 1. Ombra morbida e più ravvicinata (essendo più basso dell'albero)
     ctx.save();
-    const sg = ctx.createRadialGradient(r * 0.11, r * 0.12, r * 0.4, r * 0.11, r * 0.12, r * 1.0);
-    sg.addColorStop(0, 'rgba(8, 22, 10, 0.42)');
+    const sg = ctx.createRadialGradient(r * 0.16, r * 0.18, r * 0.7, r * 0.16, r * 0.18, r * 1.35);
+    sg.addColorStop(0, 'rgba(8, 22, 10, 0.5)');
     sg.addColorStop(1, 'rgba(8, 22, 10, 0)');
     ctx.fillStyle = sg;
     ctx.beginPath();
-    ctx.arc(r * 0.11, r * 0.12, r * 1.0, 0, Math.PI * 2);
+    ctx.arc(r * 0.16, r * 0.18, r * 1.35, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
