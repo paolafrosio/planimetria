@@ -619,7 +619,9 @@ const FURNITURE_CATALOG = [
     { id: 'outdoor_tree', name: 'Alberello', cat: 'outdoor', w: 130, d: 130 },
     { id: 'outdoor_shrub', name: 'Arbusto / Siepe', cat: 'outdoor', w: 80, d: 80 },
     { id: 'outdoor_lounger', name: 'Lettino Prendisole', cat: 'outdoor', w: 75, d: 195 },
-{ id: 'outdoor_table', name: 'Tavolo Esterno 8p', cat: 'outdoor', w: 165, d: 165 },    { id: 'bbq', name: 'Barbecue', cat: 'outdoor', w: 110, d: 55 },
+{ id: 'outdoor_table', name: 'Tavolo Esterno 8p', cat: 'outdoor', w: 165, d: 165 }, 
+    { id: 'bbq', name: 'Barbecue', cat: 'outdoor', w: 110, d: 55 },
+    { id: 'car', name: 'Auto', cat: 'outdoor', w: 450, d: 185 },
     // ACCESSORI, LUCI & DECOR
     { id: 'floor_lamp', name: 'Lampada da Terra', cat: 'decor', w: 45, d: 45 },
     { id: 'table_lamp', name: 'Abat-jour / Luce', cat: 'decor', w: 32, d: 32 },
@@ -1923,6 +1925,194 @@ case 'kitchen_L': {
             ctx.restore();
             break;
         }
+case 'car': {
+            ctx.save();
+            // Scala il disegno da una griglia normalizzata (450 x 185) alle dimensioni reali w x d
+            ctx.scale(w / 450, d / 185);
+
+            const bodyColor = (typeof materialFill === 'string' && materialFill) ? materialFill : '#2563eb';
+            const roofColor = (typeof materialFill === 'string' && materialFill) ? shadeColor(materialFill, 20) : '#3b82f6';
+            const darkEdge = '#1e293b';
+
+            // 1. Specchietti laterali (sopra e sotto)
+            ctx.fillStyle = bodyColor;
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 2.2;
+            // Specchietto superiore
+            ctx.beginPath();
+            ctx.moveTo(-62, -74);
+            ctx.quadraticCurveTo(-55, -104, -40, -102);
+            ctx.quadraticCurveTo(-36, -90, -45, -73);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Specchietto inferiore
+            ctx.beginPath();
+            ctx.moveTo(-62, 74);
+            ctx.quadraticCurveTo(-55, 104, -40, 102);
+            ctx.quadraticCurveTo(-36, 90, -45, 73);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 2. Carrozzeria principale (orientata verso sinistra come in auto1.jpg)
+            ctx.fillStyle = bodyColor;
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(-216, 0);
+            ctx.bezierCurveTo(-216, -64, -182, -80, -125, -80);
+            ctx.lineTo(135, -78);
+            ctx.bezierCurveTo(192, -78, 214, -58, 214, 0);
+            ctx.bezierCurveTo(214, 58, 192, 78, 135, 78);
+            ctx.lineTo(-125, 80);
+            ctx.bezierCurveTo(-182, 80, -216, 64, -216, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.shadowColor = 'transparent';
+
+            // 3. Fari anteriori (sinistra)
+            ctx.fillStyle = '#fef9c3';
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(-190, -52, 18, 11, -0.45, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(-190, 52, 18, 11, 0.45, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // 4. Fari posteriori (destra)
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.moveTo(192, -62);
+            ctx.quadraticCurveTo(208, -54, 206, -34);
+            ctx.lineTo(188, -42);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(192, 62);
+            ctx.quadraticCurveTo(208, 54, 206, 34);
+            ctx.lineTo(188, 42);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 5. Linee cofano e bagagliaio
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-185, -36); ctx.quadraticCurveTo(-140, -56, -98, -54);
+            ctx.moveTo(-185, 36);  ctx.quadraticCurveTo(-140, 56, -98, 54);
+            ctx.moveTo(148, -58);  ctx.quadraticCurveTo(175, -56, 186, -42);
+            ctx.moveTo(148, 58);   ctx.quadraticCurveTo(175, 56, 186, 42);
+            ctx.stroke();
+
+            // 6. Parabrezza anteriore
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(-98, -62);
+            ctx.quadraticCurveTo(-110, 0, -98, 62);
+            ctx.lineTo(-42, 52);
+            ctx.quadraticCurveTo(-48, 0, -42, -52);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Riflesso leggero sul parabrezza
+            ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-88, -46); ctx.lineTo(-56, -24);
+            ctx.moveTo(-88, -32); ctx.lineTo(-64, -15);
+            ctx.stroke();
+
+            // Tergicristalli
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-101, -38); ctx.lineTo(-93, -2);
+            ctx.moveTo(-101, 4);   ctx.lineTo(-93, 40);
+            ctx.stroke();
+
+            // 7. Lunotto posteriore
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(96, -50);
+            ctx.quadraticCurveTo(104, 0, 96, 50);
+            ctx.lineTo(148, 46);
+            ctx.quadraticCurveTo(156, 0, 148, -46);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 8. Finestrini laterali (superiore e inferiore)
+            ctx.fillStyle = '#0f172a';
+            // Superiore
+            ctx.beginPath();
+            ctx.moveTo(-58, -67);
+            ctx.quadraticCurveTo(22, -74, 102, -62);
+            ctx.lineTo(86, -54);
+            ctx.quadraticCurveTo(18, -62, -40, -56);
+            ctx.closePath();
+            ctx.fill();
+            // Inferiore
+            ctx.beginPath();
+            ctx.moveTo(-58, 67);
+            ctx.quadraticCurveTo(22, 74, 102, 62);
+            ctx.lineTo(86, 54);
+            ctx.quadraticCurveTo(18, 62, -40, 56);
+            ctx.closePath();
+            ctx.fill();
+
+            // Montanti portiere
+            ctx.strokeStyle = bodyColor;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(22, -72); ctx.lineTo(20, -58);
+            ctx.moveTo(22, 72);  ctx.lineTo(20, 58);
+            ctx.stroke();
+
+            // 9. Tetto (leggermente più chiaro per dare volume)
+            ctx.fillStyle = roofColor;
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-40, -50);
+            ctx.quadraticCurveTo(28, -56, 94, -48);
+            ctx.quadraticCurveTo(100, 0, 94, 48);
+            ctx.quadraticCurveTo(28, 56, -40, 50);
+            ctx.quadraticCurveTo(-45, 0, -40, -50);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 10. Antenna sul lunotto e tappo serbatoio
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.ellipse(106, 0, 7, 2.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(146, 63, 4.5, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.restore();
+            break;
+        }
+
+            
         case 'bbq': {
             ctx.fillStyle = materialFill || '#334155';
             ctx.beginPath();
