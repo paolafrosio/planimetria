@@ -7255,8 +7255,11 @@ if (!this.isLocked(sel)) {
         if (this.tool === 'wall' && this.snapPreview) {
             ctx.save();
 
-           // --- DISEGNO DELLE GUIDE DI ALLINEAMENTO CON MISURA ---
+// --- DISEGNO DELLE GUIDE DI ALLINEAMENTO CON MISURA ---
          if (this.activeGuides && this.activeGuides.length > 0) {
+             let drawnLabelV = false;
+             let drawnLabelH = false;
+
              for (const g of this.activeGuides) {
                  const col = g.isSmart ? '#ec4899' : '#06b6d4';
                  ctx.strokeStyle = col;
@@ -7279,9 +7282,13 @@ if (!this.isLocked(sel)) {
                  ctx.arc(g.type === 'v' ? g.x : g.x1, g.type === 'v' ? g.y1 : g.y, 3.5, 0, Math.PI * 2);
                  ctx.fill();
 
-                 // Etichetta con la distanza progressiva dallo spigolo
+                 // Etichetta: disegnane al massimo UNA per verticale e UNA per orizzontale
+                 const alreadyDrawn = g.type === 'v' ? drawnLabelV : drawnLabelH;
                  const guideLen = g.type === 'v' ? Math.abs(g.y2 - g.y1) : Math.abs(g.x2 - g.x1);
-                 if (guideLen > 12) {
+                 if (!alreadyDrawn && guideLen > 12) {
+                     if (g.type === 'v') drawnLabelV = true;
+                     else drawnLabelH = true;
+
                      const mx = g.type === 'v' ? g.x + 28 : (g.x1 + g.x2) / 2;
                      const my = g.type === 'v' ? (g.y1 + g.y2) / 2 : g.y - 16;
                      const txt = this.formatDim(guideLen);
@@ -7305,7 +7312,6 @@ if (!this.isLocked(sel)) {
              }
              ctx.setLineDash([]);
          }
-
             // --- ANTEPRIMA MURO ---
             if (this.wallChainStart) {
                 ctx.strokeStyle = '#2563eb';
