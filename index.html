@@ -4756,8 +4756,8 @@ rotateSelected(delta) {
 
     snapFurnitureToNearestWall() {
         if (!this.selected || this.selected.type !== 'furniture') return;
-        if (this.isLocked(f)) return this.showToast('Elemento bloccato 🔒');
         const f = this.plan.furniture.find(x => x.id === this.selected.id);
+        if (this.isLocked(f)) return this.showToast('Elemento bloccato 🔒');
         if (!f || !this.plan.walls.length) return;
 
         let bestDist = Infinity;
@@ -4795,8 +4795,8 @@ rotateSelected(delta) {
 
     alignSelectedFurniture(axis) {
         if (!this.selected || this.selected.type !== 'furniture') return;
-        if (this.isLocked(f)) return this.showToast('Elemento bloccato 🔒');
         const f = this.plan.furniture.find(x => x.id === this.selected.id);
+        if (this.isLocked(f)) return this.showToast('Elemento bloccato 🔒');
         if (!f) return;
         const room = this.detectedRooms.find(r => this.pointInPolygon({ x: f.x, y: f.y }, r.points));
         if (!room) return;
@@ -4907,8 +4907,8 @@ rotateSelected(delta) {
 
     updateSelectedFurnitureMaterial(mat) {
         if (!this.selected || this.selected.type !== 'furniture') return;
-        if (this.isLocked(f)) return this.showToast('Elemento bloccato 🔒');
         const f = this.plan.furniture.find(x => x.id === this.selected.id);
+        if (this.isLocked(f)) return this.showToast('Elemento bloccato 🔒');
         if (!f) return;
         f.material = mat;
         if (mat !== 'custom') delete f.customMaterialImg;
