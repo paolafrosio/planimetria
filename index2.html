@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>HomePlan 2D — Interior Design & Planimetria</title>
+    <title>Progetta la tua casa 2D — Planimetria & Interior Design</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M6 16l2.5-2.5m0 0L16 6l7.5 7.5M8.5 13.5V24a1.2 1.2 0 001.2 1.2h3.8m10-11.7L26 16m-2.5-2.5V24a1.2 1.2 0 01-1.2 1.2h-3.8m-5 0a1.2 1.2 0 001.2-1.2v-4.2a1.2 1.2 0 011.2-1.2h2.2a1.2 1.2 0 011.2 1.2V24a1.2 1.2 0 001.2 1.2m-7.4 0h7.4'/%3E%3C/svg%3E">
     
     <script src="https://cdn.tailwindcss.com"></script>
@@ -7556,7 +7556,7 @@ if (clearStorage) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'planimetria-homeplan2d.json';
+        a.download = 'progetta-la-tua-casa.json';
         a.click();
         URL.revokeObjectURL(url);
         this.hasUnsavedExport = false;
@@ -7680,7 +7680,7 @@ this.drawFurniture(this.ctx, 'normal');
             img { width: ${printWcm}cm; height: ${printHcm}cm; display: block; border: 1px solid #cbd5e1; }
             @media print { .note { display: none; } }
         </style></head><body>
-        <div class="hdr"><strong>HOMEPLAN 2D — TAVOLA ARCHITETTONICA</strong>
+        <div class="hdr"><strong>PROGETTA LA TUA CASA 2D — TAVOLA ARCHITETTONICA</strong>
         <span>Scala 1:${scale} (${printWcm} × ${printHcm} cm) · Superficie netta: ${tot} m²</span></div>
         <div class="note">Nota: nella finestra di stampa imposta Scala su <strong>100% / Dimensioni effettive</strong> (non "Adatta alla pagina").</div>
         <img src="${img}">
