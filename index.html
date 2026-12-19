@@ -155,10 +155,13 @@
                 </button>
             </div>
 
-            <button id="snapToggleBtn" onclick="app.toggleSnap()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1 transition" title="Aggancio magnetico alla griglia e ai muri">
-                <span class="w-2 h-2 rounded-full bg-blue-600"></span>
-                <span class="hidden sm:inline">Snap</span>
-            </button>
+<button id="snapToggleBtn" onclick="app.toggleSnap()"
+  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white border border-blue-700 shadow-xs flex items-center gap-1.5 transition"
+  aria-pressed="true"
+  title="Aggancio magnetico alla griglia e ai muri">
+  <span id="snapDot" class="w-2 h-2 rounded-full bg-white"></span>
+  <span class="hidden sm:inline">Snap</span>
+</button>
 
 <!-- Menu Livelli (Layer) -->
 <div class="relative">
@@ -4189,14 +4192,23 @@ setTool(tool) {
         });
     }
 
-    toggleSnap() {
-        this.snapEnabled = !this.snapEnabled;
-        const btn = document.getElementById('snapToggleBtn');
+toggleSnap() {
+    this.snapEnabled = !this.snapEnabled;
+    const btn = document.getElementById('snapToggleBtn');
+    const dot = document.getElementById('snapDot');
+    if (btn) {
+        btn.setAttribute('aria-pressed', String(this.snapEnabled));
         btn.className = this.snapEnabled
-            ? 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1 transition'
-            : 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200 flex items-center gap-1 transition';
-        this.showToast(this.snapEnabled ? 'Snap magnetico attivato' : 'Snap magnetico disattivato');
+            ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white border border-blue-700 shadow-xs flex items-center gap-1.5 transition'
+            : 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200 flex items-center gap-1.5 transition';
     }
+    if (dot) {
+        dot.className = this.snapEnabled
+            ? 'w-2 h-2 rounded-full bg-white'
+            : 'w-2 h-2 rounded-full bg-slate-400';
+    }
+    this.showToast(this.snapEnabled ? 'Snap magnetico attivato' : 'Snap magnetico disattivato');
+}
 
 isStructuralItem(type) {
         return ['outdoor_grass', 'outdoor_tiles', 'balcony', 'pillar', 'round_pillar', 'stairs'].includes(type);
