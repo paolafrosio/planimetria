@@ -2181,84 +2181,168 @@ case 'outdoor_shrub': {
     const r = Math.min(hw, hd);
     ctx.save();
 
-    // 1. Ombra morbida sul terreno
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.2)';
-    ctx.shadowBlur = r * 0.16;
-    ctx.shadowOffsetX = r * 0.08;
-    ctx.shadowOffsetY = r * 0.1;
+    // 1. Ombra morbida e più ravvicinata (essendo più basso dell'albero)
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 22, 10, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.11, r * 0.12, r * 0.90, r * 0.87, 0, 0, Math.PI * 2);
+    ctx.filter = 'blur(5px)';
+    ctx.fill();
+    ctx.restore();
 
-    // Funzione per contorno organico tondeggiante (senza spigoli)
-    const drawOrganicBush = (radius, lobes, phase) => {
-        ctx.beginPath();
-        const steps = 48;
-        for (let i = 0; i <= steps; i++) {
-            const a = (i / steps) * Math.PI * 2;
-            const mod = 1
-                + Math.sin(a * lobes + phase) * 0.075
-                + Math.cos(a * (lobes + 2) - phase) * 0.045;
-            const px = Math.cos(a) * radius * mod;
-            const py = Math.sin(a) * radius * mod;
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
+    // 2. Genera la texture dell'arbusto una sola volta in cache
+    if (!window._realisticShrubCanvas) {
+        const size = 256;
+        const half = size / 2;
+        const maxR = half * 0.88;
+        const off = document.createElement('canvas');
+        off.width = size;
+        off.height = size;
+        const g = off.getContext('2d');
+
+        let seed = 3147;
+        const rand = () => {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+        };
+
+        g.translate(half, half);
+
+        // Ciuffi principali più compatti e leggermente irregolari
+        const clusters = [];
+        for (let i = 0; i < 24; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.65) * maxR * 0.62;
+            clusters.push({
+                x: Math.cos(a) * d,
+                y: Math.sin(a) * d,
+                rad: 24 + rand() * 18
+            });
         }
-        ctx.closePath();
-    };
+        // Bordo esterno frastagliato
+        const rimCount = 12;
+        for (let i = 0; i < rimCount; i++) {
+            const a = (i / rimCount) * Math.PI * 2 + (rand() - 0.5) * 0.3;
+            const d = maxR * (0.58 + rand() * 0.16);
+            clusters.push({
+                x: Math.cos(a) * d,
+                y: Math.sin(a) * d,
+                rad: 16 + rand() * 14
+            });
+        }
 
-    // 2. Base della chioma con gradiente naturale (o colore personalizzato se scelto)
-    drawOrganicBush(r * 0.92, 6, 0.4);
-    if (typeof materialFill === 'string' && materialFill) {
-        ctx.fillStyle = materialFill;
-    } else {
-        const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
-        grad.addColorStop(0, '#a3e635');   // verde lime illuminato
-        grad.addColorStop(0.55, '#65a30d'); // verde oliva medio
-        grad.addColorStop(1, '#3f6212');    // verde scuro in ombra
-        ctx.fillStyle = grad;
+        // Stessa palette bosco/salvia fredda dell'alberello, leggermente più brillante sulle punte
+        const darkPalette  = ['#142e1b', '#1b3d24', '#22472b', '#122918'];
+        const midPalette   = ['#2a5735', '#34693e', '#3e7847', '#48824c', '#386340'];
+        const sagePalette  = ['#5c7d5e', '#6f8f6e', '#527354'];
+        const lightPalette = ['#73a843', '#84ba4e', '#93c75a', '#609438'];
+
+        // Strato 1: Sottofondo denso scuro
+        for (const c of clusters) {
+            for (let i = 0; i < 35; i++) {
+                const a = rand() * Math.PI * 2;
+                const d = Math.pow(rand(), 0.65) * c.rad;
+                const lr = 4 + rand() * 6;
+                g.fillStyle = darkPalette[Math.floor(rand() * darkPalette.length)];
+                g.beginPath();
+                g.ellipse(
+                    c.x + Math.cos(a) * d,
+                    c.y + Math.sin(a) * d,
+                    lr, lr * (0.6 + rand() * 0.35),
+                    rand() * Math.PI, 0, Math.PI * 2
+                );
+                g.fill();
+            }
+        }
+
+        // Strato 2: Fogliame medio fitto
+        for (const c of clusters) {
+            for (let i = 0; i < 42; i++) {
+                const a = rand() * Math.PI * 2;
+                const d = Math.pow(rand(), 0.7) * (c.rad * 0.92);
+                const lr = 2.5 + rand() * 4.5;
+                g.fillStyle = midPalette[Math.floor(rand() * midPalette.length)];
+                g.globalAlpha = 0.82 + rand() * 0.18;
+                g.beginPath();
+                g.ellipse(
+                    c.x + Math.cos(a) * d,
+                    c.y + Math.sin(a) * d,
+                    lr, lr * (0.55 + rand() * 0.35),
+                    rand() * Math.PI, 0, Math.PI * 2
+                );
+                g.fill();
+            }
+        }
+
+        // Strato 3: Micro-foglioline frastagliate sui bordi
+        for (let i = 0; i < 650; i++) {
+            const c = clusters[Math.floor(rand() * clusters.length)];
+            const a = rand() * Math.PI * 2;
+            const d = c.rad * (0.4 + rand() * 0.75);
+            const fx = c.x + Math.cos(a) * d;
+            const fy = c.y + Math.sin(a) * d;
+            if (Math.hypot(fx, fy) > maxR * 1.05) continue;
+            const lw = 1.6 + rand() * 2.8;
+            const lh = 1.0 + rand() * 1.8;
+            g.fillStyle = rand() > 0.3
+                ? midPalette[Math.floor(rand() * midPalette.length)]
+                : darkPalette[Math.floor(rand() * darkPalette.length)];
+            g.globalAlpha = 0.78 + rand() * 0.22;
+            g.beginPath();
+            g.ellipse(fx, fy, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        // Strato 4: Riflessi verde salvia/grigio
+        for (let i = 0; i < 160; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.72) * maxR * 0.85;
+            const lw = 1.8 + rand() * 3.2;
+            const lh = 1.2 + rand() * 2.0;
+            g.fillStyle = sagePalette[Math.floor(rand() * sagePalette.length)];
+            g.globalAlpha = 0.45 + rand() * 0.35;
+            g.beginPath();
+            g.ellipse(Math.cos(a) * d, Math.sin(a) * d, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        // Strato 5: Tocchi di luce verso alto-sinistra
+        for (let i = 0; i < 240; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.75) * maxR * 0.86;
+            const fx = Math.cos(a) * d - maxR * 0.08;
+            const fy = Math.sin(a) * d - maxR * 0.08;
+            const lw = 1.4 + rand() * 2.4;
+            const lh = 0.9 + rand() * 1.5;
+            g.fillStyle = lightPalette[Math.floor(rand() * lightPalette.length)];
+            g.globalAlpha = 0.6 + rand() * 0.35;
+            g.beginPath();
+            g.ellipse(fx, fy, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        g.globalAlpha = 1;
+        window._realisticShrubCanvas = off;
     }
-    ctx.fill();
 
-    // Disattiva ombra per i dettagli interni
-    ctx.shadowColor = 'transparent';
+    // 3. Disegna l'arbusto dalla cache centrato e scalato
+    const drawSize = r * 2.15;
+    ctx.drawImage(window._realisticShrubCanvas, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
 
-    // Bordo esterno sottile e naturale
-    ctx.strokeStyle = isSelected ? '#2563eb' : '#365314';
-    ctx.lineWidth = isSelected ? 2 : 1.1;
-    ctx.stroke();
-
-    // 3. Ciuffi di fogliame interni sovrapposti per dare volume
-    ctx.save();
-    ctx.translate(-r * 0.14, -r * 0.14);
-    drawOrganicBush(r * 0.58, 5, 1.5);
-    ctx.fillStyle = 'rgba(217, 249, 157, 0.35)';
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(r * 0.16, r * 0.12);
-    drawOrganicBush(r * 0.46, 5, 2.8);
-    ctx.fillStyle = 'rgba(54, 83, 20, 0.22)';
-    ctx.fill();
-    ctx.restore();
-
-    // 4. Piccoli puntini / bacche o fiorellini discreti per arricchire la texture
-    const specks = [
-        { x: -0.35, y: -0.2, s: 0.05 },
-        { x: -0.1,  y: -0.42, s: 0.04 },
-        { x: 0.25,  y: -0.28, s: 0.045 },
-        { x: -0.28, y: 0.22, s: 0.04 },
-        { x: 0.15,  y: 0.3,  s: 0.045 }
-    ];
-    ctx.fillStyle = 'rgba(254, 249, 195, 0.55)';
-    for (const sp of specks) {
+    // 4. Cerchio tratteggiato di selezione
+    if (isSelected) {
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
         ctx.beginPath();
-        ctx.arc(r * sp.x, r * sp.y, Math.max(1.2, r * sp.s), 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(0, 0, r * 0.98, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
     }
 
     ctx.restore();
     break;
 }
-
 case 'balcony': {
             ctx.shadowColor = 'transparent';
             if (materialFill && typeof materialFill === 'object' && materialFill.pattern) {
