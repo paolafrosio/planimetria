@@ -7035,7 +7035,17 @@ const netH = hasNetY ? (nMaxY - nMinY) : 0;
 
         ctx.restore();
     }
-
+    // Vero se l'allungamento sposterebbe almeno un elemento bloccato
+    stretchTouchesLocked(axis, splitCoord) {
+        const k1 = axis === 'x' ? 'x1' : 'y1';
+        const k2 = axis === 'x' ? 'x2' : 'y2';
+        const k = axis;
+        const limit = splitCoord - 2;
+        if (this.plan.walls.some(w => this.isLocked(w) && (w[k1] >= limit || w[k2] >= limit))) return true;
+        if (this.plan.furniture.some(f => this.isLocked(f) && f[k] >= limit)) return true;
+        if (this.plan.labels.some(l => this.isLocked(l) && l[k] >= limit)) return true;
+        return false;
+    }
     // Allunga/accorcia l'intera pianta lungo un asse, spostando muri, arredi ed etichette oltre splitCoord
     stretchPlanAlongAxis(axis, splitCoord, deltaCm) {
         if (Math.abs(deltaCm) < 0.1) return;
@@ -7101,6 +7111,17 @@ const netH = hasNetY ? (nMaxY - nMinY) : 0;
             const val = parseFloat(inp.value);
             if (!isNaN(val) && val > 0 && Math.abs(val - hit.currentVal) > 1e-4) {
                 const diffCm = this.unitInputToCm(val - hit.currentVal);
+                                let blocked = false;
+                if (hit.mode === 'opening') blocked = this.isLocked(hit.opening);
+                else if (hit.mode === 'spalla') blocked = this.isLocked(hit.opening) || this.isLocked(hit.wall);
+                else if (hit.mode === 'wall') blocked = this.isLocked(hit.wall);
+                else blocked = this.stretchTouchesLocked(hit.axis, hit.splitCoord);
+
+                if (blocked) {
+                    this.showToast('Elemento bloccato 🔒');
+                    inp.remove();
+                    return;
+                }
 
                 if (hit.mode === 'opening' && hit.opening) {
                     hit.opening.width = Math.max(30, Math.round(hit.opening.width + diffCm));
