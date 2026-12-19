@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>HomePlan 2D — Interior Design & Planimetria Professionale</title>
+    <title>HomePlan 2D — Interior Design & Planimetria</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M6 16l2.5-2.5m0 0L16 6l7.5 7.5M8.5 13.5V24a1.2 1.2 0 001.2 1.2h3.8m10-11.7L26 16m-2.5-2.5V24a1.2 1.2 0 01-1.2 1.2h-3.8m-5 0a1.2 1.2 0 001.2-1.2v-4.2a1.2 1.2 0 011.2-1.2h2.2a1.2 1.2 0 011.2 1.2V24a1.2 1.2 0 001.2 1.2m-7.4 0h7.4'/%3E%3C/svg%3E">
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
@@ -42,8 +44,7 @@
 <body class="bg-slate-100 text-slate-800 h-screen w-screen overflow-hidden flex flex-col">
 
     <!-- TOP BAR: Strumenti CAD, Opzioni Snap & Azioni Progetto -->
-    <header class="h-14 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2 z-20 shadow-sm shrink-0">
-        <!-- Brand & File Menu -->
+<header class="h-14 bg-white border-b border-slate-200 px-3 flex items-center justify-between gap-2 z-40 shadow-sm shrink-0">        <!-- Brand & File Menu -->
         <div class="flex items-center gap-2.5">
             <button id="toggleCatalogBtn" onclick="app.toggleCatalogSidebar()" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition" title="Mostra / Nascondi Catalogo Arredi">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -126,6 +127,15 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18M6 10v4m4-4v2m4-2v4m4-4v2"/></svg>
                 <span class="hidden md:inline">Metro</span>
             </button>
+<button data-tool="trim" onclick="app.setTool('trim')" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900" title="Taglia Muro all'incrocio (X)">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"/></svg>
+                <span class="hidden lg:inline">Taglia</span>
+            </button>
+            <button data-tool="extend" onclick="app.setTool('extend')" class="tool-btn px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900" title="Estendi Muro fino al prossimo (E)">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 12h12m0 0l-4-4m4 4l-4 4m4-8v16"/></svg>
+                <span class="hidden lg:inline">Estendi</span>
+            </button>
+            
         </div>
 
         <!-- RIGHT: Undo/Redo, Unit Selector, Snap & Dimensioni -->
@@ -145,18 +155,72 @@
                 </button>
             </div>
 
-            <button id="snapToggleBtn" onclick="app.toggleSnap()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1 transition" title="Aggancio magnetico alla griglia e ai muri">
-                <span class="w-2 h-2 rounded-full bg-blue-600"></span>
-                <span class="hidden sm:inline">Snap</span>
-            </button>
+<button id="snapToggleBtn" onclick="app.toggleSnap()"
+  class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white border border-blue-700 shadow-xs flex items-center gap-1.5 transition"
+  aria-pressed="true"
+  title="Aggancio magnetico alla griglia e ai muri">
+  <span id="snapDot" class="w-2 h-2 rounded-full bg-white"></span>
+  <span class="hidden sm:inline">Snap</span>
+</button>
 
-            <button id="dimToggleBtn" onclick="app.toggleDimensions()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1.5 transition" title="Mostra / Nascondi tutte le quote e superfici (Q)">
-                <svg id="dimEyeIcon" class="w-3.5 h-3.5 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                </svg>
-                <span class="hidden sm:inline">Quote</span>
+<!-- Menu Livelli (Layer) -->
+<div class="relative">
+    <button id="layersMenuBtn" onclick="app.toggleMenu('layersMenu')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1.5 transition" title="Gestisci Livelli (Layer)">
+        <svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+        <span class="hidden sm:inline">Livelli</span>
+    </button>
+
+<div id="layersMenu" class="hidden absolute right-0 mt-1.5 w-64 bg-white rounded-xl shadow-xl border border-slate-200 py-2 z-50 text-xs">
+        <div class="px-3 pb-1.5 mb-1 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Visibilità & Blocco Livelli
+        </div>
+
+        <!-- Struttura & Esterni -->
+        <div id="layerRow_structure" class="px-2 py-1 hover:bg-slate-50 flex items-center justify-between gap-1 transition">
+            <button id="layerBtn_structure" onclick="app.toggleLayer('structure')" class="flex-1 px-1 py-1 text-left flex items-center gap-2 font-medium text-slate-700 rounded-md transition">
+                <span class="w-2.5 h-2.5 rounded-sm bg-slate-700 shrink-0"></span>
+                <span>Struttura & Esterni</span>
             </button>
+            <div class="flex items-center gap-0.5">
+                <button id="layerLock_structure" onclick="app.toggleLayerLock('structure')" class="p-1.5 rounded-md hover:bg-slate-200/70 transition" title="Blocca / Sblocca livello Struttura"></button>
+                <button onclick="app.toggleLayer('structure')" class="p-1.5 rounded-md hover:bg-slate-200/70 transition" title="Mostra / Nascondi livello Struttura">
+                    <span class="layer-eye block text-blue-600"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Arredi -->
+        <div id="layerRow_furniture" class="px-2 py-1 hover:bg-slate-50 flex items-center justify-between gap-1 transition">
+            <button id="layerBtn_furniture" onclick="app.toggleLayer('furniture')" class="flex-1 px-1 py-1 text-left flex items-center gap-2 font-medium text-slate-700 rounded-md transition">
+                <span class="w-2.5 h-2.5 rounded-sm bg-amber-500 shrink-0"></span>
+                <span>Arredi</span>
+            </button>
+            <div class="flex items-center gap-0.5">
+                <button id="layerLock_furniture" onclick="app.toggleLayerLock('furniture')" class="p-1.5 rounded-md hover:bg-slate-200/70 transition" title="Blocca / Sblocca livello Arredi"></button>
+                <button onclick="app.toggleLayer('furniture')" class="p-1.5 rounded-md hover:bg-slate-200/70 transition" title="Mostra / Nascondi livello Arredi">
+                    <span class="layer-eye block text-blue-600"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Misure / Quote (solo visibilità) -->
+        <div id="layerRow_dimensions" class="px-2 py-1 hover:bg-slate-50 flex items-center justify-between gap-1 transition">
+            <button id="layerBtn_dimensions" onclick="app.toggleLayer('dimensions')" class="flex-1 px-1 py-1 text-left flex items-center gap-2 font-medium text-slate-700 rounded-md transition">
+                <span class="w-2.5 h-2.5 rounded-sm bg-blue-600 shrink-0"></span>
+                <span>Misure / Quote</span>
+            </button>
+            <div class="flex items-center gap-0.5">
+                <span class="w-7"></span>
+                <button onclick="app.toggleLayer('dimensions')" class="p-1.5 rounded-md hover:bg-slate-200/70 transition" title="Mostra / Nascondi Misure">
+                    <span class="layer-eye block text-blue-600"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+        
+</div>
         </div>
     </header>
 
@@ -176,8 +240,7 @@
                     <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
                 </div>
                 <!-- Categorie Pills -->
-                <div id="categoryTabs" class="flex gap-1 overflow-x-auto pt-2.5 pb-0.5 text-[11px] font-medium">
-                    <button data-cat="all" onclick="app.setCategory('all')" class="cat-pill active px-2.5 py-1 rounded-md bg-blue-600 text-white shrink-0">Tutti</button>
+<div id="categoryTabs" class="flex flex-wrap gap-1 pt-2.5 pb-0.5 text-[11px] font-medium">                    <button data-cat="all" onclick="app.setCategory('all')" class="cat-pill active px-2.5 py-1 rounded-md bg-blue-600 text-white shrink-0">Tutti</button>
                     <button data-cat="arch" onclick="app.setCategory('arch')" class="cat-pill px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">Architettura</button>
                     <button data-cat="living" onclick="app.setCategory('living')" class="cat-pill px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">Soggiorno</button>
                     <button data-cat="bedroom" onclick="app.setCategory('bedroom')" class="cat-pill px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">Camera</button>
@@ -219,7 +282,14 @@
             <div id="toastMsg" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-3 right-3 bg-slate-900/90 text-white text-xs font-medium px-3.5 py-2 rounded-xl shadow-lg z-30">
                 Messaggio
             </div>
-
+<!-- Banner discreto di recupero salvataggio locale -->
+<div id="recoveryBanner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 bg-amber-50/95 backdrop-blur border border-amber-300 shadow-lg rounded-xl px-3.5 py-2 flex items-center gap-3 text-xs text-amber-900 z-30">
+    <span>💾 Trovato un lavoro recente non esportato su questo PC.</span>
+    <div class="flex items-center gap-1.5">
+        <button onclick="app.restoreAutosave()" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg transition">Riprendi</button>
+        <button onclick="app.dismissAutosave()" class="px-2.5 py-1 bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 font-medium rounded-lg transition">Ignora</button>
+    </div>
+</div>
             <!-- Controlli Zoom & Navigazione in basso a sinistra -->
             <div class="absolute bottom-3 left-3 flex items-center gap-1.5 bg-white/95 backdrop-blur border border-slate-200 rounded-xl p-1 shadow-md z-10">
                 <button onclick="app.zoomBy(1.2)" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-700" title="Zoom Avanti (+)">
@@ -241,17 +311,22 @@
                 <span class="text-slate-300">|</span>
                 <span id="totalAreaBadge" class="text-slate-700 font-semibold">Superficie netta: 0.0 m²</span>
             </div>
+        <button id="reopenInspectorBtn" onclick="app.toggleInspectorCollapse()" class="hidden absolute top-1/2 -translate-y-1/2 right-0 bg-white border border-r-0 border-slate-200 shadow-md rounded-l-xl px-2 py-4 text-slate-600 hover:text-blue-600 z-20" title="Mostra barra proprietà">«</button>
         </main>
 
         <!-- RIGHT SIDEBAR: Inspector Proprietà Elemento Selezionato -->
         <aside id="inspectorPanel" class="hidden w-72 bg-white border-l border-slate-200 flex-col z-20 shrink-0 shadow-xl lg:shadow-none absolute lg:static inset-y-0 right-0">
-            <div class="p-3.5 border-b border-slate-100 flex items-center justify-between">
-                <div>
-                    <span id="inspectorTypeBadge" class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">Elemento</span>
-                    <h2 id="inspectorTitle" class="text-sm font-bold text-slate-800 mt-1">Proprietà</h2>
-                </div>
-                <button onclick="app.clearSelection()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600" title="Deseleziona">✕</button>
-            </div>
+          <div class="p-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+    <div class="min-w-0">
+        <span id="inspectorTypeBadge" class="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">Elemento</span>
+        <h2 id="inspectorTitle" class="text-sm font-bold text-slate-800 mt-1 truncate">Proprietà</h2>
+    </div>
+    <div class="flex items-center gap-1 shrink-0">
+        <button id="lockToggleBtn" onclick="app.toggleLockSelected()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition" title="Blocca / Sblocca elemento (L)"></button>
+       <button onclick="app.toggleInspectorCollapse()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition" title="Riduci barra proprietà">»</button>
+        <button onclick="app.clearSelection()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600" title="Deseleziona">✕</button>
+    </div>
+</div>
 
             <div id="inspectorBody" class="flex-1 overflow-y-auto p-3.5 space-y-4 text-xs">
                 <!-- Sezione Dimensioni -->
@@ -461,7 +536,23 @@
                     </div>
                 </div>
             </div>
-
+<div id="propGroupActions" class="hidden pt-2 border-t border-slate-100 flex gap-1.5">
+    <button onclick="app.groupSelectedFurniture()" class="flex-1 py-1.5 px-2 bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 rounded-lg font-medium transition">
+        🔗 Raggruppa
+    </button>
+    <button onclick="app.ungroupSelectedFurniture()" class="flex-1 py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition">
+        ✂️ Separa
+    </button>
+</div>
+<div id="propZOrderActions" class="hidden pt-2 border-t border-slate-100 flex gap-1.5">
+    <button onclick="app.changeFurnitureOrder('front')" class="flex-1 py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition" title="Porta in primo piano">
+        ↑ Avanti
+    </button>
+    <button onclick="app.changeFurnitureOrder('back')" class="flex-1 py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-medium transition" title="Manda sullo sfondo">
+        ↓ Indietro
+    </button>
+</div>
+            
             <!-- Azioni Inferiori Inspector -->
             <div id="inspectorFooterActions" class="p-3.5 border-t border-slate-100 flex gap-2">
                 <button id="duplicateBtn" onclick="app.duplicateSelected()" class="flex-1 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition">
@@ -473,7 +564,41 @@
             </div>
         </aside>
     </div>
-
+<!-- Menu Contestuale Tasto Destro -->
+<div id="contextMenu" class="hidden fixed z-[9999] pointer-events-auto w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 text-xs text-slate-700">        <button id="ctxCopy" onclick="app.copySelected(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+            <span>Copia</span>
+            <span class="text-[10px] text-slate-400 font-mono-num">Ctrl+C</span>
+        </button>
+        <button id="ctxCut" onclick="app.cutSelected(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+            <span>Taglia</span>
+            <span class="text-[10px] text-slate-400 font-mono-num">Ctrl+X</span>
+        </button>
+        <button id="ctxPaste" onclick="app.pasteClipboard(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+            <span>Incolla qui</span>
+            <span class="text-[10px] text-slate-400 font-mono-num">Ctrl+V</span>
+        </button>
+        <button id="ctxDuplicate" onclick="app.duplicateSelected(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+            <span>Duplica</span>
+            <span class="text-[10px] text-slate-400 font-mono-num">Ctrl+D</span>
+        </button>
+        <button id="ctxDelete" onclick="app.deleteSelected(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-red-50 text-red-600 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+            <span>Elimina</span>
+            <span class="text-[10px] text-red-400 font-mono-num">Canc</span>
+        </button>
+        <div class="border-t border-slate-100 my-1"></div>
+        <button id="ctxUndo" onclick="app.undo(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+            <span>Annulla</span>
+            <span class="text-[10px] text-slate-400 font-mono-num">Ctrl+Z</span>
+        </button>
+        <button id="ctxRedo" onclick="app.redo(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between disabled:opacity-40 disabled:pointer-events-none transition">
+            <span>Ripeti</span>
+            <span class="text-[10px] text-slate-400 font-mono-num">Ctrl+Y</span>
+        </button>
+        <div class="border-t border-slate-100 my-1"></div>
+        <button onclick="app.fitToScreen(); app.hideContextMenu()" class="w-full px-3 py-1.5 text-left hover:bg-slate-50 flex items-center justify-between transition">
+            <span>Adatta alla schermata</span>
+        </button>
+    </div>
 <script>
 /**
  * ============================================================================
@@ -506,7 +631,6 @@ const FURNITURE_CATALOG = [
     { id: 'double_bed', name: 'Letto Matrimoniale', cat: 'bedroom', w: 170, d: 210 },
     { id: 'single_bed', name: 'Letto Singolo', cat: 'bedroom', w: 100, d: 205 },
     { id: 'wardrobe', name: 'Armadio 4 Ante', cat: 'bedroom', w: 200, d: 60 },
-    { id: 'walkin_closet', name: 'Cabina Armadio', cat: 'bedroom', w: 220, d: 140 },
     { id: 'nightstand', name: 'Comodino', cat: 'bedroom', w: 50, d: 42 },
     { id: 'desk', name: 'Scrivania Studio', cat: 'bedroom', w: 140, d: 70 },
     // CUCINA
@@ -531,8 +655,12 @@ const FURNITURE_CATALOG = [
     { id: 'outdoor_tree', name: 'Alberello', cat: 'outdoor', w: 130, d: 130 },
     { id: 'outdoor_shrub', name: 'Arbusto / Siepe', cat: 'outdoor', w: 80, d: 80 },
     { id: 'outdoor_lounger', name: 'Lettino Prendisole', cat: 'outdoor', w: 75, d: 195 },
-    { id: 'outdoor_table', name: 'Tavolo Esterno 4p', cat: 'outdoor', w: 110, d: 110 },
+    { id: 'outdoor_table', name: 'Tavolo Esterno 8p', cat: 'outdoor', w: 165, d: 165 }, 
     { id: 'bbq', name: 'Barbecue', cat: 'outdoor', w: 110, d: 55 },
+    { id: 'car', name: 'Auto', cat: 'outdoor', w: 450, d: 185 },
+    { id: 'pool', name: 'Piscina Interrata', cat: 'outdoor', w: 600, d: 300 },
+    { id: 'umbrella', name: 'Ombrellone', cat: 'outdoor', w: 260, d: 260 },
+    { id: 'bicycle', name: 'Bicicletta', cat: 'outdoor', w: 175, d: 60 },
     // ACCESSORI, LUCI & DECOR
     { id: 'floor_lamp', name: 'Lampada da Terra', cat: 'decor', w: 45, d: 45 },
     { id: 'table_lamp', name: 'Abat-jour / Luce', cat: 'decor', w: 32, d: 32 },
@@ -540,7 +668,10 @@ const FURNITURE_CATALOG = [
     { id: 'wall_mirror', name: 'Specchio a Parete', cat: 'decor', w: 90, d: 10 },
     { id: 'pouf', name: 'Pouf Rotondo', cat: 'decor', w: 55, d: 55 },
     { id: 'plant', name: 'Pianta Ficus', cat: 'decor', w: 55, d: 55 },
-    { id: 'palm_plant', name: 'Pianta Palma', cat: 'decor', w: 65, d: 65 }
+    { id: 'palm_plant', name: 'Pianta Palma', cat: 'decor', w: 65, d: 65 },
+    { id: 'treadmill', name: 'Tapis Roulant', cat: 'decor', w: 85, d: 195 },
+    { id: 'exercise_bike', name: 'Cyclette / Spin Bike', cat: 'decor', w: 55, d: 115 },
+    { id: 'weight_bench', name: 'Panca + Bilanciere', cat: 'decor', w: 170, d: 145 },
 ];
 
 function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill = null) {
@@ -1588,33 +1719,12 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             ctx.stroke();
             break;
         }
-        case 'walkin_closet': {
-            ctx.fillStyle = materialFill || '#fef3c7';
-            const wingD = Math.min(50, d * 0.36);
-            const sideW = Math.min(50, w * 0.24);
-            ctx.fillRect(-hw, -hd, w, wingD);
-            ctx.strokeRect(-hw, -hd, w, wingD);
-            ctx.fillRect(-hw, -hd + wingD, sideW, d - wingD);
-            ctx.strokeRect(-hw, -hd + wingD, sideW, d - wingD);
-            ctx.fillRect(hw - sideW, -hd + wingD, sideW, d - wingD);
-            ctx.strokeRect(hw - sideW, -hd + wingD, sideW, d - wingD);
-            ctx.shadowColor = 'transparent';
-            ctx.strokeStyle = '#64748b';
-            ctx.setLineDash([4, 3]);
-            ctx.beginPath();
-            ctx.moveTo(-hw + 8, -hd + wingD * 0.5);
-            ctx.lineTo(hw - 8, -hd + wingD * 0.5);
-            ctx.moveTo(-hw + sideW * 0.5, -hd + wingD);
-            ctx.lineTo(-hw + sideW * 0.5, hd - 8);
-            ctx.moveTo(hw - sideW * 0.5, -hd + wingD);
-            ctx.lineTo(hw - sideW * 0.5, hd - 8);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            break;
-        }
-        case 'kitchen_L': {
+
+case 'kitchen_L': {
             const cD = Math.min(65, d * 0.38);
             const sideW = Math.min(65, w * 0.32);
+
+            // Piano della cucina ad L
             ctx.fillStyle = materialFill || '#f1f5f9';
             ctx.beginPath();
             ctx.moveTo(-hw, -hd);
@@ -1627,15 +1737,57 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             ctx.fill();
             ctx.stroke();
             ctx.shadowColor = 'transparent';
+
+            // 1. Lavello Cucina (sul lato orizzontale in alto)
+            const sinkW = Math.min(85, w * 0.42);
+            const sinkD = cD;
+            const sinkCX = Math.max(-hw + sideW + sinkW / 2 + 10, w * 0.14);
+            const sinkCY = -hd + cD / 2;
+
+            ctx.save();
+            ctx.translate(sinkCX, sinkCY);
             ctx.fillStyle = '#e2e8f0';
-            ctx.strokeStyle = strokeSoft;
+            ctx.strokeStyle = strokeMain;
             ctx.beginPath();
-            ctx.roundRect(10, -hd + 10, 44, cD - 18, 4);
-            ctx.fill(); ctx.stroke();
+            ctx.roundRect(-sinkW / 2 + 8, -sinkD / 2 + 10, sinkW * 0.45, sinkD - 18, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = strokeSoft;
+            for (let i = 0; i < 4; i++) {
+                const gx = 6 + i * ((sinkW * 0.4) / 4);
+                ctx.beginPath();
+                ctx.moveTo(gx, -sinkD / 2 + 12);
+                ctx.lineTo(gx, sinkD / 2 - 10);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            ctx.arc(-sinkW * 0.2, -sinkD / 2 + 7, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 2. Piano Cottura 4F (sul lato verticale a sinistra)
+            const stoveW = sideW;
+            const stoveD = Math.min(60, Math.max(46, d - cD - 24));
+            const stoveCX = -hw + sideW / 2;
+            const stoveCY = -hd + cD + (d - cD) / 2;
+
+            ctx.save();
+            ctx.translate(stoveCX, stoveCY);
             ctx.fillStyle = '#1e293b';
             ctx.beginPath();
-            ctx.roundRect(-hw + 10, 12, sideW - 18, 52, 4);
+            ctx.roundRect(-stoveW / 2 + 6, -stoveD / 2 + 6, stoveW - 12, stoveD - 12, 4);
             ctx.fill();
+            const bx = [-stoveW * 0.22, stoveW * 0.22];
+            const by = [-stoveD * 0.2, stoveD * 0.2];
+            bx.forEach((x, xi) => by.forEach((y, yi) => {
+                ctx.strokeStyle = '#94a3b8';
+                ctx.beginPath();
+                ctx.arc(x, y, (xi + yi) % 2 === 0 ? 8.5 : 6, 0, Math.PI * 2);
+                ctx.stroke();
+            }));
+            ctx.restore();
+
             break;
         }
 
@@ -1698,37 +1850,676 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             break;
         }
         case 'outdoor_table': {
-            const r = Math.min(hw, hd) * 0.72;
-            const drawChairTop = (cx, cy, rotRad) => {
+            ctx.save();
+            ctx.shadowColor = 'transparent';
+
+            // Funzione per disegnare una sedia da esterno con braccioli in legno e tessuto grigio
+            const drawOutdoorChair = (cx, cy, rotRad) => {
                 ctx.save();
                 ctx.translate(cx, cy);
                 ctx.rotate(rotRad);
-                ctx.fillStyle = upSeat;
+
+                const cw = 36;
+                const cd = 32;
+                const armW = 5;
+
+                // Braccioli laterali in legno
+                ctx.fillStyle = '#c49a6c';
                 ctx.strokeStyle = strokeMain;
+                ctx.lineWidth = 1.1;
                 ctx.beginPath();
-                ctx.roundRect(-16, -12, 32, 24, 5);
+                ctx.roundRect(-cw / 2, -cd / 2 + 2, armW, cd - 2, 1.5);
+                ctx.roundRect(cw / 2 - armW, -cd / 2 + 2, armW, cd - 2, 1.5);
                 ctx.fill();
                 ctx.stroke();
+
+                // Seduta in tessuto grigio (leggermente incassata tra i braccioli)
+                ctx.fillStyle = '#9ca3af';
+                ctx.beginPath();
+                ctx.roundRect(-cw / 2 + armW, -cd / 2 + 7, cw - armW * 2, cd - 8, 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Schienale superiore in tessuto grigio più chiaro
+                ctx.fillStyle = '#aeb4bd';
+                ctx.beginPath();
+                ctx.roundRect(-cw / 2 + armW - 1, -cd / 2, cw - armW * 2 + 2, 9, 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Piega/cucitura leggera sullo schienale
+                ctx.strokeStyle = '#6b7280';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(-cw / 2 + armW + 2, -cd / 2 + 8);
+                ctx.lineTo(cw / 2 - armW - 2, -cd / 2 + 8);
+                ctx.stroke();
+
                 ctx.restore();
             };
-            ctx.shadowColor = 'transparent';
-            drawChairTop(0, -r - 8, 0);
-            drawChairTop(0, r + 8, Math.PI);
-            drawChairTop(-r - 8, 0, -Math.PI / 2);
-            drawChairTop(r + 8, 0, Math.PI / 2);
 
-            ctx.fillStyle = materialFill || '#d4b48c';
+            // Posizione delle 2 sedie per ogni lato (8 totali)
+            const tableW = w * 0.66;
+            const tableD = d * 0.66;
+            const tw = tableW / 2;
+            const td = tableD / 2;
+            const offX = tableW * 0.24;
+            const offY = tableD * 0.24;
+            const chairGap = 15;
+
+            // Alto (2 sedie)
+            drawOutdoorChair(-offX, -td - chairGap, 0);
+            drawOutdoorChair(offX, -td - chairGap, 0);
+            // Basso (2 sedie)
+            drawOutdoorChair(-offX, td + chairGap, Math.PI);
+            drawOutdoorChair(offX, td + chairGap, Math.PI);
+            // Sinistra (2 sedie)
+            drawOutdoorChair(-tw - chairGap, -offY, -Math.PI / 2);
+            drawOutdoorChair(-tw - chairGap, offY, -Math.PI / 2);
+            // Destra (2 sedie)
+            drawOutdoorChair(tw + chairGap, -offY, Math.PI / 2);
+            drawOutdoorChair(tw + chairGap, offY, Math.PI / 2);
+
+            // Ombra del piano del tavolo
+            ctx.shadowColor = isSelected ? 'rgba(37, 99, 235, 0.28)' : 'rgba(15, 23, 42, 0.16)';
+            ctx.shadowBlur = isSelected ? 12 : 6;
+            ctx.shadowOffsetY = 2;
+
+            // Cornice esterna del tavolo in legno
+            const baseWood = materialFill || '#b8926a';
+            ctx.fillStyle = baseWood;
             ctx.strokeStyle = strokeMain;
+            ctx.lineWidth = isSelected ? 2 : 1.4;
             ctx.beginPath();
-            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.rect(-tw, -td, tableW, tableD);
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = '#475569';
-            ctx.beginPath();
-            ctx.arc(0, 0, 5, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.shadowColor = 'transparent';
+
+            // Doghe interne verticali in legno
+            const frameT = 5;
+            const innerX = -tw + frameT;
+            const innerY = -td + frameT;
+            const innerW = tableW - frameT * 2;
+            const innerD = tableD - frameT * 2;
+            const planks = 9;
+            const plankW = innerW / planks;
+
+            for (let i = 0; i < planks; i++) {
+                const px = innerX + i * plankW;
+                // Alterna leggermente la tonalità tra le doghe per un effetto naturale
+                ctx.fillStyle = materialFill
+                    ? (i % 2 === 0 ? materialFill : shadeColor(materialFill, -8))
+                    : (i % 2 === 0 ? '#c49d74' : '#b58d63');
+                ctx.fillRect(px, innerY, plankW, innerD);
+
+                // Fuga scura tra le doghe
+                ctx.strokeStyle = 'rgba(62, 42, 22, 0.55)';
+                ctx.lineWidth = 0.9;
+                ctx.strokeRect(px, innerY, plankW, innerD);
+            }
+
+            // Bordo interno cornice
+            ctx.strokeStyle = 'rgba(62, 42, 22, 0.7)';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(innerX, innerY, innerW, innerD);
+
+            ctx.restore();
             break;
         }
+case 'car': {
+            ctx.save();
+            // Scala il disegno da una griglia normalizzata (450 x 185) alle dimensioni reali w x d
+            ctx.scale(w / 450, d / 185);
+
+            const bodyColor = (typeof materialFill === 'string' && materialFill) ? materialFill : '#2563eb';
+            const roofColor = (typeof materialFill === 'string' && materialFill) ? shadeColor(materialFill, 18) : '#3b82f6';
+            const darkEdge = '#1e293b';
+            const glassColor = '#272f3b';
+
+            // 1. Specchietti laterali (sopra e sotto)
+            ctx.fillStyle = bodyColor;
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 2;
+            // Superiore
+            ctx.beginPath();
+            ctx.moveTo(-78, -76);
+            ctx.lineTo(-68, -104);
+            ctx.lineTo(-56, -102);
+            ctx.lineTo(-58, -76);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Inferiore
+            ctx.beginPath();
+            ctx.moveTo(-78, 76);
+            ctx.lineTo(-68, 104);
+            ctx.lineTo(-56, 102);
+            ctx.lineTo(-58, 76);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 2. Carrozzeria SUV / Station Wagon (frontale a sinistra, coda squadrata a destra)
+            ctx.fillStyle = bodyColor;
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(-218, 0);
+            ctx.bezierCurveTo(-218, -52, -206, -78, -162, -80);
+            ctx.lineTo(155, -80);
+            ctx.quadraticCurveTo(210, -80, 214, -52);
+            ctx.lineTo(214, 52);
+            ctx.quadraticCurveTo(210, 80, 155, 80);
+            ctx.lineTo(-162, 80);
+            ctx.bezierCurveTo(-206, 78, -218, 52, -218, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.shadowColor = 'transparent';
+
+            // 3. Fari anteriori sottili sugli angoli (sinistra)
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-206, -42);
+            ctx.quadraticCurveTo(-202, -68, -172, -74);
+            ctx.lineTo(-168, -66);
+            ctx.quadraticCurveTo(-194, -60, -198, -40);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(-206, 42);
+            ctx.quadraticCurveTo(-202, 68, -172, 74);
+            ctx.lineTo(-168, 66);
+            ctx.quadraticCurveTo(-194, 60, -198, 40);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 4. Calandra a doppio rene e stemma frontale
+            ctx.fillStyle = '#334155';
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(-216, -28, 7, 22, 3);
+            ctx.roundRect(-216, 6, 7, 22, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            // Stemma tondo
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(-206, 0, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-206, -5.5); ctx.lineTo(-206, 5.5);
+            ctx.moveTo(-211.5, 0); ctx.lineTo(-200.5, 0);
+            ctx.stroke();
+
+            // 5. Nervature e due prese d'aria sul cofano
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-195, -24); ctx.lineTo(-110, -48);
+            ctx.moveTo(-195, 24);  ctx.lineTo(-110, 48);
+            ctx.moveTo(-192, -10); ctx.lineTo(-108, -18);
+            ctx.moveTo(-192, 10);  ctx.lineTo(-108, 18);
+            ctx.stroke();
+
+            // Prese d'aria rettangolari sul cofano
+            [-32, 32].forEach(vy => {
+                ctx.fillStyle = shadeColor(bodyColor, -28);
+                ctx.strokeStyle = darkEdge;
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.roundRect(-146, vy - 7, 36, 14, 3);
+                ctx.fill();
+                ctx.stroke();
+                // Lamelle
+                ctx.lineWidth = 1;
+                for (let lx = -140; lx <= -116; lx += 6) {
+                    ctx.beginPath();
+                    ctx.moveTo(lx, vy - 6);
+                    ctx.lineTo(lx, vy + 6);
+                    ctx.stroke();
+                }
+            });
+
+            // 6. Parabrezza anteriore ampio
+            ctx.fillStyle = glassColor;
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-104, -64);
+            ctx.quadraticCurveTo(-112, 0, -104, 64);
+            ctx.lineTo(-46, 56);
+            ctx.quadraticCurveTo(-50, 0, -46, -56);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Riflessi sul parabrezza
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-94, -42); ctx.lineTo(-60, -18);
+            ctx.moveTo(-92, -26); ctx.lineTo(-66, -6);
+            ctx.moveTo(-88, 22);  ctx.lineTo(-60, 42);
+            ctx.stroke();
+
+            // 7. Finestrini laterali (3 per lato come nel disegno)
+            const drawSideWindows = (sign) => {
+                ctx.fillStyle = glassColor;
+                ctx.strokeStyle = darkEdge;
+                ctx.lineWidth = 1.4;
+
+                // Finestrino anteriore
+                ctx.beginPath();
+                ctx.moveTo(-66, sign * 67);
+                ctx.lineTo(24, sign * 69);
+                ctx.lineTo(18, sign * 56);
+                ctx.lineTo(-46, sign * 55);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Finestrino centrale
+                ctx.beginPath();
+                ctx.moveTo(32, sign * 69);
+                ctx.lineTo(110, sign * 67);
+                ctx.lineTo(104, sign * 56);
+                ctx.lineTo(26, sign * 56);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Terzo finestrino posteriore
+                ctx.beginPath();
+                ctx.moveTo(118, sign * 67);
+                ctx.lineTo(176, sign * 62);
+                ctx.lineTo(168, sign * 53);
+                ctx.lineTo(112, sign * 55);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            };
+            drawSideWindows(-1);
+            drawSideWindows(1);
+
+            // 8. Lunotto posteriore rettangolare (coda squadrata)
+            ctx.fillStyle = glassColor;
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(148, -54);
+            ctx.lineTo(192, -52);
+            ctx.quadraticCurveTo(200, 0, 192, 52);
+            ctx.lineTo(148, 54);
+            ctx.quadraticCurveTo(152, 0, 148, -54);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Riflesso sul lunotto
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(160, -34); ctx.lineTo(186, -12);
+            ctx.moveTo(162, 16);  ctx.lineTo(184, 34);
+            ctx.stroke();
+
+            // 9. Tetto lungo e piatto (più chiaro con leggera sfumatura)
+            ctx.fillStyle = roofColor;
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-46, -54);
+            ctx.lineTo(146, -54);
+            ctx.quadraticCurveTo(152, 0, 146, 54);
+            ctx.lineTo(-46, 54);
+            ctx.quadraticCurveTo(-50, 0, -46, -54);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Leggero riflesso diagonale sul tetto
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+            ctx.lineWidth = 14;
+            ctx.beginPath();
+            ctx.moveTo(-10, 42); ctx.lineTo(80, -42);
+            ctx.stroke();
+
+            ctx.restore();
+            break;
+        }
+    case 'pool': {
+            ctx.save();
+            // Bordo esterno in pietra / cemento
+            ctx.fillStyle = '#e2e8f0';
+            ctx.strokeStyle = isSelected ? '#2563eb' : '#64748b';
+            ctx.lineWidth = isSelected ? 2.4 : 1.8;
+            ctx.beginPath();
+            ctx.roundRect(-hw, -hd, w, d, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.shadowColor = 'transparent';
+
+            // Vasca d'acqua (colore personalizzabile dal pannello, azzurro di default)
+            const waterColor = (typeof materialFill === 'string' && materialFill) ? materialFill : '#38bdf8';
+            const pad = Math.min(20, w * 0.05, d * 0.08);
+            const iw = w - pad * 2;
+            const id = d - pad * 2;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(-iw / 2, -id / 2, iw, id, 8);
+            ctx.clip();
+
+            // Sfumatura profondità acqua
+            const grad = ctx.createLinearGradient(-iw / 2, -id / 2, iw / 2, id / 2);
+            grad.addColorStop(0, waterColor);
+            grad.addColorStop(1, shadeColor(waterColor, -28));
+            ctx.fillStyle = grad;
+            ctx.fillRect(-iw / 2, -id / 2, iw, id);
+
+            // Scaletta / gradini sommersi sul lato sinistro
+            const stepW = Math.min(34, iw * 0.08);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.lineWidth = 1.2;
+            for (let i = 0; i < 3; i++) {
+                ctx.fillRect(-iw / 2 + i * stepW, -id / 2, stepW, id);
+                ctx.strokeRect(-iw / 2 + i * stepW, -id / 2, stepW, id);
+            }
+
+            // Onde / riflessi d'acqua leggeri
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            for (let r = -1; r <= 1; r++) {
+                const wy = r * (id * 0.26);
+                ctx.beginPath();
+                ctx.moveTo(-iw * 0.15, wy);
+                ctx.quadraticCurveTo(0, wy - 8, iw * 0.15, wy);
+                ctx.quadraticCurveTo(iw * 0.28, wy + 8, iw * 0.4, wy);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Bordo interno della vasca
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(-iw / 2, -id / 2, iw, id, 8);
+            ctx.stroke();
+
+            ctx.restore();
+            break;
+        }
+
+        case 'umbrella': {
+            const r = Math.min(hw, hd);
+            const canvasColor = (typeof materialFill === 'string' && materialFill) ? materialFill : '#fef3c7';
+            const darkEdge = isSelected ? '#2563eb' : '#475569';
+            const spokes = 8;
+
+            ctx.save();
+            // Disegna gli 8 spicchi ottagonali dell'ombrellone
+            for (let i = 0; i < spokes; i++) {
+                const a1 = (i * Math.PI * 2) / spokes;
+                const a2 = ((i + 1) * Math.PI * 2) / spokes;
+                ctx.fillStyle = (i % 2 === 0) ? canvasColor : shadeColor(canvasColor, -12);
+                ctx.strokeStyle = darkEdge;
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(Math.cos(a1) * r, Math.sin(a1) * r);
+                ctx.lineTo(Math.cos(a2) * r, Math.sin(a2) * r);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // Bordo interno decorativo
+            ctx.shadowColor = 'transparent';
+            ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            for (let i = 0; i <= spokes; i++) {
+                const a = (i * Math.PI * 2) / spokes;
+                const px = Math.cos(a) * r * 0.85;
+                const py = Math.sin(a) * r * 0.85;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+
+            // Puntale centrale
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.arc(0, 0, Math.max(4, r * 0.06), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            break;
+        }
+
+      case 'treadmill': {
+    const x = -hw, y = -hd, h = d;
+    // Base e telaio esterno
+    ctx.fillStyle = '#2d3138';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#181a1e';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+
+    // Nastro centrale di corsa
+    const beltX = x + w * 0.16;
+    const beltW = w * 0.68;
+    const beltY = y + h * 0.22;
+    const beltH = h * 0.72;
+    ctx.fillStyle = '#111317';
+    ctx.fillRect(beltX, beltY, beltW, beltH);
+
+    // Linee di texture del nastro
+    ctx.strokeStyle = '#252930';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 10; i++) {
+        const ly = beltY + (beltH / 10) * i;
+        ctx.beginPath();
+        ctx.moveTo(beltX + 2, ly);
+        ctx.lineTo(beltX + beltW - 2, ly);
+        ctx.stroke();
+    }
+
+    // Pedane laterali zigrinate
+    ctx.fillStyle = '#4a505c';
+    ctx.fillRect(x + 3, beltY, beltX - x - 5, beltH);
+    ctx.fillRect(beltX + beltW + 2, beltY, (x + w) - (beltX + beltW) - 5, beltH);
+
+    // Console / Display superiore
+    ctx.fillStyle = '#3a404a';
+    ctx.fillRect(x + w * 0.08, y + h * 0.04, w * 0.84, h * 0.16);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(x + w * 0.22, y + h * 0.07, w * 0.56, h * 0.08);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(x + w * 0.28, y + h * 0.095, w * 0.16, h * 0.025);
+
+    // Corrimano laterali
+    ctx.strokeStyle = '#6b7280';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.12, y + h * 0.18);
+    ctx.lineTo(x + w * 0.12, y + h * 0.48);
+    ctx.moveTo(x + w * 0.88, y + h * 0.18);
+    ctx.lineTo(x + w * 0.88, y + h * 0.48);
+    ctx.stroke();
+    break;
+}
+
+case 'exercise_bike': {
+    const x = -hw, y = -hd, h = d;
+    const cx = x + w / 2;
+
+    // Piedini stabilizzatori
+    ctx.strokeStyle = '#2d3138';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x + 6, y + h * 0.12);
+    ctx.lineTo(x + w - 6, y + h * 0.12);
+    ctx.moveTo(x + 6, y + h * 0.88);
+    ctx.lineTo(x + w - 6, y + h * 0.88);
+    ctx.stroke();
+
+    // Telaio centrale
+    ctx.fillStyle = '#374151';
+    ctx.fillRect(cx - w * 0.12, y + h * 0.14, w * 0.24, h * 0.72);
+
+    // Volano anteriore
+    ctx.fillStyle = '#9ca3af';
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(cx - w * 0.08, y + h * 0.08, w * 0.16, h * 0.28);
+    ctx.strokeRect(cx - w * 0.08, y + h * 0.08, w * 0.16, h * 0.28);
+
+    // Pedali laterali
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(cx - w * 0.36, y + h * 0.48, w * 0.22, h * 0.10);
+    ctx.fillRect(cx + w * 0.14, y + h * 0.48, w * 0.22, h * 0.10);
+
+    // Manubrio
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.14, y + h * 0.24);
+    ctx.quadraticCurveTo(cx, y + h * 0.10, x + w * 0.86, y + h * 0.24);
+    ctx.stroke();
+
+    // Sella
+    ctx.fillStyle = '#1f2937';
+    ctx.beginPath();
+    ctx.moveTo(cx, y + h * 0.56);
+    ctx.quadraticCurveTo(cx + w * 0.24, y + h * 0.78, cx, y + h * 0.82);
+    ctx.quadraticCurveTo(cx - w * 0.24, y + h * 0.78, cx, y + h * 0.56);
+    ctx.fill();
+    ctx.lineCap = 'butt';
+    break;
+}
+
+case 'weight_bench': {
+    const x = -hw, y = -hd, h = d;
+    const cx = x + w / 2;
+
+    // Montanti / Rack
+    ctx.fillStyle = '#374151';
+    ctx.fillRect(x + w * 0.26, y + h * 0.22, w * 0.06, h * 0.12);
+    ctx.fillRect(x + w * 0.68, y + h * 0.22, w * 0.06, h * 0.12);
+
+    // Panca imbottita
+    const benchW = w * 0.22;
+    ctx.fillStyle = '#1f2937';
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(cx - benchW / 2, y + h * 0.16, benchW, h * 0.44);
+    ctx.strokeRect(cx - benchW / 2, y + h * 0.16, benchW, h * 0.44);
+    ctx.fillRect(cx - benchW * 0.46, y + h * 0.62, benchW * 0.92, h * 0.22);
+    ctx.strokeRect(cx - benchW * 0.46, y + h * 0.62, benchW * 0.92, h * 0.22);
+
+    // Barra del bilanciere
+    const barY = y + h * 0.28;
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(x + 4, barY);
+    ctx.lineTo(x + w - 4, barY);
+    ctx.stroke();
+
+    // Dischi / Pesi
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(x + 8, barY - h * 0.14, w * 0.04, h * 0.28);
+    ctx.fillRect(x + 16, barY - h * 0.11, w * 0.03, h * 0.22);
+    ctx.fillRect(x + w - 8 - w * 0.04, barY - h * 0.14, w * 0.04, h * 0.28);
+    ctx.fillRect(x + w - 16 - w * 0.03, barY - h * 0.11, w * 0.03, h * 0.22);
+    break;
+}
+        
+        case 'bicycle': {
+            ctx.save();
+            ctx.scale(w / 175, d / 60);
+            const frameColor = (typeof materialFill === 'string' && materialFill) ? materialFill : '#ef4444';
+            const darkEdge = '#1e293b';
+
+            // 1. Ruote (vista dall'alto: due rettangoli stretti arrotondati)
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 1.5;
+            // Ruota anteriore (sinistra)
+            ctx.beginPath();
+            ctx.roundRect(-80, -4, 48, 8, 4);
+            ctx.fill();
+            // Ruota posteriore (destra)
+            ctx.beginPath();
+            ctx.roundRect(32, -4, 48, 8, 4);
+            ctx.fill();
+
+            ctx.shadowColor = 'transparent';
+
+            // 2. Telaio centrale
+            ctx.strokeStyle = frameColor;
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-54, 0);
+            ctx.lineTo(54, 0);
+            ctx.stroke();
+
+            // 3. Manubrio (lato sinistro)
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(-40, -24);
+            ctx.quadraticCurveTo(-48, 0, -40, 24);
+            ctx.stroke();
+
+            // Manopole
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(-40, -24); ctx.lineTo(-37, -14);
+            ctx.moveTo(-40, 24);  ctx.lineTo(-37, 14);
+            ctx.stroke();
+
+            // 4. Pedali (centro)
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(8, -16);
+            ctx.lineTo(8, 16);
+            ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(3, -18, 10, 4);
+            ctx.fillRect(3, 14, 10, 4);
+
+            // 5. Sellino (lato destro)
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.moveTo(14, 0);
+            ctx.quadraticCurveTo(22, -9, 36, -7);
+            ctx.quadraticCurveTo(40, 0, 36, 7);
+            ctx.quadraticCurveTo(22, 9, 14, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+            break;
+        }        
         case 'bbq': {
             ctx.fillStyle = materialFill || '#334155';
             ctx.beginPath();
@@ -1748,45 +2539,44 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             }
             break;
         }
-       case 'outdoor_tiles': {
-    ctx.shadowColor = 'transparent';
-    if (materialFill && typeof materialFill === 'object' && materialFill.pattern) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(-hw, -hd, w, d);
-        ctx.clip();
-        ctx.rotate((materialFill.angle * Math.PI) / 180);
-        const sc = (materialFill.scale || 100) / 100;
-        ctx.scale(sc, sc);
-        ctx.fillStyle = materialFill.pattern;
-        const span = Math.max(w, d, 3000) / sc;
-        ctx.fillRect(-span, -span, span * 2, span * 2);
-        ctx.restore();
-    } else {
-        ctx.fillStyle = (typeof materialFill === 'string' ? materialFill : null) || '#f8fafc';
-        ctx.fillRect(-hw, -hd, w, d);
+case 'outdoor_tiles': {
+            ctx.shadowColor = 'transparent';
+            if (materialFill && typeof materialFill === 'object' && materialFill.pattern) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(-hw, -hd, w, d);
+                ctx.clip();
+                ctx.rotate((materialFill.angle * Math.PI) / 180);
+                const sc = (materialFill.scale || 100) / 100;
+                ctx.scale(sc, sc);
+                ctx.fillStyle = materialFill.pattern;
+                const span = Math.max(w, d, 3000) / sc;
+                ctx.fillRect(-span, -span, span * 2, span * 2);
+                ctx.restore();
+            } else if (typeof materialFill === 'string' && materialFill) {
+                ctx.fillStyle = materialFill;
+                ctx.fillRect(-hw, -hd, w, d);
+            } else if (window.app?.floorPatterns?.outdoor_stones) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(-hw, -hd, w, d);
+                ctx.clip();
+                ctx.fillStyle = window.app.floorPatterns.outdoor_stones;
+                ctx.fillRect(-hw, -hd, w, d);
+                ctx.restore();
+            } else {
+                // Fallback rapido per le miniature del catalogo
+                ctx.fillStyle = '#d2c9ba';
+                ctx.fillRect(-hw, -hd, w, d);
+            }
 
-        // Griglia piastrelle standard 50x50 cm
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 1;
-        const step = 50;
-        ctx.beginPath();
-        for (let x = -hw + step; x < hw; x += step) {
-            ctx.moveTo(x, -hd); ctx.lineTo(x, hd);
+            // Bordo perimetrale
+            ctx.strokeStyle = isSelected ? '#2563eb' : '#78716c';
+            ctx.lineWidth = isSelected ? 2 : 1.5;
+            ctx.strokeRect(-hw, -hd, w, d);
+            break;
         }
-        for (let y = -hd + step; y < hd; y += step) {
-            ctx.moveTo(-hw, y); ctx.lineTo(hw, y);
-        }
-        ctx.stroke();
-    }
-
-    // Bordo perimetrale
-    ctx.strokeStyle = isSelected ? '#2563eb' : '#94a3b8';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(-hw, -hd, w, d);
-    break;
-}
-   case 'outdoor_grass': {
+case 'outdoor_grass': {
     ctx.save();
     ctx.shadowColor = 'transparent';
 
@@ -1797,78 +2587,23 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
     if (materialFill && typeof materialFill !== 'string') {
         ctx.fillStyle = materialFill;
         ctx.fillRect(-hw, -hd, w, d);
-    } else {
-        if (typeof materialFill === 'string' && materialFill) {
-            ctx.fillStyle = materialFill;
-        } else {
-            const bgGrad = ctx.createLinearGradient(-hw, -hd, hw, hd);
-            bgGrad.addColorStop(0, '#65c446');
-            bgGrad.addColorStop(0.5, '#48a832');
-            bgGrad.addColorStop(1, '#348e22');
-            ctx.fillStyle = bgGrad;
-        }
+    } else if (typeof materialFill === 'string' && materialFill) {
+        ctx.fillStyle = materialFill;
         ctx.fillRect(-hw, -hd, w, d);
-
-        const hash = (n) => {
-            const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-            return x - Math.floor(x);
-        };
-
-        const patchStep = 90;
-        let pIdx = 1;
-        for (let x = -hw; x < hw + patchStep; x += patchStep) {
-            for (let y = -hd; y < hd + patchStep; y += patchStep) {
-                const h1 = hash(pIdx++);
-                const h2 = hash(pIdx++);
-                const px = x + (h1 - 0.5) * 40;
-                const py = y + (h2 - 0.5) * 40;
-                const pr = 35 + h1 * 45;
-
-                ctx.beginPath();
-                ctx.arc(px, py, pr, 0, Math.PI * 2);
-                ctx.fillStyle = h2 > 0.5
-                    ? 'rgba(220, 252, 231, 0.28)'
-                    : 'rgba(22, 163, 74, 0.12)';
-                ctx.fill();
-            }
-        }
-
-        ctx.strokeStyle = 'rgba(21, 128, 61, 0.42)';
-        ctx.lineWidth = 1.1;
-        ctx.lineCap = 'round';
-
-        const tuftStep = 34;
-        let tIdx = 100;
-        ctx.beginPath();
-        for (let x = -hw + 12; x < hw - 8; x += tuftStep) {
-            for (let y = -hd + 14; y < hd - 8; y += tuftStep) {
-                const r1 = hash(tIdx++);
-                const r2 = hash(tIdx++);
-                if (r1 < 0.28) continue;
-
-                const tx = x + (r1 - 0.5) * 18;
-                const ty = y + (r2 - 0.5) * 18;
-                const h = 4.5 + r2 * 3.5;
-
-                ctx.moveTo(tx - 1, ty);
-                ctx.lineTo(tx - 3.5, ty - h * 0.85);
-                ctx.moveTo(tx, ty);
-                ctx.lineTo(tx + (r1 - 0.5) * 2, ty - h);
-                ctx.moveTo(tx + 1, ty);
-                ctx.lineTo(tx + 3.5, ty - h * 0.85);
-            }
-        }
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(20, 83, 45, 0.18)';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(-hw, -hd, w, d);
+    } else if (window.app?.floorPatterns?.grass) {
+        // Usa la nuova texture ad alta densità creata in initFloorPatterns
+        ctx.fillStyle = window.app.floorPatterns.grass;
+        ctx.fillRect(-hw, -hd, w, d);
+    } else {
+        // Fallback rapido per le miniature del catalogo
+        ctx.fillStyle = '#18521b';
+        ctx.fillRect(-hw, -hd, w, d);
     }
 
     ctx.restore();
 
-    ctx.strokeStyle = isSelected ? '#2563eb' : '#4ade80';
-    ctx.lineWidth = isSelected ? 2 : 1.2;
+    ctx.strokeStyle = isSelected ? '#2563eb' : '#14532d';
+    ctx.lineWidth = isSelected ? 2 : 1.4;
     ctx.strokeRect(-hw, -hd, w, d);
     break;
 }
@@ -1877,93 +2612,164 @@ case 'tree': {
     const r = Math.min(hw, hd);
     ctx.save();
 
-    // 1. Ombra morbida proiettata sul terreno
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
-    ctx.shadowBlur = r * 0.18;
-    ctx.shadowOffsetX = r * 0.12;
-    ctx.shadowOffsetY = r * 0.14;
-
-    // Forma organica della chioma (contorno naturale a lobi)
-    const drawCanopyPath = (radius, lobes, wobble) => {
-        ctx.beginPath();
-        const steps = 64;
-        for (let i = 0; i <= steps; i++) {
-            const a = (i / steps) * Math.PI * 2;
-            const mod = 1
-                + Math.sin(a * lobes) * wobble
-                + Math.cos(a * (lobes + 3) + 1.1) * (wobble * 0.6);
-            const px = Math.cos(a) * radius * mod;
-            const py = Math.sin(a) * radius * mod;
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-    };
-
-    // 2. Chioma principale con gradiente di luce naturale (luce da alto-sinistra)
-    const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
-    grad.addColorStop(0, '#86efac');   // verde chiaro soleggiato
-    grad.addColorStop(0.55, '#22c55e'); // verde medio
-    grad.addColorStop(1, '#15803d');    // verde scuro bordo in ombra
-
-    drawCanopyPath(r * 0.92, 7, 0.055);
-    ctx.fillStyle = grad;
-    ctx.fill();
-
-    // Disattiva ombra esterna per i dettagli interni
-    ctx.shadowColor = 'transparent';
-
-    // Bordo esterno sottile
-    ctx.strokeStyle = isSelected ? '#2563eb' : '#14532d';
-    ctx.lineWidth = isSelected ? 2 : 1.2;
-    ctx.stroke();
-
-    // 3. Ciuffo di fogliame interno decentrato (dà volume 3D)
+    // 1. Ombra morbida proiettata sul prato (in basso a destra)
     ctx.save();
-    ctx.translate(-r * 0.12, -r * 0.12);
-    drawCanopyPath(r * 0.62, 5, 0.07);
-    ctx.fillStyle = 'rgba(187, 247, 208, 0.28)';
+    ctx.fillStyle = 'rgba(8, 22, 10, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.16, r * 0.18, r * 0.90, r * 0.87, 0, 0, Math.PI * 2);
+    ctx.filter = 'blur(8px)';
     ctx.fill();
     ctx.restore();
 
-    // 4. Ramificazioni interne stilizzate (stile CAD architettonico)
-    ctx.strokeStyle = 'rgba(20, 83, 45, 0.35)';
-    ctx.lineCap = 'round';
-    const branches = 6;
-    for (let i = 0; i < branches; i++) {
-        const angle = (i / branches) * Math.PI * 2 + 0.35;
-        const len = r * (0.48 + (i % 2) * 0.12);
-        const endX = Math.cos(angle) * len;
-        const endY = Math.sin(angle) * len;
+    // 2. Genera la chioma ad alta risoluzione una sola volta in cache
+    if (!window._realisticTreeCanvasV4) {
+        const size = 512;
+        const half = size / 2;
+        const maxR = half * 0.88;
+        const off = document.createElement('canvas');
+        off.width = size;
+        off.height = size;
+        const g = off.getContext('2d');
 
-        // Ramo principale
-        ctx.lineWidth = Math.max(1.2, r * 0.035);
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(
-            Math.cos(angle + 0.25) * (len * 0.5),
-            Math.sin(angle + 0.25) * (len * 0.5),
-            endX,
-            endY
-        );
-        ctx.stroke();
+        let seed = 9187;
+        const rand = () => {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+        };
 
-        // Rametto secondario
-        ctx.lineWidth = Math.max(0.8, r * 0.02);
-        ctx.beginPath();
-        ctx.moveTo(endX * 0.55, endY * 0.55);
-        ctx.lineTo(
-            Math.cos(angle - 0.35) * (len * 0.85),
-            Math.sin(angle - 0.35) * (len * 0.85)
-        );
-        ctx.stroke();
+        g.translate(half, half);
+
+        // Genera i centri dei "ciuffi" principali per una forma organica a lobi frastagliati
+        const clusters = [];
+        for (let i = 0; i < 48; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.6) * maxR * 0.72;
+            clusters.push({
+                x: Math.cos(a) * d,
+                y: Math.sin(a) * d,
+                rad: 38 + rand() * 34
+            });
+        }
+        // Aggiunge lobi sul perimetro esterno per il contorno naturale frastagliato
+        const rimCount = 16;
+        for (let i = 0; i < rimCount; i++) {
+            const a = (i / rimCount) * Math.PI * 2 + (rand() - 0.5) * 0.25;
+            const d = maxR * (0.62 + rand() * 0.16);
+            clusters.push({
+                x: Math.cos(a) * d,
+                y: Math.sin(a) * d,
+                rad: 26 + rand() * 22
+            });
+        }
+
+        // Palette verde bosco/smeraldo freddo con tocchi di muschio e salvia-grigio
+        const darkPalette  = ['#142e1b', '#193822', '#1f4228', '#122918', '#22452b'];
+        const midPalette   = ['#275231', '#2f6138', '#386e40', '#417845', '#345c3c', '#4a6e4c'];
+        const sagePalette  = ['#5c7d5e', '#6d8c6c', '#4e6e50', '#799677'];
+        const lightPalette = ['#689e3c', '#7cb342', '#89bf4b', '#558735'];
+
+        // Strato 1: Sottofondo denso scuro (elimina la trasparenza sul prato)
+        for (const c of clusters) {
+            for (let i = 0; i < 45; i++) {
+                const a = rand() * Math.PI * 2;
+                const d = Math.pow(rand(), 0.65) * c.rad;
+                const lr = 6 + rand() * 10;
+                g.fillStyle = darkPalette[Math.floor(rand() * darkPalette.length)];
+                g.beginPath();
+                g.ellipse(
+                    c.x + Math.cos(a) * d,
+                    c.y + Math.sin(a) * d,
+                    lr, lr * (0.6 + rand() * 0.35),
+                    rand() * Math.PI, 0, Math.PI * 2
+                );
+                g.fill();
+            }
+        }
+
+        // Strato 2: Fogliame medio fittissimo (corpo principale della chioma)
+        for (const c of clusters) {
+            for (let i = 0; i < 55; i++) {
+                const a = rand() * Math.PI * 2;
+                const d = Math.pow(rand(), 0.7) * (c.rad * 0.92);
+                const lr = 3.5 + rand() * 6.5;
+                g.fillStyle = midPalette[Math.floor(rand() * midPalette.length)];
+                g.globalAlpha = 0.8 + rand() * 0.2;
+                g.beginPath();
+                g.ellipse(
+                    c.x + Math.cos(a) * d,
+                    c.y + Math.sin(a) * d,
+                    lr, lr * (0.55 + rand() * 0.35),
+                    rand() * Math.PI, 0, Math.PI * 2
+                );
+                g.fill();
+            }
+        }
+
+        // Strato 3: Micro-foglioline frastagliate sui bordi per dare l'effetto realistico
+        for (let i = 0; i < 1600; i++) {
+            const c = clusters[Math.floor(rand() * clusters.length)];
+            const a = rand() * Math.PI * 2;
+            const d = c.rad * (0.4 + rand() * 0.78);
+            const fx = c.x + Math.cos(a) * d;
+            const fy = c.y + Math.sin(a) * d;
+            if (Math.hypot(fx, fy) > maxR * 1.06) continue;
+            const lw = 2.0 + rand() * 3.8;
+            const lh = 1.2 + rand() * 2.2;
+            g.fillStyle = rand() > 0.3
+                ? midPalette[Math.floor(rand() * midPalette.length)]
+                : darkPalette[Math.floor(rand() * darkPalette.length)];
+            g.globalAlpha = 0.75 + rand() * 0.25;
+            g.beginPath();
+            g.ellipse(fx, fy, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        // Strato 4: Macchie morbide di riflessi verde salvia/grigio (tipiche della foto)
+        for (let i = 0; i < 380; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.72) * maxR * 0.86;
+            const lw = 2.5 + rand() * 5.0;
+            const lh = 1.5 + rand() * 3.0;
+            g.fillStyle = sagePalette[Math.floor(rand() * sagePalette.length)];
+            g.globalAlpha = 0.45 + rand() * 0.35;
+            g.beginPath();
+            g.ellipse(Math.cos(a) * d, Math.sin(a) * d, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        // Strato 5: Tocchi sparsi di luce brillante (concentrati leggermente verso alto-sinistra)
+        for (let i = 0; i < 520; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.75) * maxR * 0.88;
+            const fx = Math.cos(a) * d - maxR * 0.08;
+            const fy = Math.sin(a) * d - maxR * 0.08;
+            const lw = 1.6 + rand() * 3.2;
+            const lh = 1.0 + rand() * 1.9;
+            g.fillStyle = lightPalette[Math.floor(rand() * lightPalette.length)];
+            g.globalAlpha = 0.6 + rand() * 0.35;
+            g.beginPath();
+            g.ellipse(fx, fy, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        g.globalAlpha = 1;
+        window._realisticTreeCanvasV4 = off;
     }
 
-    // 5. Centro del tronco
-    ctx.beginPath();
-    ctx.arc(0, 0, Math.max(2.5, r * 0.07), 0, Math.PI * 2);
-    ctx.fillStyle = '#78350f';
-    ctx.fill();
+    // 3. Disegna l'albero dalla cache centrato e scalato
+    const drawSize = r * 2.15;
+    ctx.drawImage(window._realisticTreeCanvasV4, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+
+    // 4. Cerchio sottile di selezione solo quando è selezionato
+    if (isSelected) {
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.98, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
 
     ctx.restore();
     break;
@@ -1972,84 +2778,168 @@ case 'outdoor_shrub': {
     const r = Math.min(hw, hd);
     ctx.save();
 
-    // 1. Ombra morbida sul terreno
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.2)';
-    ctx.shadowBlur = r * 0.16;
-    ctx.shadowOffsetX = r * 0.08;
-    ctx.shadowOffsetY = r * 0.1;
+    // 1. Ombra morbida e più ravvicinata (essendo più basso dell'albero)
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 22, 10, 0.42)';
+    ctx.beginPath();
+ctx.ellipse(-r * 0.11, -r * 0.12, r * 0.90, r * 0.87, 0, 0, Math.PI * 2);
+    ctx.filter = 'blur(5px)';
+    ctx.fill();
+    ctx.restore();
 
-    // Funzione per contorno organico tondeggiante (senza spigoli)
-    const drawOrganicBush = (radius, lobes, phase) => {
-        ctx.beginPath();
-        const steps = 48;
-        for (let i = 0; i <= steps; i++) {
-            const a = (i / steps) * Math.PI * 2;
-            const mod = 1
-                + Math.sin(a * lobes + phase) * 0.075
-                + Math.cos(a * (lobes + 2) - phase) * 0.045;
-            const px = Math.cos(a) * radius * mod;
-            const py = Math.sin(a) * radius * mod;
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
+    // 2. Genera la texture dell'arbusto una sola volta in cache
+    if (!window._realisticShrubCanvas) {
+        const size = 256;
+        const half = size / 2;
+        const maxR = half * 0.88;
+        const off = document.createElement('canvas');
+        off.width = size;
+        off.height = size;
+        const g = off.getContext('2d');
+
+        let seed = 3147;
+        const rand = () => {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+        };
+
+        g.translate(half, half);
+
+        // Ciuffi principali più compatti e leggermente irregolari
+        const clusters = [];
+        for (let i = 0; i < 24; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.65) * maxR * 0.62;
+            clusters.push({
+                x: Math.cos(a) * d,
+                y: Math.sin(a) * d,
+                rad: 24 + rand() * 18
+            });
         }
-        ctx.closePath();
-    };
+        // Bordo esterno frastagliato
+        const rimCount = 12;
+        for (let i = 0; i < rimCount; i++) {
+            const a = (i / rimCount) * Math.PI * 2 + (rand() - 0.5) * 0.3;
+            const d = maxR * (0.58 + rand() * 0.16);
+            clusters.push({
+                x: Math.cos(a) * d,
+                y: Math.sin(a) * d,
+                rad: 16 + rand() * 14
+            });
+        }
 
-    // 2. Base della chioma con gradiente naturale (o colore personalizzato se scelto)
-    drawOrganicBush(r * 0.92, 6, 0.4);
-    if (typeof materialFill === 'string' && materialFill) {
-        ctx.fillStyle = materialFill;
-    } else {
-        const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
-        grad.addColorStop(0, '#a3e635');   // verde lime illuminato
-        grad.addColorStop(0.55, '#65a30d'); // verde oliva medio
-        grad.addColorStop(1, '#3f6212');    // verde scuro in ombra
-        ctx.fillStyle = grad;
+        // Stessa palette bosco/salvia fredda dell'alberello, leggermente più brillante sulle punte
+        const darkPalette  = ['#142e1b', '#1b3d24', '#22472b', '#122918'];
+        const midPalette   = ['#2a5735', '#34693e', '#3e7847', '#48824c', '#386340'];
+        const sagePalette  = ['#5c7d5e', '#6f8f6e', '#527354'];
+        const lightPalette = ['#73a843', '#84ba4e', '#93c75a', '#609438'];
+
+        // Strato 1: Sottofondo denso scuro
+        for (const c of clusters) {
+            for (let i = 0; i < 35; i++) {
+                const a = rand() * Math.PI * 2;
+                const d = Math.pow(rand(), 0.65) * c.rad;
+                const lr = 4 + rand() * 6;
+                g.fillStyle = darkPalette[Math.floor(rand() * darkPalette.length)];
+                g.beginPath();
+                g.ellipse(
+                    c.x + Math.cos(a) * d,
+                    c.y + Math.sin(a) * d,
+                    lr, lr * (0.6 + rand() * 0.35),
+                    rand() * Math.PI, 0, Math.PI * 2
+                );
+                g.fill();
+            }
+        }
+
+        // Strato 2: Fogliame medio fitto
+        for (const c of clusters) {
+            for (let i = 0; i < 42; i++) {
+                const a = rand() * Math.PI * 2;
+                const d = Math.pow(rand(), 0.7) * (c.rad * 0.92);
+                const lr = 2.5 + rand() * 4.5;
+                g.fillStyle = midPalette[Math.floor(rand() * midPalette.length)];
+                g.globalAlpha = 0.82 + rand() * 0.18;
+                g.beginPath();
+                g.ellipse(
+                    c.x + Math.cos(a) * d,
+                    c.y + Math.sin(a) * d,
+                    lr, lr * (0.55 + rand() * 0.35),
+                    rand() * Math.PI, 0, Math.PI * 2
+                );
+                g.fill();
+            }
+        }
+
+        // Strato 3: Micro-foglioline frastagliate sui bordi
+        for (let i = 0; i < 650; i++) {
+            const c = clusters[Math.floor(rand() * clusters.length)];
+            const a = rand() * Math.PI * 2;
+            const d = c.rad * (0.4 + rand() * 0.75);
+            const fx = c.x + Math.cos(a) * d;
+            const fy = c.y + Math.sin(a) * d;
+            if (Math.hypot(fx, fy) > maxR * 1.05) continue;
+            const lw = 1.6 + rand() * 2.8;
+            const lh = 1.0 + rand() * 1.8;
+            g.fillStyle = rand() > 0.3
+                ? midPalette[Math.floor(rand() * midPalette.length)]
+                : darkPalette[Math.floor(rand() * darkPalette.length)];
+            g.globalAlpha = 0.78 + rand() * 0.22;
+            g.beginPath();
+            g.ellipse(fx, fy, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        // Strato 4: Riflessi verde salvia/grigio
+        for (let i = 0; i < 160; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.72) * maxR * 0.85;
+            const lw = 1.8 + rand() * 3.2;
+            const lh = 1.2 + rand() * 2.0;
+            g.fillStyle = sagePalette[Math.floor(rand() * sagePalette.length)];
+            g.globalAlpha = 0.45 + rand() * 0.35;
+            g.beginPath();
+            g.ellipse(Math.cos(a) * d, Math.sin(a) * d, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        // Strato 5: Tocchi di luce verso alto-sinistra
+        for (let i = 0; i < 240; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.75) * maxR * 0.86;
+            const fx = Math.cos(a) * d - maxR * 0.08;
+            const fy = Math.sin(a) * d - maxR * 0.08;
+            const lw = 1.4 + rand() * 2.4;
+            const lh = 0.9 + rand() * 1.5;
+            g.fillStyle = lightPalette[Math.floor(rand() * lightPalette.length)];
+            g.globalAlpha = 0.6 + rand() * 0.35;
+            g.beginPath();
+            g.ellipse(fx, fy, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        g.globalAlpha = 1;
+        window._realisticShrubCanvas = off;
     }
-    ctx.fill();
 
-    // Disattiva ombra per i dettagli interni
-    ctx.shadowColor = 'transparent';
+    // 3. Disegna l'arbusto dalla cache centrato e scalato
+    const drawSize = r * 2.15;
+    ctx.drawImage(window._realisticShrubCanvas, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
 
-    // Bordo esterno sottile e naturale
-    ctx.strokeStyle = isSelected ? '#2563eb' : '#365314';
-    ctx.lineWidth = isSelected ? 2 : 1.1;
-    ctx.stroke();
-
-    // 3. Ciuffi di fogliame interni sovrapposti per dare volume
-    ctx.save();
-    ctx.translate(-r * 0.14, -r * 0.14);
-    drawOrganicBush(r * 0.58, 5, 1.5);
-    ctx.fillStyle = 'rgba(217, 249, 157, 0.35)';
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(r * 0.16, r * 0.12);
-    drawOrganicBush(r * 0.46, 5, 2.8);
-    ctx.fillStyle = 'rgba(54, 83, 20, 0.22)';
-    ctx.fill();
-    ctx.restore();
-
-    // 4. Piccoli puntini / bacche o fiorellini discreti per arricchire la texture
-    const specks = [
-        { x: -0.35, y: -0.2, s: 0.05 },
-        { x: -0.1,  y: -0.42, s: 0.04 },
-        { x: 0.25,  y: -0.28, s: 0.045 },
-        { x: -0.28, y: 0.22, s: 0.04 },
-        { x: 0.15,  y: 0.3,  s: 0.045 }
-    ];
-    ctx.fillStyle = 'rgba(254, 249, 195, 0.55)';
-    for (const sp of specks) {
+    // 4. Cerchio tratteggiato di selezione
+    if (isSelected) {
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
         ctx.beginPath();
-        ctx.arc(r * sp.x, r * sp.y, Math.max(1.2, r * sp.s), 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(0, 0, r * 0.98, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
     }
 
     ctx.restore();
     break;
 }
-
 case 'balcony': {
             ctx.shadowColor = 'transparent';
             if (materialFill && typeof materialFill === 'object' && materialFill.pattern) {
@@ -2064,22 +2954,70 @@ case 'balcony': {
                 ctx.fillRect(-3000, -3000, 6000, 6000);
                 ctx.restore();
             } else {
-                // Soletta / pavimento neutro del balcone
-                ctx.fillStyle = materialFill || '#f1f5f9';
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(-hw, -hd, w, d);
+                ctx.clip();
+
+                // Colore di base delle fughe (grigio molto chiaro)
+                ctx.fillStyle = '#e5e7eb';
                 ctx.fillRect(-hw, -hd, w, d);
 
-                // Tratteggio piastrelle / giunti soletta
-                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-                ctx.lineWidth = 1;
-                const step = 40;
-                ctx.beginPath();
-                for (let x = -hw + step; x < hw; x += step) {
-                    ctx.moveTo(x, -hd); ctx.lineTo(x, hd);
+                // Modulo ripetibile 180x180 cm stile "opus" (quadrati grandi, piccoli e rettangoli)
+                const mod = 180;
+                const tiles = [
+                    // [x, y, larghezza, altezza, tono di grigio]
+                    [0,   0,   60, 60, '#b5b2ab'],
+                    [60,  0,   30, 60, '#a6a39c'],
+                    [90,  0,   60, 30, '#c0bcb4'],
+                    [150, 0,   30, 60, '#aba8a1'],
+                    [90,  30,  30, 30, '#b8b4ac'],
+                    [120, 30,  30, 60, '#9f9c95'],
+
+                    [0,   60,  30, 60, '#a9a69f'],
+                    [30,  60,  60, 60, '#bdb9b0'],
+                    [90,  60,  30, 30, '#a3a099'],
+                    [150, 60,  30, 30, '#b6b3ac'],
+                    [90,  90,  60, 60, '#b2afa8'],
+                    [150, 90,  30, 60, '#c2beb5'],
+
+                    [0,   120, 60, 30, '#bcb8af'],
+                    [60,  120, 30, 60, '#a7a49d'],
+                    [0,   150, 30, 30, '#a19e97'],
+                    [30,  150, 30, 30, '#b4b0a9'],
+                    [90,  150, 30, 30, '#bfbbb2'],
+                    [120, 150, 60, 30, '#aaa7a0']
+                ];
+
+                const gap = 1.6;
+                const startX = Math.floor(-hw / mod) * mod;
+                const startY = Math.floor(-hd / mod) * mod;
+
+                for (let ox = startX; ox < hw; ox += mod) {
+                    for (let oy = startY; oy < hd; oy += mod) {
+                        for (const [tx, ty, tw, th, col] of tiles) {
+                            const x = ox + tx + gap / 2;
+                            const y = oy + ty + gap / 2;
+                            const rw = tw - gap;
+                            const rh = th - gap;
+
+                            // Riempimento piastrella
+                            ctx.fillStyle = materialFill || col;
+                            ctx.fillRect(x, y, rw, rh);
+
+                            // Leggera sfumatura effetto pietra naturale (solo se non c'è un colore fisso)
+                            if (!materialFill) {
+                                const grad = ctx.createLinearGradient(x, y, x + rw, y + rh);
+                                grad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+                                grad.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+                                grad.addColorStop(1, 'rgba(40, 38, 35, 0.10)');
+                                ctx.fillStyle = grad;
+                                ctx.fillRect(x, y, rw, rh);
+                            }
+                        }
+                    }
                 }
-                for (let y = -hd + step; y < hd; y += step) {
-                    ctx.moveTo(-hw, y); ctx.lineTo(hw, y);
-                }
-                ctx.stroke();
+                ctx.restore();
             }
 
             // Linea di attacco al muro (lato superiore -hd)
@@ -2157,6 +3095,15 @@ class FloorPlanApp {
         this.snapEnabled = true;
         this.showDimensions = true;
         this.defaultWallThickness = 30;
+        this.layers = {
+    structure: true,
+    furniture: true,
+    dimensions: true
+};
+        this.layerLocks = {
+            structure: false,
+            furniture: false
+        };
         this.activeCategory = 'all';
         this.searchQuery = '';
 
@@ -2169,10 +3116,14 @@ class FloorPlanApp {
         this.history = [];
         this.historyIndex = -1;
 
-        this.selected = null;
-        this.hovered = null;
+this.selected = null;
+this.multiSelected = [];
+this.clipboard = null;
+this.contextWorld = null;      
+this.hovered = null;
         this.dragState = null;
         this.wallChainStart = null;
+        this.wallLengthInput = ''; // buffer per la misura digitata mentre tracci un muro
         this.measureStart = null;
         this.mouseWorld = { x: 0, y: 0 };
         this.snapPreview = null;
@@ -2180,6 +3131,7 @@ class FloorPlanApp {
         this.lastPanScreen = { x: 0, y: 0 };
         this.spacePressed = false;
         this.shiftPressed = false;
+        this.inspectorCollapsed = false;
 
         this._dimHitboxes = [];
         this._furnHandle = null;
@@ -2188,14 +3140,30 @@ class FloorPlanApp {
         this._lastTime = 0;
 
         this.initCatalogUI();
+        this.updateLayersUI();
         this.bindEvents();
         this.resizeCanvas();
 
-        if (!this.loadFromLocalStorage()) {
-            this.loadDemoApartment();
-        }
-    }
+this.hasUnsavedExport = false;
+const savedBackup = localStorage.getItem('homeplan_2d_autosave_v2');
 
+// Carica sempre il programma pulito senza popup bloccanti
+this.loadDemoApartment(false); // false = non sovrascrivere subito il backup nel browser!
+
+// Se c'era un salvataggio di emergenza su questo PC, mostra il banner discreto
+if (savedBackup) {
+    this._pendingAutosave = savedBackup;
+    document.getElementById('recoveryBanner')?.classList.remove('hidden');
+}
+
+// Avviso del browser se provano a chiudere la scheda senza aver esportato il .json
+window.addEventListener('beforeunload', (e) => {
+    if (this.hasUnsavedExport) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});
+}
     /* ------------------------------------------------------------------ */
     /*  TEXTURE PAVIMENTI                                                  */
     /* ------------------------------------------------------------------ */
@@ -2471,16 +3439,233 @@ class FloorPlanApp {
             }
         });
 
-        this.floorPatterns.grass = makeOffscreen(96, 96, (g, W, H) => {
-            g.fillStyle = '#5a9a43'; g.fillRect(0, 0, W, H);
-            g.strokeStyle = '#3f762b'; g.lineWidth = 1.2;
-            for (let i = 0; i < 48; i++) {
-                const x = (i * 29) % W, y = (i * 47) % H;
-                g.beginPath(); g.moveTo(x, y); g.lineTo(x + (i % 3) - 1, y - 6); g.stroke();
+this.floorPatterns.grass = makeOffscreen(128, 128, (ctx, W, H) => {
+            // Funzione pseudo-casuale deterministica
+            const hash = (n) => {
+                const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+                return s - Math.floor(s);
+            };
+
+            // 1. Base verde prato compatta
+            ctx.fillStyle = '#2d7209';
+            ctx.fillRect(0, 0, W, H);
+
+            // 2. Micro-variazioni di fondo (toglie l'effetto piatto)
+            for (let i = 0; i < 400; i++) {
+                const x = hash(i * 1.3) * W;
+                const y = hash(i * 2.1 + 10) * H;
+                const r = 4 + hash(i * 3.7) * 10;
+                ctx.fillStyle = hash(i * 5.1) > 0.5
+                    ? 'rgba(75, 148, 18, 0.25)'
+                    : 'rgba(22, 62, 4, 0.28)';
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Funzione per disegnare un filo corto con wrapping seamless (senza bordi)
+            const drawBlade = (x, y, len, angle, width, color) => {
+                const dx = Math.sin(angle) * len;
+                const dy = -Math.cos(angle) * len;
+                ctx.strokeStyle = color;
+                ctx.lineWidth = width;
+                ctx.lineCap = 'round';
+
+                // Disegna anche sui bordi opposti per rendere il pattern seamless
+                for (let ox = -W; ox <= W; ox += W) {
+                    for (let oy = -H; oy <= H; oy += H) {
+                        const bx = x + ox;
+                        const by = y + oy;
+                        if (bx + len < 0 || bx - len > W || by + len < 0 || by - len > H) continue;
+                        ctx.beginPath();
+                        ctx.moveTo(bx, by);
+                        ctx.quadraticCurveTo(bx + dx * 0.4, by + dy * 0.6, bx + dx, by + dy);
+                        ctx.stroke();
+                    }
+                }
+            };
+
+            // Palette estratta dai toni caldi e rigogliosi dell'immagine
+            const darkBlades  = ['#1b4d05', '#215906', '#286608'];
+            const midBlades   = ['#337d0b', '#3b8c0e', '#439912'];
+            const lightBlades = ['#4fa816', '#5cb81a', '#6bc421'];
+
+            // 3. Strato di fondo scuro (crea profondità fitta)
+            for (let i = 0; i < 900; i++) {
+                drawBlade(
+                    hash(i * 7.1 + 100) * W,
+                    hash(i * 9.3 + 200) * H,
+                    5 + hash(i * 3.1) * 7,
+                    (hash(i * 11.7) - 0.5) * 0.75,
+                    1.0 + hash(i * 4.3) * 0.8,
+                    darkBlades[Math.floor(hash(i * 13.1) * darkBlades.length)]
+                );
+            }
+
+            // 4. Strato intermedio fitto (il corpo del prato)
+            for (let i = 0; i < 1100; i++) {
+                drawBlade(
+                    hash(i * 5.7 + 300) * W,
+                    hash(i * 8.9 + 400) * H,
+                    4 + hash(i * 2.7) * 7,
+                    (hash(i * 12.3) - 0.5) * 0.85,
+                    0.8 + hash(i * 6.1) * 0.8,
+                    midBlades[Math.floor(hash(i * 15.7) * midBlades.length)]
+                );
+            }
+
+            // 5. Strato superiore luminoso (le punte al sole)
+            for (let i = 0; i < 550; i++) {
+                drawBlade(
+                    hash(i * 6.3 + 500) * W,
+                    hash(i * 10.1 + 600) * H,
+                    3 + hash(i * 3.9) * 5,
+                    (hash(i * 14.9) - 0.5) * 0.9,
+                    0.7 + hash(i * 2.9) * 0.6,
+                    lightBlades[Math.floor(hash(i * 17.3) * lightBlades.length)]
+                );
             }
         });
-    }
 
+        this.floorPatterns.outdoor_stones = makeOffscreen(240, 240, (ctx, W, H) => {
+            const hash = (n) => {
+                const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+                return s - Math.floor(s);
+            };
+
+            // 1. Base fughe (grigio-tortora scuro)
+            ctx.fillStyle = '#8b8378';
+            ctx.fillRect(0, 0, W, H);
+
+            // Leggera grana sulla malta delle fughe
+            for (let i = 0; i < 600; i++) {
+                ctx.fillStyle = hash(i * 3.1) > 0.5
+                    ? 'rgba(255, 255, 255, 0.05)'
+                    : 'rgba(40, 35, 30, 0.08)';
+                ctx.fillRect(hash(i * 1.7) * W, hash(i * 2.3) * H, 2, 2);
+            }
+
+            // 2. Genera i centri delle pietre su una griglia "jitterata" (seamless)
+            const cols = 6;
+            const rows = 6;
+            const cellW = W / cols;
+            const cellH = H / rows;
+            const sites = [];
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const seed = r * 31 + c * 17 + 5;
+                    const ox = (hash(seed) - 0.5) * 0.58;
+                    const oy = (hash(seed + 100) - 0.5) * 0.58;
+                    sites.push({
+                        x: (c + 0.5 + ox) * cellW,
+                        y: (r + 0.5 + oy) * cellH,
+                        seed
+                    });
+                }
+            }
+
+            // Funzione per ritagliare una cella di Voronoi contro il piano bisettore
+            const clipPoly = (poly, px, py, nx, ny) => {
+                const out = [];
+                for (let i = 0; i < poly.length; i++) {
+                    const a = poly[i];
+                    const b = poly[(i + 1) % poly.length];
+                    const da = (a.x - px) * nx + (a.y - py) * ny;
+                    const db = (b.x - px) * nx + (b.y - py) * ny;
+                    if (da <= 0) out.push(a);
+                    if ((da < 0 && db > 0) || (da > 0 && db < 0)) {
+                        const t = da / (da - db);
+                        out.push({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
+                    }
+                }
+                return out;
+            };
+
+            // Disegna una pietra con angoli smussati e sfumatura naturale
+            const drawRoundedStone = (poly, cx, cy, seed) => {
+                if (poly.length < 3) return;
+                const shrunk = poly.map(p => ({
+                    x: cx + (p.x - cx) * 0.86,
+                    y: cy + (p.y - cy) * 0.86
+                }));
+
+                const stoneColors = ['#ddd6c9', '#d2c9ba', '#cfc5b6', '#e0d9cc', '#c9bfaf'];
+                const baseCol = stoneColors[Math.floor(hash(seed + 7) * stoneColors.length)];
+
+                ctx.save();
+                ctx.beginPath();
+                for (let i = 0; i < shrunk.length; i++) {
+                    const prev = shrunk[(i - 1 + shrunk.length) % shrunk.length];
+                    const curr = shrunk[i];
+                    const next = shrunk[(i + 1) % shrunk.length];
+                    const mx1 = (prev.x + curr.x) / 2;
+                    const my1 = (prev.y + curr.y) / 2;
+                    const mx2 = (curr.x + next.x) / 2;
+                    const my2 = (curr.y + next.y) / 2;
+                    if (i === 0) ctx.moveTo(mx1, my1);
+                    ctx.quadraticCurveTo(curr.x, curr.y, mx2, my2);
+                }
+                ctx.closePath();
+
+                ctx.fillStyle = baseCol;
+                ctx.fill();
+                ctx.clip();
+
+                const grad = ctx.createLinearGradient(cx - 22, cy - 22, cx + 22, cy + 22);
+                grad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+                grad.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+                grad.addColorStop(1, 'rgba(70, 62, 52, 0.16)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(cx - 45, cy - 45, 90, 90);
+
+                for (let k = 0; k < 18; k++) {
+                    const px = cx + (hash(seed + k * 5.3) - 0.5) * 44;
+                    const py = cy + (hash(seed + k * 8.1 + 3) - 0.5) * 44;
+                    ctx.fillStyle = hash(seed + k) > 0.45
+                        ? 'rgba(110, 100, 88, 0.16)'
+                        : 'rgba(255, 255, 255, 0.18)';
+                    ctx.beginPath();
+                    ctx.arc(px, py, 0.7 + hash(seed + k * 2) * 1.1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            };
+
+            // 3. Costruisci ogni cella tenendo conto dei bordi opposti (tiling seamless)
+            for (const s of sites) {
+                let poly = [
+                    { x: s.x - cellW * 1.2, y: s.y - cellH * 1.2 },
+                    { x: s.x + cellW * 1.2, y: s.y - cellH * 1.2 },
+                    { x: s.x + cellW * 1.2, y: s.y + cellH * 1.2 },
+                    { x: s.x - cellW * 1.2, y: s.y + cellH * 1.2 }
+                ];
+
+                for (const other of sites) {
+                    for (let ox = -W; ox <= W; ox += W) {
+                        for (let oy = -H; oy <= H; oy += H) {
+                            const nx = (other.x + ox) - s.x;
+                            const ny = (other.y + oy) - s.y;
+                            if (Math.hypot(nx, ny) < 1) continue;
+                            if (Math.abs(nx) > cellW * 2.2 || Math.abs(ny) > cellH * 2.2) continue;
+                            const mx = s.x + nx / 2;
+                            const my = s.y + ny / 2;
+                            poly = clipPoly(poly, mx, my, nx, ny);
+                        }
+                    }
+                }
+
+                for (let ox = -W; ox <= W; ox += W) {
+                    for (let oy = -H; oy <= H; oy += H) {
+                        const shifted = poly.map(p => ({ x: p.x + ox, y: p.y + oy }));
+                        drawRoundedStone(shifted, s.x + ox, s.y + oy, s.seed);
+                    }
+                }
+            }
+        });
+    } // <-- chiusura corretta di initFloorPatterns()
+        
     /* ------------------------------------------------------------------ */
     /*  UNITÀ DI MISURA                                                    */
     /* ------------------------------------------------------------------ */
@@ -2544,6 +3729,7 @@ class FloorPlanApp {
         if (this.history.length > 50) this.history.shift();
         this.historyIndex = this.history.length - 1;
         this.updateHistoryButtons();
+        this.hasUnsavedExport = true;
         this.saveToLocalStorage();
     }
 
@@ -2582,7 +3768,7 @@ class FloorPlanApp {
         } catch (e) {}
     }
 
-    loadFromLocalStorage() {
+loadFromLocalStorage() {
         try {
             const raw = localStorage.getItem('homeplan_2d_autosave_v2');
             if (raw) {
@@ -2600,6 +3786,33 @@ class FloorPlanApp {
             }
         } catch (e) {}
         return false;
+    }
+
+    restoreAutosave() {
+        if (this._pendingAutosave) {
+            try {
+                const parsed = JSON.parse(this._pendingAutosave);
+                if (parsed && Array.isArray(parsed.walls)) {
+                    this.plan = parsed;
+                    if (!this.plan.roomStyles) this.plan.roomStyles = {};
+                    this.clearSelection();
+                    this.detectRooms();
+                    this.history = [JSON.stringify(this.plan)];
+                    this.historyIndex = 0;
+                    this.updateHistoryButtons();
+                    this.fitToScreen();
+                    this.showToast('Lavoro precedente ripristinato');
+                }
+            } catch (e) {
+                this.showToast('Impossibile ripristinare il salvataggio');
+            }
+        }
+        this.dismissAutosave();
+    }
+
+    dismissAutosave() {
+        this._pendingAutosave = null;
+        document.getElementById('recoveryBanner')?.classList.add('hidden');
     }
 
     /* ------------------------------------------------------------------ */
@@ -2920,8 +4133,7 @@ addFurnitureFromCatalog(item) {
         let x = Math.round((centerWorld.x + offset) / 5) * 5;
         let y = Math.round((centerWorld.y + offset) / 5) * 5;
 
-        if (item.id === 'outdoor_grass' && this.plan.walls.length > 0) {
-            let maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+if ((item.id === 'outdoor_grass' || item.id === 'outdoor_tiles') && this.plan.walls.length > 0) {            let maxX = -Infinity, minY = Infinity, maxY = -Infinity;
             this.plan.walls.forEach(w => {
                 maxX = Math.max(maxX, w.x1 + w.thickness / 2, w.x2 + w.thickness / 2);
                 minY = Math.min(minY, w.y1 - w.thickness / 2, w.y2 - w.thickness / 2);
@@ -2954,10 +4166,11 @@ this.plan.furniture.push(newItem);
     /* ------------------------------------------------------------------ */
     /*  STRUMENTI E INTERFACCIA                                            */
     /* ------------------------------------------------------------------ */
-    setTool(tool) {
-        this.tool = tool;
-        this.wallChainStart = null;
-        this.measureStart = null;
+setTool(tool) {
+    this.tool = tool;
+    this.wallChainStart = null;
+    this.wallLengthInput = '';
+    this.measureStart = null;
         document.querySelectorAll('.tool-btn').forEach(btn => {
             const active = btn.dataset.tool === tool;
             btn.className = active
@@ -2979,22 +4192,88 @@ this.plan.furniture.push(newItem);
         });
     }
 
-    toggleSnap() {
-        this.snapEnabled = !this.snapEnabled;
-        const btn = document.getElementById('snapToggleBtn');
+toggleSnap() {
+    this.snapEnabled = !this.snapEnabled;
+    const btn = document.getElementById('snapToggleBtn');
+    const dot = document.getElementById('snapDot');
+    if (btn) {
+        btn.setAttribute('aria-pressed', String(this.snapEnabled));
         btn.className = this.snapEnabled
-            ? 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1 transition'
-            : 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200 flex items-center gap-1 transition';
-        this.showToast(this.snapEnabled ? 'Snap magnetico attivato' : 'Snap magnetico disattivato');
+            ? 'px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white border border-blue-700 shadow-xs flex items-center gap-1.5 transition'
+            : 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200 flex items-center gap-1.5 transition';
+    }
+    if (dot) {
+        dot.className = this.snapEnabled
+            ? 'w-2 h-2 rounded-full bg-white'
+            : 'w-2 h-2 rounded-full bg-slate-400';
+    }
+    this.showToast(this.snapEnabled ? 'Snap magnetico attivato' : 'Snap magnetico disattivato');
+}
+
+isStructuralItem(type) {
+        return ['outdoor_grass', 'outdoor_tiles', 'balcony', 'pillar', 'round_pillar', 'stairs'].includes(type);
+    }
+
+    toggleLayer(name) {
+        this.layers[name] = !this.layers[name];
+        this.showDimensions = this.layers.dimensions;
+
+        if (!this.layers[name] && this.selected) {
+            if (name === 'furniture' && this.selected.type === 'furniture') {
+                const f = this.plan.furniture.find(x => x.id === this.selected.id);
+                if (f && !this.isStructuralItem(f.type)) this.clearSelection();
+            }
+            if (name === 'structure' && ['wall', 'opening', 'room', 'label'].includes(this.selected.type)) {
+                this.clearSelection();
+            }
+            if (name === 'structure' && this.selected.type === 'furniture') {
+                const f = this.plan.furniture.find(x => x.id === this.selected.id);
+                if (f && this.isStructuralItem(f.type)) this.clearSelection();
+            }
+        }
+
+        this.updateLayersUI();
+        this.render();
     }
 
     toggleDimensions() {
-        this.showDimensions = !this.showDimensions;
-        const btn = document.getElementById('dimToggleBtn');
-        btn.className = this.showDimensions
-            ? 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1.5 transition'
-            : 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200 flex items-center gap-1.5 transition';
+        this.toggleLayer('dimensions');
+    }
+
+    toggleLayerLock(name) {
+        if (!(name in this.layerLocks)) return;
+        this.layerLocks[name] = !this.layerLocks[name];
+        this.updateLayersUI();
+        this.updateInspector();
         this.render();
+        const label = name === 'structure' ? 'Struttura & Esterni' : 'Arredi';
+        this.showToast(this.layerLocks[name] ? `Livello ${label} bloccato 🔒` : `Livello ${label} sbloccato 🔓`);
+    }
+
+    updateLayersUI() {
+        const eyeOpen = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>`;
+        const eyeClosed = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>`;
+        const lockClosed = `<svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V7a4 4 0 018 0v4"/></svg>`;
+        const lockOpen = `<svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V7a4 4 0 017.5-2"/></svg>`;
+
+        ['structure', 'furniture', 'dimensions'].forEach(key => {
+            const row = document.getElementById(`layerRow_${key}`);
+            if (!row) return;
+            const active = this.layers[key];
+            const eyeSpan = row.querySelector('.layer-eye');
+            if (eyeSpan) {
+                eyeSpan.innerHTML = active ? eyeOpen : eyeClosed;
+                eyeSpan.className = active ? 'layer-eye block text-blue-600' : 'layer-eye block text-slate-300';
+            }
+            row.classList.toggle('opacity-55', !active);
+
+            const lockBtn = document.getElementById(`layerLock_${key}`);
+            if (lockBtn) {
+                const locked = !!this.layerLocks[key];
+                lockBtn.innerHTML = locked ? lockClosed : lockOpen;
+                lockBtn.classList.toggle('bg-amber-50', locked);
+            }
+        });
     }
 
     toggleMenu(id) {
@@ -3004,6 +4283,7 @@ this.plan.furniture.push(newItem);
 
     closeMenus() {
         document.getElementById('projectMenu')?.classList.add('hidden');
+        document.getElementById('layersMenu')?.classList.add('hidden');
     }
 
     showToast(msg) {
@@ -3015,12 +4295,69 @@ this.plan.furniture.push(newItem);
         this._toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
     }
 
-    clearSelection() {
-        this.selected = null;
-        document.getElementById('inspectorPanel').classList.add('hidden');
-        document.getElementById('inspectorPanel').classList.remove('flex');
-        this.resizeCanvas();
+getSelectedItem() {
+    if (!this.selected) return null;
+    const { type, id } = this.selected;
+    if (type === 'wall') return this.plan.walls.find(x => x.id === id);
+    if (type === 'opening') return this.plan.openings.find(x => x.id === id);
+    if (type === 'furniture') return this.plan.furniture.find(x => x.id === id);
+    if (type === 'label') return this.plan.labels.find(x => x.id === id);
+    return null;
+}
+
+isLocked(item) {
+    if (!item) return false;
+    if (item.locked) return true;
+    if (this.layerLocks) {
+        const type = this.selected?.type;
+        if (this.plan.furniture.includes(item)) {
+            return this.isStructuralItem(item.type) ? !!this.layerLocks.structure : !!this.layerLocks.furniture;
+        }
+        if (this.plan.walls.includes(item) || this.plan.openings.includes(item) || this.plan.labels.includes(item)) {
+            return !!this.layerLocks.structure;
+        }
+        if (type === 'room') return !!this.layerLocks.structure;
     }
+    return false;
+}
+
+toggleLockSelected() {
+    const item = this.getSelectedItem();
+    if (!item) return;
+    item.locked = !item.locked;
+    this.saveState();
+    this.updateInspector();
+    this.render();
+    this.showToast(item.locked ? 'Elemento bloccato 🔒' : 'Elemento sbloccato 🔓');
+}
+    
+clearSelection() {
+    this.selected = null;
+    this.multiSelected = [];
+    this.inspectorCollapsed = false;
+    document.getElementById('inspectorPanel').classList.add('hidden');
+    document.getElementById('inspectorPanel').classList.remove('flex');
+    document.getElementById('reopenInspectorBtn')?.classList.add('hidden');
+    this.resizeCanvas();
+}
+
+toggleInspectorCollapse() {
+    this.inspectorCollapsed = !this.inspectorCollapsed;
+    const panel = document.getElementById('inspectorPanel');
+    const reopenBtn = document.getElementById('reopenInspectorBtn');
+    if (this.inspectorCollapsed) {
+        panel.classList.add('hidden');
+        panel.classList.remove('flex');
+        if (this.selected) reopenBtn?.classList.remove('hidden');
+    } else {
+        reopenBtn?.classList.add('hidden');
+        if (this.selected) {
+            panel.classList.remove('hidden');
+            panel.classList.add('flex');
+        }
+    }
+    this.resizeCanvas();
+}
 
     /* ------------------------------------------------------------------ */
     /*  INSPECTOR                                                          */
@@ -3033,17 +4370,24 @@ this.plan.furniture.push(newItem);
             this.resizeCanvas();
             return;
         }
-
+if (this.inspectorCollapsed) {
+    panel.classList.add('hidden');
+    panel.classList.remove('flex');
+    document.getElementById('reopenInspectorBtn')?.classList.remove('hidden');
+    return;
+}
+document.getElementById('reopenInspectorBtn')?.classList.add('hidden');
         const wasHidden = panel.classList.contains('hidden');
         panel.classList.remove('hidden');
         panel.classList.add('flex');
         if (wasHidden) {
             this.resizeCanvas();
         }
+        this.ensureSelectedVisible();
 
         const hideAll = () => {
             ['propDimensionsGroup', 'propLengthRow', 'propWidthRow', 'propDepthRow', 'propThicknessRow',
-             'propRotationGroup', 'propFurnitureMaterialGroup', 'propAlignGroup', 'propOpeningGroup', 'propTextGroup', 'propRoomFloorGroup', 'inspectorFooterActions']
+             'propRotationGroup', 'propFurnitureMaterialGroup', 'propAlignGroup', 'propOpeningGroup', 'propTextGroup', 'propRoomFloorGroup', 'propGroupActions', 'propZOrderActions', 'inspectorFooterActions']
                 .forEach(id => document.getElementById(id)?.classList.add('hidden'));
         };
         hideAll();
@@ -3112,6 +4456,9 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
                 }
             }
             document.getElementById('propAlignGroup').classList.remove('hidden');
+            document.getElementById('propGroupActions')?.classList.remove('hidden');
+
+            document.getElementById('propZOrderActions')?.classList.remove('hidden');
             if (['balcony', 'outdoor_tiles'].includes(f.type)) {
                 document.getElementById('propRoomFloorGroup').classList.remove('hidden');
                 document.getElementById('propFloorAngleRange').value = f.floorAngle || 0;
@@ -3166,6 +4513,20 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         // --- Rifiniture finali (ex patch) ---
         const s = this.selected;
         if (!s) return;
+       const lockBtn = document.getElementById('lockToggleBtn');
+const lockClosed = `<svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V7a4 4 0 018 0v4"/></svg>`;
+const lockOpen = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V7a4 4 0 017.5-2"/></svg>`;
+
+const locked = this.isLocked(this.getSelectedItem());
+if (lockBtn) {
+    lockBtn.classList.toggle('hidden', s.type === 'room');
+    lockBtn.innerHTML = locked ? lockClosed : lockOpen;
+    lockBtn.className = locked
+        ? 'p-1.5 rounded-lg bg-amber-50 text-amber-600 border border-amber-200 transition'
+        : 'p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition';
+}
+const delBtn = document.getElementById('deleteBtn');
+if (delBtn) delBtn.disabled = locked;
         document.getElementById('duplicateBtn').classList.toggle('hidden', s.type !== 'furniture');
         let room = null;
         if (s.type === 'room') room = this.detectedRooms.find(r => r.id === s.id);
@@ -3180,6 +4541,7 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
 
     updateSelectedProp(prop, val) {
         if (!this.selected) return;
+if (this.isLocked(this.getSelectedItem())) return this.showToast('Elemento bloccato 🔒');
         if (this.selected.type === 'wall') {
             const w = this.plan.walls.find(x => x.id === this.selected.id);
             if (!w) return;
@@ -3201,11 +4563,12 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
             if (!f) return;
             if (prop === 'width' && val > 0) f.w = this.unitInputToCm(val);
             if (prop === 'depth' && val > 0) f.d = this.unitInputToCm(val);
-            if (prop === 'rotation' && !isNaN(val)) {
-                f.rotation = ((val % 360) + 360) % 360;
-                document.getElementById('propRotationRange').value = f.rotation;
-                document.getElementById('propRotation').value = f.rotation;
-            }
+if (prop === 'rotation' && !isNaN(val)) {
+    const target = ((val % 360) + 360) % 360;
+    const delta = target - (f.rotation || 0);
+    this.rotateSelected(delta);
+    return;
+}
         } else if (this.selected.type === 'label') {
             const lbl = this.plan.labels.find(x => x.id === this.selected.id);
             if (lbl && prop === 'label') lbl.text = val;
@@ -3268,16 +4631,77 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         for (const f of this.plan.furniture) { if (along(f) > L * 0.5) shift(f, 'x', 'y'); }
         for (const l of this.plan.labels) { if (along(l) > L * 0.5) shift(l, 'x', 'y'); }
     }
+groupSelectedFurniture() {
+    if (!this.multiSelected || this.multiSelected.length < 2) {
+        return this.showToast('Seleziona almeno 2 arredi (Shift+Click)');
+    }
+    const gid = 'grp_' + Date.now();
+    this.plan.furniture.forEach(f => {
+        if (this.multiSelected.includes(f.id) && !this.isLocked(f)) {
+            f.groupId = gid;
+        }
+    });
+    this.saveState();
+    this.render();
+    this.showToast('Arredi raggruppati');
+}
 
-    rotateSelected(delta) {
+ungroupSelectedFurniture() {
+    const sel = this.getSelectedItem();
+    if (!sel || !sel.groupId) {
+        return this.showToast('Questo arredo non fa parte di un gruppo');
+    }
+    const gid = sel.groupId;
+    this.plan.furniture.forEach(f => {
+        if (f.groupId === gid) delete f.groupId;
+    });
+    this.multiSelected = [];
+    this.saveState();
+    this.render();
+    this.showToast('Gruppo sciolto');
+}
+changeFurnitureOrder(dir) {
         if (!this.selected || this.selected.type !== 'furniture') return;
-        const f = this.plan.furniture.find(x => x.id === this.selected.id);
-        if (!f) return;
-        f.rotation = (((f.rotation || 0) + delta) % 360 + 360) % 360;
-        this.updateInspector();
+        const sel = this.plan.furniture.find(x => x.id === this.selected.id);
+        if (!sel) return;
+        const order = this.getFurnitureOrder(sel);
+        const peers = this.plan.furniture.filter(f => this.getFurnitureOrder(f) === order);
+        const zVals = peers.map(f => f.zIndex ?? 0);
+        if (dir === 'front') {
+            sel.zIndex = Math.max(0, ...zVals) + 1;
+            this.showToast('Portato in primo piano');
+        } else {
+            sel.zIndex = Math.min(0, ...zVals) - 1;
+            this.showToast('Mandato sullo sfondo');
+        }
         this.saveState();
         this.render();
     }
+getFurnitureGroup(item) {
+    if (!item || !item.groupId) return item ? [item] : [];
+    return this.plan.furniture.filter(f => f.groupId === item.groupId);
+}
+rotateSelected(delta) {
+    if (!this.selected || this.selected.type !== 'furniture') return;
+    if (this.isLocked(this.getSelectedItem())) return this.showToast('Elemento bloccato 🔒');
+
+    const sel = this.plan.furniture.find(x => x.id === this.selected.id);
+    if (!sel) return;
+
+    // Prende tutti gli arredi selezionati (multiSelected o gruppo), escludendo quelli bloccati
+    const members = (this.multiSelected?.includes(sel.id)
+        ? this.plan.furniture.filter(x => this.multiSelected.includes(x.id))
+        : this.getFurnitureGroup(sel)
+    ).filter(m => !this.isLocked(m));
+
+   members.forEach(m => {
+    m.rotation = (((m.rotation || 0) + delta) % 360 + 360) % 360;
+});
+
+    this.updateInspector();
+    this.saveState();
+    this.render();
+}
 
     flipOpening(mode) {
         if (!this.selected || this.selected.type !== 'opening') return;
@@ -3533,8 +4957,9 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         }
     }
 
-    deleteSelected() {
+deleteSelected() {
         if (!this.selected) return;
+        if (this.isLocked(this.getSelectedItem())) return this.showToast('Elemento bloccato 🔒'); // <-- QUI
         const { type, id } = this.selected;
         if (type === 'wall') {
             this.plan.walls = this.plan.walls.filter(w => w.id !== id);
@@ -3550,6 +4975,83 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         this.saveState();
         this.render();
         this.showToast('Elemento eliminato');
+    }
+    showContextMenu(clientX, clientY) {
+        const menu = document.getElementById('contextMenu');
+        if (!menu) return;
+
+        const hasSel = !!this.selected && this.selected.type !== 'room';
+        const isLocked = this.isLocked(this.getSelectedItem());
+        const canCopy = hasSel && ['furniture', 'label', 'wall'].includes(this.selected.type);
+
+        document.getElementById('ctxCopy').disabled = !canCopy;
+        document.getElementById('ctxCut').disabled = !canCopy || isLocked;
+        document.getElementById('ctxPaste').disabled = !this.clipboard;
+        document.getElementById('ctxDuplicate').disabled = !canCopy;
+        document.getElementById('ctxDelete').disabled = !hasSel || isLocked;
+        document.getElementById('ctxUndo').disabled = this.historyIndex <= 0;
+        document.getElementById('ctxRedo').disabled = this.historyIndex >= this.history.length - 1;
+
+        menu.classList.remove('hidden');
+        const mw = menu.offsetWidth || 208;
+        const mh = menu.offsetHeight || 220;
+        menu.style.left = Math.min(clientX, window.innerWidth - mw - 8) + 'px';
+        menu.style.top = Math.min(clientY, window.innerHeight - mh - 8) + 'px';
+    }
+
+    hideContextMenu() {
+        document.getElementById('contextMenu')?.classList.add('hidden');
+    }
+
+    copySelected() {
+        if (!this.selected) return;
+        const item = this.getSelectedItem();
+        if (!item || !['furniture', 'label', 'wall'].includes(this.selected.type)) return;
+        this.clipboard = { type: this.selected.type, data: JSON.parse(JSON.stringify(item)) };
+        this.showToast('Copiato negli appunti');
+    }
+
+    cutSelected() {
+        if (!this.selected || this.isLocked(this.getSelectedItem())) return this.showToast('Elemento bloccato 🔒');
+        this.copySelected();
+        if (this.clipboard) this.deleteSelected();
+    }
+
+    pasteClipboard() {
+        if (!this.clipboard) return;
+        const { type, data } = this.clipboard;
+        const copy = JSON.parse(JSON.stringify(data));
+        delete copy.locked;
+
+        const target = this.contextWorld || this.mouseWorld || { x: 0, y: 0 };
+        const round5 = (v) => (this.snapEnabled ? Math.round(v / 5) * 5 : Math.round(v));
+
+        if (type === 'furniture') {
+            copy.id = 'furn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+            copy.x = round5(target.x);
+            copy.y = round5(target.y);
+            this.plan.furniture.push(copy);
+        } else if (type === 'label') {
+            copy.id = 'lbl_' + Date.now();
+            copy.x = Math.round(target.x);
+            copy.y = Math.round(target.y);
+            this.plan.labels.push(copy);
+        } else if (type === 'wall') {
+            const cx = (copy.x1 + copy.x2) / 2;
+            const cy = (copy.y1 + copy.y2) / 2;
+            const dx = round5(target.x - cx);
+            const dy = round5(target.y - cy);
+            copy.id = 'wall_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+            copy.x1 += dx; copy.x2 += dx;
+            copy.y1 += dy; copy.y2 += dy;
+            this.plan.walls.push(copy);
+        }
+
+        this.selected = { type, id: copy.id };
+        this.saveState();
+        this.updateInspector();
+        this.render();
+        this.showToast('Elemento incollato');
     }
 
     /* ------------------------------------------------------------------ */
@@ -3653,13 +5155,26 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
 
     const r = { x: sx, y: sy, snapped: snappedX || snappedY };
 
-    // 5. Aggancio al corpo dei muri esistenti
-    if (r.snapped && walls.some(w => dist(r, endPt(w, 1)) < 1 || dist(r, endPt(w, 2)) < 1)) return r;
-    for (const w of walls) {
-        const pr = this.projectPointOnSegment(r, endPt(w, 1), endPt(w, 2));
-        if (dist(r, pr) < 14) return { x: Math.round(pr.x), y: Math.round(pr.y), snapped: true };
-    }
-    return r;
+   // 5. Aggancio al corpo dei muri esistenti (rispettando lo snap a 10 cm)
+ if (r.snapped && walls.some(w => dist(r, endPt(w, 1)) < 1 || dist(r, endPt(w, 2)) < 1)) return r;
+ for (const w of walls) {
+     const pr = this.projectPointOnSegment(r, endPt(w, 1), endPt(w, 2));
+     if (dist(r, pr) < 14) {
+         const isHoriz = Math.abs(w.y2 - w.y1) < 5;
+         const isVert = Math.abs(w.x2 - w.x1) < 5;
+         const px = isHoriz ? Math.round(pr.x / 10) * 10 : Math.round(pr.x);
+         const py = isVert ? Math.round(pr.y / 10) * 10 : Math.round(pr.y);
+
+         // Aggiorna anche la lunghezza delle guide visive al punto snappato
+         this.activeGuides.forEach(g => {
+             if (g.type === 'v') g.y2 = py;
+             if (g.type === 'h') g.x2 = px;
+         });
+
+         return { x: px, y: py, snapped: true };
+     }
+ }
+ return r;
 }
 
     /* ------------------------------------------------------------------ */
@@ -3685,19 +5200,66 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         }
         return inside;
     }
+getFurnitureOrder(item) {
+        if (item.type === 'outdoor_grass') return 0;
+        if (item.type === 'outdoor_tiles') return 1;
+        if (item.type === 'balcony') return 2;
+        if (item.type === 'rug' || item.type === 'round_rug') return 3;
+        return 10;
+    }
 
-    hitTest(pt) {
-        for (let i = this.plan.labels.length - 1; i >= 0; i--) {
-            const l = this.plan.labels[i];
-            if (Math.abs(pt.x - l.x) <= 55 && Math.abs(pt.y - l.y) <= 20) {
-                return { type: 'label', id: l.id };
+    sortFurnitureForDraw(items) {
+        return [...items].sort((a, b) => {
+            const oa = this.getFurnitureOrder(a);
+            const ob = this.getFurnitureOrder(b);
+            if (oa !== ob) return oa - ob;
+            const za = a.zIndex ?? 0;
+            const zb = b.zIndex ?? 0;
+            if (za !== zb) return za - zb;
+            // Fallback intelligente: a parità di livello e zIndex, gli oggetti grandi stanno sotto
+            return (b.w * b.d) - (a.w * a.d);
+        });
+    }
+
+
+hitTestAllFurniture(pt) {
+        const orderedFurn = this.sortFurnitureForDraw(
+            this.plan.furniture.filter(f => this.isStructuralItem(f.type) ? this.layers.structure : this.layers.furniture)
+        ).reverse();
+
+        const hits = [];
+        for (const f of orderedFurn) {
+            const rad = -((f.rotation || 0) * Math.PI) / 180;
+            const dx = pt.x - f.x;
+            const dy = pt.y - f.y;
+            const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+            const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+            if (Math.abs(lx) <= f.w / 2 + 4 && Math.abs(ly) <= f.d / 2 + 4) {
+                hits.push({ type: 'furniture', id: f.id });
             }
         }
-        const orderedFurn = [...this.plan.furniture].sort((a, b) => {
-            const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_grass'].includes(t);
-            return (isBase(b.type) ? 0 : 1) - (isBase(a.type) ? 0 : 1);
-        });
+        return hits;
+    }
+
+   hitTest(pt) {
+        if (this.layers.structure) {
+            for (let i = this.plan.labels.length - 1; i >= 0; i--) {
+                const l = this.plan.labels[i];
+                if (Math.abs(pt.x - l.x) <= 55 && Math.abs(pt.y - l.y) <= 20) {
+                    return { type: 'label', id: l.id };
+                }
+            }
+        }
+
+        const isGround = (t) => t === 'outdoor_grass' || t === 'outdoor_tiles';
+
+        const orderedFurn = this.sortFurnitureForDraw(
+            this.plan.furniture.filter(f => this.isStructuralItem(f.type) ? this.layers.structure : this.layers.furniture)
+        ).reverse();
+
+        // 1. Arredi normali, balconi, tappeti, pilastri, scale
         for (const f of orderedFurn) {
+            if (isGround(f.type)) continue;
             const rad = -((f.rotation || 0) * Math.PI) / 180;
             const dx = pt.x - f.x;
             const dy = pt.y - f.y;
@@ -3707,30 +5269,47 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
                 return { type: 'furniture', id: f.id };
             }
         }
-        for (const op of this.plan.openings) {
-            const w = this.plan.walls.find(x => x.id === op.wallId);
-            if (!w) continue;
-            const cx = w.x1 + (w.x2 - w.x1) * op.t;
-            const cy = w.y1 + (w.y2 - w.y1) * op.t;
-            if (Math.hypot(pt.x - cx, pt.y - cy) <= Math.max(op.width / 2, 22)) {
-                return { type: 'opening', id: op.id };
+
+        // 2. Infissi, muri e pavimenti interni delle stanze
+        if (this.layers.structure) {
+            for (const op of this.plan.openings) {
+                const w = this.plan.walls.find(x => x.id === op.wallId);
+                if (!w) continue;
+                const cx = w.x1 + (w.x2 - w.x1) * op.t;
+                const cy = w.y1 + (w.y2 - w.y1) * op.t;
+                if (Math.hypot(pt.x - cx, pt.y - cy) <= Math.max(op.width / 2, 22)) {
+                    return { type: 'opening', id: op.id };
+                }
+            }
+            for (const w of this.plan.walls) {
+                const proj = this.projectPointOnSegment(pt, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
+                if (Math.hypot(pt.x - proj.x, pt.y - proj.y) <= Math.max(w.thickness / 2 + 6, 12)) {
+                    return { type: 'wall', id: w.id };
+                }
+            }
+            const rooms = [...this.detectedRooms].sort((a, b) => a.areaCm2 - b.areaCm2);
+            for (const r of rooms) {
+                if (this.pointInPolygon(pt, r.points)) {
+                    return { type: 'room', id: r.id };
+                }
             }
         }
-        for (const w of this.plan.walls) {
-            const proj = this.projectPointOnSegment(pt, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
-            if (Math.hypot(pt.x - proj.x, pt.y - proj.y) <= Math.max(w.thickness / 2 + 6, 12)) {
-                return { type: 'wall', id: w.id };
+
+        // 3. Piastrellato esterno e prato (solo se non hai cliccato dentro una stanza)
+        for (const f of orderedFurn) {
+            if (!isGround(f.type)) continue;
+            const rad = -((f.rotation || 0) * Math.PI) / 180;
+            const dx = pt.x - f.x;
+            const dy = pt.y - f.y;
+            const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+            const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+            if (Math.abs(lx) <= f.w / 2 + 4 && Math.abs(ly) <= f.d / 2 + 4) {
+                return { type: 'furniture', id: f.id };
             }
         }
-        const rooms = [...this.detectedRooms].sort((a, b) => a.areaCm2 - b.areaCm2);
-        for (const r of rooms) {
-            if (this.pointInPolygon(pt, r.points)) {
-                return { type: 'room', id: r.id };
-            }
-        }
+
         return null;
     }
-    
     bindEvents() {
         window.addEventListener('resize', () => this.resizeCanvas());
 
@@ -3750,20 +5329,104 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
                 }
             }
             if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-            if (e.code === 'Space') { this.spacePressed = true; this.canvas.style.cursor = 'grab'; }
-            if (e.key === 'Escape') {
-                this.wallChainStart = null;
-                this.measureStart = null;
-                this.setTool('select');
-                this.clearSelection();
-            }
+            // Input numerico diretto mentre disegni un muro
+if (this.tool === 'wall' && this.wallChainStart) {
+    if (/^[0-9.,]$/.test(e.key)) {
+        e.preventDefault();
+        this.wallLengthInput += e.key === ',' ? '.' : e.key;
+        this.render();
+        return;
+    }
+    if (e.key === 'Backspace' && this.wallLengthInput.length > 0) {
+        e.preventDefault();
+        this.wallLengthInput = this.wallLengthInput.slice(0, -1);
+        this.render();
+        return;
+    }
+    if (e.key === 'Enter' && this.wallLengthInput.length > 0) {
+        e.preventDefault();
+        const val = parseFloat(this.wallLengthInput);
+        if (!isNaN(val) && val > 0 && this.snapPreview) {
+            const lenCm = this.unitInputToCm(val);
+            const dx = this.snapPreview.x - this.wallChainStart.x;
+            const dy = this.snapPreview.y - this.wallChainStart.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const endX = Math.round(this.wallChainStart.x + (dx / dist) * lenCm);
+            const endY = Math.round(this.wallChainStart.y + (dy / dist) * lenCm);
+
+            this.plan.walls.push({
+                id: 'wall_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                x1: this.wallChainStart.x,
+                y1: this.wallChainStart.y,
+                x2: endX,
+                y2: endY,
+                thickness: this.defaultWallThickness
+            });
+            this.wallChainStart = { x: endX, y: endY };
+            this.wallLengthInput = '';
+            this.saveState();
+            this.render();
+        }
+        return;
+    }
+}
+if (e.code === 'Space') {
+             e.preventDefault();
+             if (!this.spacePressed) {
+                 this.spacePressed = true;
+                 this.canvas.style.cursor = this.isPanning ? 'grabbing' : 'grab';
+             }
+             return;
+         }if (e.key === 'Escape') {
+    this.wallChainStart = null;
+    this.wallLengthInput = '';
+    this.measureStart = null;
+    this.setTool('select');
+    this.clearSelection();
+}
             if ((e.key === 'Delete' || e.key === 'Backspace') && this.selected) {
                 e.preventDefault();
                 this.deleteSelected();
             }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); this.undo(); }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); this.redo(); }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); this.copySelected(); return; }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'x') { e.preventDefault(); this.cutSelected(); return; }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { e.preventDefault(); this.pasteClipboard(); return; }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); this.duplicateSelected(); return; }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') {
+    e.preventDefault();
+    if (e.shiftKey) {
+        this.ungroupSelectedFurniture();
+    } else {
+        this.groupSelectedFurniture();
+    }
+    return;
+}
             if (e.key.toLowerCase() === 'r' && this.selected?.type === 'furniture') this.rotateSelected(90);
+if (this.selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+    const step = this.snapEnabled ? 10 : 1; // 10 cm se Snap è attivo, 1 cm se disattivo
+    const dx = e.key === 'ArrowLeft' ? -step : (e.key === 'ArrowRight' ? step : 0);
+    const dy = e.key === 'ArrowUp' ? -step : (e.key === 'ArrowDown' ? step : 0);
+
+    if (this.selected.type === 'furniture') {
+        const f = this.plan.furniture.find(x => x.id === this.selected.id);
+        if (f) { f.x += dx; f.y += dy; }
+    } else if (this.selected.type === 'label') {
+        const l = this.plan.labels.find(x => x.id === this.selected.id);
+        if (l) { l.x += dx; l.y += dy; }
+    } else if (this.selected.type === 'wall') {
+        const w = this.plan.walls.find(x => x.id === this.selected.id);
+        if (w) { w.x1 += dx; w.x2 += dx; w.y1 += dy; w.y2 += dy; }
+    }
+
+    this._key = 'nudge_' + this.selected.id; // raggruppa gli spostamenti in un solo Undo
+    this.saveState();
+    this._key = null;
+    this.render();
+    return;
+} 
             if (e.key.toLowerCase() === 'v') this.setTool('select');
             if (e.key.toLowerCase() === 'w') this.setTool('wall');
             if (e.key.toLowerCase() === 'd') this.setTool('door');
@@ -3773,6 +5436,8 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
             if (e.key.toLowerCase() === 't') this.setTool('text');
             if (e.key.toLowerCase() === 'm') this.setTool('measure');
             if (e.key.toLowerCase() === 'q') this.toggleDimensions();
+            if (e.key.toLowerCase() === 'x') this.setTool('trim');
+            if (e.key.toLowerCase() === 'e') this.setTool('extend');
         });
 
         window.addEventListener('keyup', (e) => {
@@ -3785,6 +5450,7 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
             }
             if (e.code === 'Space') {
                 this.spacePressed = false;
+                this.isPanning = false;
                 this.canvas.style.cursor = this.tool === 'select' ? 'default' : 'crosshair';
             }
         });
@@ -3848,9 +5514,10 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         this.canvas.addEventListener('touchend', () => { pinch = null; }, { passive: true });
 
       // --- Maniglie di rotazione / ridimensionamento dell'arredo selezionato ---
-        window.addEventListener('mousedown', e => {
-            const f = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
-            if (!f) return;
+window.addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    const f = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
+    if (!f || this.isLocked(f)) return;
             const r = this.canvas.getBoundingClientRect();
             const wp = this.screenToWorld(e.clientX - r.left, e.clientY - r.top);
             const rad = -((f.rotation || 0) * Math.PI) / 180;
@@ -3880,10 +5547,21 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
             const r = this.canvas.getBoundingClientRect();
             const wp = this.screenToWorld(e.clientX - r.left, e.clientY - r.top);
             const f = this._furnHandle.f;
-            if (this._furnHandle.mode === 'rot') {
-                let deg = Math.round(((Math.atan2(wp.y - f.y, wp.x - f.x) * 180 / Math.PI) + 90 + 360) % 360);
-                if (this.snapEnabled) deg = Math.round(deg / 15) * 15;
-                f.rotation = deg % 360;
+if (this._furnHandle.mode === 'rot') {
+    let deg = Math.round(((Math.atan2(wp.y - f.y, wp.x - f.x) * 180 / Math.PI) + 90 + 360) % 360);
+    if (this.snapEnabled) deg = Math.round(deg / 15) * 15;
+    deg = deg % 360;
+    const delta = deg - (f.rotation || 0);
+    if (delta !== 0) {
+        const members = (this.multiSelected?.includes(f.id)
+            ? this.plan.furniture.filter(x => this.multiSelected.includes(x.id))
+            : this.getFurnitureGroup(f)
+        ).filter(m => !this.isLocked(m));
+
+        members.forEach(m => {
+    m.rotation = (((m.rotation || 0) + delta) % 360 + 360) % 360;
+});
+    }
             } else {
                 const { sx, sy, anchorWorld } = this._furnHandle;
                 const rotRad = ((f.rotation || 0) * Math.PI) / 180;
@@ -3915,10 +5593,133 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
 
         // --- Doppio click su una quota per modificarla ---
         window.addEventListener('dblclick', (e) => this.onDimensionDoubleClick(e), true);
+// Menu contestuale tasto destro sul canvas (e sul suo contenitore)
+this.container.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    this.isPanning = false;
+    this.dragState = null;
+    this.closeMenus();
+
+    const rect = this.canvas.getBoundingClientRect();
+    const wp = this.screenToWorld(e.clientX - rect.left, e.clientY - rect.top);
+    this.contextWorld = wp;
+
+    const hit = this.hitTest(wp);
+    if (hit && (!this.selected || this.selected.id !== hit.id)) {
+        this.selected = hit;
+        this.updateInspector();
+        this.render();
+    }
+    this.showContextMenu(e.clientX, e.clientY);
+});
+
+window.addEventListener('mousedown', (e) => {
+    if (e.button === 2 || (e.button === 0 && e.ctrlKey)) return;
+    if (!e.target.closest('#contextMenu')) this.hideContextMenu();
+});
     }
 
-    onPointerDown(clientX, clientY, button) {
+lineIntersectParam(ax, ay, bx, by, cx, cy, dx, dy) {
+        const rX = bx - ax, rY = by - ay;
+        const sX = dx - cx, sY = dy - cy;
+        const denom = rX * sY - rY * sX;
+        if (Math.abs(denom) < 1e-6) return null;
+        const t = ((cx - ax) * sY - (cy - ay) * sX) / denom;
+        const u = ((cx - ax) * rY - (cy - ay) * rX) / denom;
+        return { t, u, x: ax + t * rX, y: ay + t * rY };
+    }
+
+    trimWallAt(worldPt) {
+        let bestWall = null, bestProj = null, minD = 30;
+        for (const w of this.plan.walls) {
+            const proj = this.projectPointOnSegment(worldPt, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
+            const d = Math.hypot(worldPt.x - proj.x, worldPt.y - proj.y);
+            if (d < minD) { minD = d; bestWall = w; bestProj = proj; }
+        }
+        if (!bestWall) { this.showToast('Clicca sulla parte di muro da tagliare'); return; }
+
+        const hits = [];
+        for (const o of this.plan.walls) {
+            if (o.id === bestWall.id) continue;
+            const inter = this.lineIntersectParam(bestWall.x1, bestWall.y1, bestWall.x2, bestWall.y2, o.x1, o.y1, o.x2, o.y2);
+            if (inter && inter.t > 0.01 && inter.t < 0.99 && inter.u >= -0.02 && inter.u <= 1.02) {
+                hits.push(inter);
+            }
+        }
+        if (!hits.length) { this.showToast('Nessun incrocio trovato su questo muro'); return; }
+
+        const tClick = bestProj.t;
+        const left = hits.filter(h => h.t < tClick).sort((a, b) => b.t - a.t)[0];
+        const right = hits.filter(h => h.t > tClick).sort((a, b) => a.t - b.t)[0];
+
+        if (left && right) {
+            const newWall = {
+                id: 'wall_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                x1: Math.round(right.x), y1: Math.round(right.y),
+                x2: bestWall.x2, y2: bestWall.y2,
+                thickness: bestWall.thickness
+            };
+            bestWall.x2 = Math.round(left.x);
+            bestWall.y2 = Math.round(left.y);
+            this.plan.walls.push(newWall);
+        } else if (left) {
+            bestWall.x2 = Math.round(left.x);
+            bestWall.y2 = Math.round(left.y);
+        } else if (right) {
+            bestWall.x1 = Math.round(right.x);
+            bestWall.y1 = Math.round(right.y);
+        }
+
+        this.saveState();
+        this.render();
+        this.showToast('Muro tagliato');
+    }
+
+    extendWallAt(worldPt) {
+        let bestWall = null, bestProj = null, minD = 30;
+        for (const w of this.plan.walls) {
+            const proj = this.projectPointOnSegment(worldPt, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 });
+            const d = Math.hypot(worldPt.x - proj.x, worldPt.y - proj.y);
+            if (d < minD) { minD = d; bestWall = w; bestProj = proj; }
+        }
+        if (!bestWall) { this.showToast('Clicca vicino all\'estremità del muro da estendere'); return; }
+
+        const extendEnd = bestProj.t >= 0.5;
+        let bestT = Infinity, targetPt = null;
+
+        for (const o of this.plan.walls) {
+            if (o.id === bestWall.id) continue;
+            const inter = this.lineIntersectParam(bestWall.x1, bestWall.y1, bestWall.x2, bestWall.y2, o.x1, o.y1, o.x2, o.y2);
+            if (!inter || inter.u < -0.02 || inter.u > 1.02) continue;
+
+            if (extendEnd && inter.t > 1.001 && inter.t < bestT) {
+                bestT = inter.t;
+                targetPt = inter;
+            } else if (!extendEnd && inter.t < -0.001 && Math.abs(inter.t) < bestT) {
+                bestT = Math.abs(inter.t);
+                targetPt = inter;
+            }
+        }
+
+        if (!targetPt) { this.showToast('Nessun muro davanti a questa estremità'); return; }
+
+        if (extendEnd) {
+            bestWall.x2 = Math.round(targetPt.x);
+            bestWall.y2 = Math.round(targetPt.y);
+        } else {
+            bestWall.x1 = Math.round(targetPt.x);
+            bestWall.y1 = Math.round(targetPt.y);
+        }
+
+        this.saveState();
+        this.render();
+        this.showToast('Muro esteso');
+    }
+    
+onPointerDown(clientX, clientY, button) {
         this.closeMenus();
+        if (button === 2) return;
         const rect = this.canvas.getBoundingClientRect();
         const sx = clientX - rect.left;
         const sy = clientY - rect.top;
@@ -4007,7 +5808,7 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
             return;
         }
 
-        if (this.tool === 'measure') {
+            if (this.tool === 'measure') {
             const snapped = this.applySnap(worldPt);
             if (!this.measureStart) {
                 this.measureStart = { x: snapped.x, y: snapped.y };
@@ -4019,15 +5820,79 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
             this.render();
             return;
         }
+if (this.tool === 'trim') {
+            this.trimWallAt(worldPt);
+            return;
+        }
+        if (this.tool === 'extend') {
+            this.extendWallAt(worldPt);
+            return;
+        }
+let hit = this.hitTest(worldPt);
+// Click ciclico: cliccando più volte nello stesso punto, cicla tra gli arredi sovrapposti
+if (hit?.type === 'furniture' && !this.shiftPressed) {
+    const stack = this.hitTestAllFurniture(worldPt);
+    const sameSpot = this._lastClickWorld &&
+        Math.hypot(worldPt.x - this._lastClickWorld.x, worldPt.y - this._lastClickWorld.y) < 5;
+    if (stack.length > 1 && sameSpot && this.selected?.type === 'furniture') {
+        const curIdx = stack.findIndex(x => x.id === this.selected.id);
+        if (curIdx !== -1) {
+            hit = stack[(curIdx + 1) % stack.length];
+        }
+    }
+}
+this._lastClickWorld = { x: worldPt.x, y: worldPt.y };if (hit) {
+    if (hit.type === 'furniture') {
+        const clickedFurn = this.plan.furniture.find(x => x.id === hit.id);
+        const groupMembers = this.getFurnitureGroup(clickedFurn);
+        const targetIds = groupMembers.map(m => m.id);
 
-        const hit = this.hitTest(worldPt);
-        if (hit) {
-            this.selected = hit;
-            this.updateInspector();
+        if (this.shiftPressed) {
+            if (!this.multiSelected) this.multiSelected = [];
+            if (this.selected?.type === 'furniture' && !this.multiSelected.includes(this.selected.id)) {
+                const prevFurn = this.plan.furniture.find(x => x.id === this.selected.id);
+                this.getFurnitureGroup(prevFurn).forEach(m => {
+                    if (!this.multiSelected.includes(m.id)) this.multiSelected.push(m.id);
+                });
+            }
+            const allIn = targetIds.every(id => this.multiSelected.includes(id));
+            if (allIn) {
+                this.multiSelected = this.multiSelected.filter(id => !targetIds.includes(id));
+            } else {
+                targetIds.forEach(id => {
+                    if (!this.multiSelected.includes(id)) this.multiSelected.push(id);
+                });
+            }
+        } else {
+            // Se clicchi un oggetto GIÀ nella selezione multipla, NON azzerare la selezione!
+            // Così puoi trascinarli tutti insieme al volo.
+            if (!this.multiSelected || !this.multiSelected.includes(hit.id)) {
+                this.multiSelected = targetIds.length > 1 ? targetIds : [];
+            }
+        }
+    } else {
+        this.multiSelected = [];
+    }
 
-            if (hit.type === 'furniture') {
-                const f = this.plan.furniture.find(x => x.id === hit.id);
-                this.dragState = { type: 'furniture', id: f.id, offsetX: worldPt.x - f.x, offsetY: worldPt.y - f.y, moved: false };
+    this.selected = hit;
+    this.updateInspector();
+    if (this.isLocked(this.getSelectedItem())) { this.render(); return; }
+
+    if (hit.type === 'furniture') {
+        const f = this.plan.furniture.find(x => x.id === hit.id);
+const groupMembers = (this.multiSelected?.includes(f.id)
+    ? this.plan.furniture.filter(x => this.multiSelected.includes(x.id))
+    : this.getFurnitureGroup(f)
+).filter(m => !this.isLocked(m));        this.dragState = {
+            type: 'furniture',
+            id: f.id,
+            offsetX: worldPt.x - f.x,
+            offsetY: worldPt.y - f.y,
+            members: groupMembers.map(m => ({ item: m, startX: m.x, startY: m.y })),
+            startRefX: f.x,
+            startRefY: f.y,
+            moved: false
+        };
             } else if (hit.type === 'label') {
                 const lbl = this.plan.labels.find(x => x.id === hit.id);
                 this.dragState = { type: 'label', id: lbl.id, offsetX: worldPt.x - lbl.x, offsetY: worldPt.y - lbl.y, moved: false };
@@ -4130,14 +5995,20 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
             }
 
             ds.moved = true;
-            if (ds.type === 'furniture') {
-                const f = this.plan.furniture.find(x => x.id === ds.id);
-                if (f) {
-                    const raw = { x: worldPt.x - ds.offsetX, y: worldPt.y - ds.offsetY };
-                    f.x = this.snapEnabled ? Math.round(raw.x / 5) * 5 : Math.round(raw.x);
-                    f.y = this.snapEnabled ? Math.round(raw.y / 5) * 5 : Math.round(raw.y);
-                }
-            } else if (ds.type === 'label') {
+if (ds.type === 'furniture') {
+    const f = this.plan.furniture.find(x => x.id === ds.id);
+    if (f) {
+        const raw = { x: worldPt.x - ds.offsetX, y: worldPt.y - ds.offsetY };
+        const newX = this.snapEnabled ? Math.round(raw.x / 5) * 5 : Math.round(raw.x);
+        const newY = this.snapEnabled ? Math.round(raw.y / 5) * 5 : Math.round(raw.y);
+        const dx = newX - ds.startRefX;
+        const dy = newY - ds.startRefY;
+        (ds.members || []).forEach(m => {
+            m.item.x = m.startX + dx;
+            m.item.y = m.startY + dy;
+        });
+    }
+} else if (ds.type === 'label') {
                 const lbl = this.plan.labels.find(x => x.id === ds.id);
                 if (lbl) {
                     lbl.x = Math.round(worldPt.x - ds.offsetX);
@@ -4221,7 +6092,46 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
     zoomBy(factor) {
         this.zoomAt(this.canvas.clientWidth / 2, this.canvas.clientHeight / 2, factor);
     }
+smoothPanBy(deltaX, deltaY = 0, duration = 260) {
+     if (Math.abs(deltaX) < 1 && Math.abs(deltaY) < 1) return;
+     if (this._panAnimId) cancelAnimationFrame(this._panAnimId);
+     const startX = this.panX, startY = this.panY, startTime = performance.now();
+     const step = (now) => {
+         const t = Math.min(1, (now - startTime) / duration);
+         const ease = 1 - Math.pow(1 - t, 3);
+         this.panX = startX + deltaX * ease;
+         this.panY = startY + deltaY * ease;
+         this.render();
+         if (t < 1) this._panAnimId = requestAnimationFrame(step);
+         else this._panAnimId = null;
+     };
+     this._panAnimId = requestAnimationFrame(step);
+ }
 
+ ensureSelectedVisible() {
+     if (!this.selected || this.inspectorCollapsed) return;
+     let pt = null;
+     if (this.selected.type === 'furniture') {
+         const f = this.plan.furniture.find(x => x.id === this.selected.id);
+         if (f) pt = { x: f.x, y: f.y };
+     } else if (this.selected.type === 'wall') {
+         const w = this.plan.walls.find(x => x.id === this.selected.id);
+         if (w) pt = { x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 };
+     } else if (this.selected.type === 'opening') {
+         const op = this.plan.openings.find(x => x.id === this.selected.id);
+         const w = op && this.plan.walls.find(x => x.id === op.wallId);
+         if (op && w) pt = { x: w.x1 + (w.x2 - w.x1) * op.t, y: w.y1 + (w.y2 - w.y1) * op.t };
+     } else if (this.selected.type === 'label') {
+         const l = this.plan.labels.find(x => x.id === this.selected.id);
+         if (l) pt = { x: l.x, y: l.y };
+     }
+     if (!pt) return;
+     const screenPt = this.worldToScreen(pt.x, pt.y);
+     const panel = document.getElementById('inspectorPanel');
+     const overlayW = (window.innerWidth < 1024 && panel && !panel.classList.contains('hidden')) ? panel.offsetWidth : 0;
+     const safeRight = this.canvas.clientWidth - overlayW - 90;
+     if (screenPt.x > safeRight) this.smoothPanBy(safeRight - screenPt.x, 0);
+ }
     fitToScreen() {
         if (!this.plan.walls.length) {
             this.zoom = 0.75;
@@ -4266,23 +6176,26 @@ if (!['pillar', 'round_pillar', 'stairs', 'balcony', 'outdoor_tiles', 'shower', 
         ctx.translate(this.panX, this.panY);
         ctx.scale(this.zoom, this.zoom);
 
-this.drawFurniture(ctx, true);
-        this.drawRooms(ctx);
-        this.drawWalls(ctx);
-        this.drawOpenings(ctx);
-        this.drawFurniture(ctx, false);
-
-   if (this.showDimensions && this.selected?.type === 'furniture') {
+if (this.layers.structure) {
+    this.drawFurniture(ctx, 'grass');   // 1. Erba (fondo)
+    this.drawFurniture(ctx, 'tiles');   // 2. Piastrellato esterno (sopra l'erba, sotto i muri)
+    this.drawRooms(ctx);                // 3. Pavimenti interni
+    this.drawWalls(ctx);                // 4. Muri
+    this.drawOpenings(ctx);             // 5. Porte e finestre
+}
+this.drawFurniture(ctx, 'normal');      // 6. Balconi e arredi
+if (this.layers.structure) this.drawOpeningArcs(ctx);
+        if (this.layers.dimensions && this.selected?.type === 'furniture') {
             this.drawSelectedClearances(ctx);
-        } else if (this.showDimensions && this.selected?.type === 'wall') {
+        } else if (this.layers.dimensions && this.selected?.type === 'wall') {
             this.drawSelectedWallDistances(ctx);
         }
 
-        if (this.showDimensions) {
+        if (this.layers.dimensions) {
             this.drawDimensions(ctx);
         }
 
-this.drawLabels(ctx);
+        if (this.layers.structure) this.drawLabels(ctx);
         this.drawToolPreviews(ctx);
 
     if (this._highlightAnim) {
@@ -4603,78 +6516,114 @@ this.drawLabels(ctx);
                 ctx.fillRect(hingeX - 5, hingeY, 5, swing * op.width);
             }
 
-            ctx.strokeStyle = isSelected ? '#60a5fa' : '#94a3b8';
-            ctx.lineWidth = 1.2;
-            ctx.setLineDash([4, 3]);
-            ctx.beginPath();
-            if (hinge > 0 && swing > 0) ctx.arc(hingeX, hingeY, op.width, 0, Math.PI / 2);
-            if (hinge > 0 && swing < 0) ctx.arc(hingeX, hingeY, op.width, -Math.PI / 2, 0);
-            if (hinge < 0 && swing > 0) ctx.arc(hingeX, hingeY, op.width, Math.PI / 2, Math.PI);
-            if (hinge < 0 && swing < 0) ctx.arc(hingeX, hingeY, op.width, Math.PI, Math.PI * 1.5);
-            ctx.stroke();
-            ctx.setLineDash([]);
         }
         ctx.restore();
     }
 
     // Portafinestre e porte a doppia anta
-    drawLeafOpening(ctx, op) {
-        const w = this.plan.walls.find(x => x.id === op.wallId);
-        if (!w) return;
-        const sel = this.selected?.type === 'opening' && this.selected.id === op.id;
-        const { hw, ht } = this.beginOpening(ctx, op, w, sel);
-        const sw = op.swing || 1, hg = op.hinge || 1;
+drawLeafOpening(ctx, op) {
+    const w = this.plan.walls.find(x => x.id === op.wallId);
+    if (!w) return;
+    const sel = this.selected?.type === 'opening' && this.selected.id === op.id;
+    const { hw, ht } = this.beginOpening(ctx, op, w, sel);
+    const sw = op.swing || 1, hg = op.hinge || 1;
 
-        if (op.type === 'french_window') {
-            ctx.strokeStyle = sel ? '#2563eb' : '#1e293b'; ctx.strokeRect(-hw, -ht, op.width, w.thickness);
-            ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-hw, -3, op.width, 6);
-            ctx.strokeStyle = '#0284c7'; ctx.strokeRect(-hw, -3, op.width, 6);
-        }
-        const leaves = op.double ? [[-hw, 1, hw], [hw, -1, hw]] : [[hg > 0 ? -hw : hw, hg, op.width]];
-        for (const [hx, dir, r] of leaves) {
-            const hy = sw > 0 ? ht : -ht;
-            ctx.fillStyle = sel ? '#2563eb' : '#334155';
-            ctx.fillRect(dir > 0 ? hx : hx - 5, hy, 5, sw * r);
-            ctx.strokeStyle = sel ? '#60a5fa' : '#94a3b8';
-            ctx.setLineDash([4, 3]); ctx.beginPath();
-            const a0 = sw > 0 ? 0 : Math.PI, a1 = sw > 0 ? Math.PI / 2 : 1.5 * Math.PI;
-            ctx.arc(hx, hy, r, dir > 0 ? a0 : Math.PI - a1, dir > 0 ? a1 : Math.PI - a0);
-            ctx.stroke(); ctx.setLineDash([]);
-        }
-        ctx.restore();
+    if (op.type === 'french_window') {
+        ctx.strokeStyle = sel ? '#2563eb' : '#1e293b'; ctx.strokeRect(-hw, -ht, op.width, w.thickness);
+        ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-hw, -3, op.width, 6);
+        ctx.strokeStyle = '#0284c7'; ctx.strokeRect(-hw, -3, op.width, 6);
     }
 
+    const leaves = op.double ? [[-hw, 1, hw], [hw, -1, hw]] : [[hg > 0 ? -hw : hw, hg, op.width]];
+    for (const [hx, dir, r] of leaves) {
+        const hy = sw > 0 ? ht : -ht;
+        ctx.fillStyle = sel ? '#2563eb' : '#334155';
+        ctx.fillRect(dir > 0 ? hx : hx - 5, hy, 5, sw * r);
+
+    }
+    ctx.restore();
+}
+
+drawOpeningArcs(ctx) {
+    for (const op of this.plan.openings) {
+        if (op.type !== 'door' && op.type !== 'french_window') continue;
+        const w = this.plan.walls.find(x => x.id === op.wallId);
+        if (!w) continue;
+
+        const sel = this.selected?.type === 'opening' && this.selected.id === op.id;
+        const hw = op.width / 2;
+        const ht = w.thickness / 2;
+        const sw = op.swing || 1;
+        const hg = op.hinge || 1;
+
+        ctx.save();
+        ctx.translate(w.x1 + (w.x2 - w.x1) * op.t, w.y1 + (w.y2 - w.y1) * op.t);
+        ctx.rotate(Math.atan2(w.y2 - w.y1, w.x2 - w.x1));
+
+        ctx.strokeStyle = sel ? '#2563eb' : 'rgba(100, 116, 139, 0.8)';
+        ctx.lineWidth = sel ? 1.5 : 1.2;
+        ctx.setLineDash([4, 3]);
+
+        const leaves = op.double
+            ? [[-hw, 1, hw], [hw, -1, hw]]
+            : [[hg > 0 ? -hw : hw, hg, op.width]];
+
+        for (const [hx, dir, r] of leaves) {
+            const hy = sw > 0 ? ht : -ht;
+            ctx.beginPath();
+            if (dir > 0 && sw > 0) ctx.arc(hx, hy, r, 0, Math.PI / 2);
+            if (dir > 0 && sw < 0) ctx.arc(hx, hy, r, -Math.PI / 2, 0);
+            if (dir < 0 && sw > 0) ctx.arc(hx, hy, r, Math.PI / 2, Math.PI);
+            if (dir < 0 && sw < 0) ctx.arc(hx, hy, r, Math.PI, Math.PI * 1.5);
+            ctx.stroke();
+        }
+
+        ctx.setLineDash([]);
+        ctx.restore();
+    }
+}
+    
 /* ---- Arredi ---- */
-drawFurniture(ctx, onlyGrass = false) {
-        const items = this.plan.furniture.filter(f =>
-            onlyGrass ? f.type === 'outdoor_grass' : f.type !== 'outdoor_grass'
-        );
-        const sortedFurniture = [...items].sort((a, b) => {
-            const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles'].includes(t);
-            return (isBase(a.type) ? 0 : 1) - (isBase(b.type) ? 0 : 1);
-        });
+drawFurniture(ctx, layerMode = 'normal') {
+const items = this.plan.furniture.filter(f => {
+    if (layerMode === 'grass') return f.type === 'outdoor_grass' && this.layers.structure;
+    if (layerMode === 'tiles') return (f.type === 'outdoor_tiles' || f.type === 'balcony') && this.layers.structure;
+    if (f.type === 'outdoor_grass' || f.type === 'outdoor_tiles' || f.type === 'balcony') return false;
+    const isStruct = this.isStructuralItem(f.type);
+    if (isStruct && !this.layers.structure) return false;
+    if (!isStruct && !this.layers.furniture) return false;
+    return true;
+});
+const sortedFurniture = this.sortFurnitureForDraw(items);
         for (const f of sortedFurniture) {
             const isSelected = this.selected?.type === 'furniture' && this.selected.id === f.id;
             const matFill = this.getFurnitureMaterialFill(f);
 
-            let balconyStyle = null;
-            if (['balcony', 'outdoor_tiles'].includes(f.type) && f.floor && f.floor !== 'none') {
-                let pat = f.floor === 'custom'
-                    ? this.floorPatterns['custom_' + f.id]
-                    : this.floorPatterns[f.floor];
+let balconyStyle = null;
+            if (['balcony', 'outdoor_tiles'].includes(f.type)) {
+                let pat = null;
+                if (f.floor && f.floor !== 'none') {
+                    pat = f.floor === 'custom'
+                        ? this.floorPatterns['custom_' + f.id]
+                        : this.floorPatterns[f.floor];
 
-                if (!pat && f.floor === 'custom' && f.customFloorImg) {
-                    const img = new Image();
-                    img.onload = () => {
-                        const c = document.createElement('canvas');
-                        c.width = 256;
-                        c.height = 256;
-                        c.getContext('2d').drawImage(img, 0, 0, 256, 256);
-                        this.floorPatterns['custom_' + f.id] = this.ctx.createPattern(c, 'repeat');
-                        this.render();
-                    };
-                    img.src = f.customFloorImg;
+                    if (!pat && f.floor === 'custom' && f.customFloorImg) {
+                        const img = new Image();
+                        img.onload = () => {
+                            const c = document.createElement('canvas');
+                            c.width = 256;
+                            c.height = 256;
+                            c.getContext('2d').drawImage(img, 0, 0, 256, 256);
+                            this.floorPatterns['custom_' + f.id] = this.ctx.createPattern(c, 'repeat');
+                            this.render();
+                        };
+                        img.src = f.customFloorImg;
+                    }
+                } else if (f.type === 'outdoor_tiles') {
+                    // Usa la texture di default così scala e orientamento funzionano subito
+                    pat = this.floorPatterns.outdoor_stones;
                 }
+
                 if (pat) {
                     balconyStyle = {
                         pattern: pat,
@@ -4696,12 +6645,19 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
                 ctx.strokeRect(-f.w / 2 - 4, -f.d / 2 - 4, f.w + 8, f.d + 8);
                 ctx.setLineDash([]);
             }
+            else if (this.multiSelected?.includes(f.id)) {
+    ctx.strokeStyle = '#7c3aed';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 3]);
+    ctx.strokeRect(-f.w / 2 - 4, -f.d / 2 - 4, f.w + 8, f.d + 8);
+    ctx.setLineDash([]);
+}
             ctx.restore();
         }
 
 // Maniglie di rotazione e ridimensionamento sopra tutto
-        if (!onlyGrass) {
-            const sel = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
+if (layerMode === 'normal') {
+    const sel = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
             if (sel) {
                 ctx.save();
                 ctx.translate(sel.x, sel.y);
@@ -4712,8 +6668,9 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
                 ctx.strokeRect(-sel.w / 2 - 4, -sel.d / 2 - 4, sel.w + 8, sel.d + 8);
                 ctx.setLineDash([]);
                 ctx.restore();
-                this.drawFurnitureHandles(ctx, sel);
-            }
+if (!this.isLocked(sel)) {
+    this.drawFurnitureHandles(ctx, sel);
+}            }
         }
     }
 
@@ -4928,12 +6885,12 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
                 }
             });
 
-            if (nMinX >= nMaxX) { nMinX = lMinX + 30; nMaxX = lMaxX - 30; }
-            if (nMinY >= nMaxY) { nMinY = lMinY + 30; nMaxY = lMaxY - 30; }
+       const hasNetX = nMinX < nMaxX;
+const hasNetY = nMinY < nMaxY;
 
-            const lordW = lMaxX - lMinX, lordH = lMaxY - lMinY;
-            const netW = Math.max(0, nMaxX - nMinX), netH = Math.max(0, nMaxY - nMinY);
-
+const lordW = lMaxX - lMinX, lordH = lMaxY - lMinY;
+const netW = hasNetX ? (nMaxX - nMinX) : 0;
+const netH = hasNetY ? (nMaxY - nMinY) : 0;
             const drawDimLineH = (x1, x2, yRef, yLine, style, meta) => {
                 if (Math.abs(x2 - x1) < 15) return;
                 const dir = yLine < yRef ? -1 : 1;
@@ -5038,13 +6995,13 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
                 }
             });
 
-            // Totali orizzontali (in alto)
-            if (netW > 40) drawDimLineH(nMinX, nMaxX, nMinY, lMinY - 46, 'net', { mode: 'stretch', axis: 'x', splitCoord: (nMinX + nMaxX) / 2 });
-            if (lordW > 40) drawDimLineH(lMinX, lMaxX, lMinY - 4, lMinY - 70, 'lord', { mode: 'stretch', axis: 'x', splitCoord: (lMinX + lMaxX) / 2 });
+         // Totali orizzontali (in alto)
+            if (hasNetX && netW > 40) drawDimLineH(nMinX, nMaxX, nMinY, lMinY - 46, 'net', { mode: 'stretch', axis: 'x', splitCoord: (nMinX + nMaxX) / 2 });
+            if (lordW > 40) drawDimLineH(lMinX, lMaxX, lMinY - 4, lMinY - (hasNetX ? 70 : 46), 'lord', { mode: 'stretch', axis: 'x', splitCoord: (lMinX + lMaxX) / 2 });
 
             // Totali verticali (a sinistra)
-            if (netH > 40) drawDimLineV(nMinY, nMaxY, nMinX, lMinX - 48, 'net', { mode: 'stretch', axis: 'y', splitCoord: (nMinY + nMaxY) / 2 });
-            if (lordH > 40) drawDimLineV(lMinY, lMaxY, lMinX - 4, lMinX - 72, 'lord', { mode: 'stretch', axis: 'y', splitCoord: (nMinY + nMaxY) / 2 });
+            if (hasNetY && netH > 40) drawDimLineV(nMinY, nMaxY, nMinX, lMinX - 48, 'net', { mode: 'stretch', axis: 'y', splitCoord: (nMinY + nMaxY) / 2 });
+            if (lordH > 40) drawDimLineV(lMinY, lMaxY, lMinX - 4, lMinX - (hasNetY ? 72 : 48), 'lord', { mode: 'stretch', axis: 'y', splitCoord: (lMinY + lMaxY) / 2 });
         }
 
         // 3. QUOTE FISSE PER I BALCONI (Larghezza e Profondità sempre visibili)
@@ -5110,6 +7067,10 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
             }
         }
         if (!hit) return;
+        if (this.layerLocks?.structure) {
+            this.showToast('Livello Struttura bloccato 🔒');
+            return;
+        }
 
         e.stopImmediatePropagation();
 
@@ -5306,33 +7267,63 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
         if (this.tool === 'wall' && this.snapPreview) {
             ctx.save();
 
-            // --- DISEGNO DELLE GUIDE DI ALLINEAMENTO ---
-            if (this.activeGuides && this.activeGuides.length > 0) {
-                for (const g of this.activeGuides) {
-                    // Magenta per allineamento con altri muri, Ciano per ortogonalità muro corrente
-                    ctx.strokeStyle = g.isSmart ? '#ec4899' : '#06b6d4';
-                    ctx.lineWidth = 1.3;
-                    ctx.setLineDash([5, 4]);
-                    ctx.beginPath();
-                    if (g.type === 'v') {
-                        ctx.moveTo(g.x, g.y1);
-                        ctx.lineTo(g.x, g.y2);
-                    } else {
-                        ctx.moveTo(g.x1, g.y);
-                        ctx.lineTo(g.x2, g.y);
-                    }
-                    ctx.stroke();
+// --- DISEGNO DELLE GUIDE DI ALLINEAMENTO CON MISURA ---
+         if (this.activeGuides && this.activeGuides.length > 0) {
+             let drawnLabelV = false;
+             let drawnLabelH = false;
 
-                    // Pallino di riferimento sul vertice da cui parte la guida
-                    ctx.setLineDash([]);
-                    ctx.fillStyle = g.isSmart ? '#ec4899' : '#06b6d4';
-                    ctx.beginPath();
-                    ctx.arc(g.type === 'v' ? g.x : g.x1, g.type === 'v' ? g.y1 : g.y, 3.5, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                ctx.setLineDash([]);
-            }
+             for (const g of this.activeGuides) {
+                 const col = g.isSmart ? '#ec4899' : '#06b6d4';
+                 ctx.strokeStyle = col;
+                 ctx.lineWidth = 1.3;
+                 ctx.setLineDash([5, 4]);
+                 ctx.beginPath();
+                 if (g.type === 'v') {
+                     ctx.moveTo(g.x, g.y1);
+                     ctx.lineTo(g.x, g.y2);
+                 } else {
+                     ctx.moveTo(g.x1, g.y);
+                     ctx.lineTo(g.x2, g.y);
+                 }
+                 ctx.stroke();
 
+                 // Pallino di riferimento sul vertice da cui parte la guida
+                 ctx.setLineDash([]);
+                 ctx.fillStyle = col;
+                 ctx.beginPath();
+                 ctx.arc(g.type === 'v' ? g.x : g.x1, g.type === 'v' ? g.y1 : g.y, 3.5, 0, Math.PI * 2);
+                 ctx.fill();
+
+// Etichetta: disegnala solo per le Smart Guides (evita il doppione col muro in corso)
+                 const alreadyDrawn = g.type === 'v' ? drawnLabelV : drawnLabelH;
+                 const guideLen = g.type === 'v' ? Math.abs(g.y2 - g.y1) : Math.abs(g.x2 - g.x1);
+                 if (g.isSmart && !alreadyDrawn && guideLen > 12) {
+                     if (g.type === 'v') drawnLabelV = true;
+                     else drawnLabelH = true;
+
+                     const mx = g.type === 'v' ? g.x + 28 : (g.x1 + g.x2) / 2;
+                     const my = g.type === 'v' ? (g.y1 + g.y2) / 2 : g.y - 16;
+                     const txt = this.formatDim(guideLen);
+
+                     ctx.font = '600 10px "JetBrains Mono", monospace';
+                     ctx.textAlign = 'center';
+                     ctx.textBaseline = 'middle';
+                     const tw = ctx.measureText(txt).width + 10;
+
+                     ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+                     ctx.strokeStyle = col;
+                     ctx.lineWidth = 1;
+                     ctx.beginPath();
+                     ctx.roundRect(mx - tw / 2, my - 9, tw, 18, 4);
+                     ctx.fill();
+                     ctx.stroke();
+
+                     ctx.fillStyle = col;
+                     ctx.fillText(txt, mx, my);
+                 }
+             }
+             ctx.setLineDash([]);
+         }
             // --- ANTEPRIMA MURO ---
             if (this.wallChainStart) {
                 ctx.strokeStyle = '#2563eb';
@@ -5351,8 +7342,18 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
                     ctx.font = '600 12px "JetBrains Mono", monospace';
                     ctx.fillStyle = '#1d4ed8';
                     ctx.textAlign = 'center';
-                    ctx.fillText(this.formatDim(len), mx, my);
-                }
+if (this.wallLengthInput.length > 0) {
+    const label = `${this.wallLengthInput} ${this.unit}`;
+    const tw = ctx.measureText(label).width + 14;
+    ctx.fillStyle = '#2563eb';
+    ctx.beginPath();
+    ctx.roundRect(mx - tw / 2, my - 11, tw, 22, 5);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(label, mx, my + 4);
+} else {
+    ctx.fillText(this.formatDim(len), mx, my);
+}                }
             }
 
             // Mirino sul punto di aggancio
@@ -5406,9 +7407,10 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
         this.showToast('Nuova pianta vuota creata');
     }
 
-    loadDemoApartment() {
+loadDemoApartment(clearStorage = true) {
+    if (clearStorage) {
         try { localStorage.removeItem('homeplan_2d_autosave_v2'); } catch (e) {}
-        this.plan = {
+    }        this.plan = {
             walls: [
                 { id: 'w1', x1: 0, y1: 0, x2: 900, y2: 0, thickness: 30 },
                 { id: 'w2', x1: 900, y1: 0, x2: 900, y2: 650, thickness: 30 },
@@ -5470,8 +7472,14 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
             }
         };
         this.clearSelection();
-        this.saveState();
-        this.fitToScreen();
+if (clearStorage) {
+            this.saveState();
+        } else {
+            this.detectRooms();
+            this.history = [JSON.stringify(this.plan)];
+            this.historyIndex = 0;
+            this.updateHistoryButtons();
+        }        this.fitToScreen();
         this.showToast('Bilocale d\'esempio caricato');
     }
 
@@ -5483,6 +7491,7 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
         a.download = 'planimetria-homeplan2d.json';
         a.click();
         URL.revokeObjectURL(url);
+        this.hasUnsavedExport = false;
         this.showToast('Progetto JSON esportato');
     }
 
@@ -5569,11 +7578,15 @@ drawFurnitureSymbol(ctx, f.type, f.w, f.d, isSelected, fillArg);
             this.ctx.save();
             this.ctx.scale(pxPerCm, pxPerCm);
             this.ctx.translate(-minX, -minY);
-           this.drawFurniture(this.ctx, true);
-            this.drawRooms(this.ctx);
-            this.drawWalls(this.ctx);
-            this.drawOpenings(this.ctx);
-            this.drawFurniture(this.ctx, false);
+if (this.layers.structure) {
+    this.drawFurniture(this.ctx, 'grass');
+    this.drawFurniture(this.ctx, 'tiles');
+    this.drawRooms(this.ctx);
+    this.drawWalls(this.ctx);
+    this.drawOpenings(this.ctx);
+}
+this.drawFurniture(this.ctx, 'normal');
+            if (this.layers.structure) this.drawOpeningArcs(this.ctx);
             if (this.showDimensions) this.drawDimensions(this.ctx);
             this.drawLabels(this.ctx);
             this.ctx.restore();
