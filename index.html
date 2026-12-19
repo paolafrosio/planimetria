@@ -2275,146 +2275,149 @@ case 'car': {
         }
 
        case 'treadmill': {
-        // Base e telaio esterno
-        ctx.fillStyle = '#2d3138';
-        ctx.fillRect(x, y, w, h);
-        ctx.strokeStyle = '#181a1e';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x, y, w, h);
+            const x = -hw, y = -hd, h = d;
+            // Base e telaio esterno
+            ctx.fillStyle = '#2d3138';
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = '#181a1e';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x, y, w, h);
 
-        // Nastro centrale di corsa
-        const beltX = x + w * 0.16;
-        const beltW = w * 0.68;
-        const beltY = y + h * 0.22;
-        const beltH = h * 0.72;
-        ctx.fillStyle = '#111317';
-        ctx.fillRect(beltX, beltY, beltW, beltH);
+            // Nastro centrale di corsa
+            const beltX = x + w * 0.16;
+            const beltW = w * 0.68;
+            const beltY = y + h * 0.22;
+            const beltH = h * 0.72;
+            ctx.fillStyle = '#111317';
+            ctx.fillRect(beltX, beltY, beltW, beltH);
 
-        // Linee di texture del nastro
-        ctx.strokeStyle = '#252930';
-        ctx.lineWidth = 1;
-        for (let i = 1; i < 10; i++) {
-          const ly = beltY + (beltH / 10) * i;
-          ctx.beginPath();
-          ctx.moveTo(beltX + 2, ly);
-          ctx.lineTo(beltX + beltW - 2, ly);
-          ctx.stroke();
+            // Linee di texture del nastro
+            ctx.strokeStyle = '#252930';
+            ctx.lineWidth = 1;
+            for (let i = 1; i < 10; i++) {
+                const ly = beltY + (beltH / 10) * i;
+                ctx.beginPath();
+                ctx.moveTo(beltX + 2, ly);
+                ctx.lineTo(beltX + beltW - 2, ly);
+                ctx.stroke();
+            }
+
+            // Pedane laterali zigrinate
+            ctx.fillStyle = '#4a505c';
+            ctx.fillRect(x + 3, beltY, beltX - x - 5, beltH);
+            ctx.fillRect(beltX + beltW + 2, beltY, (x + w) - (beltX + beltW) - 5, beltH);
+
+            // Console / Display superiore
+            ctx.fillStyle = '#3a404a';
+            ctx.fillRect(x + w * 0.08, y + h * 0.04, w * 0.84, h * 0.16);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(x + w * 0.22, y + h * 0.07, w * 0.56, h * 0.08);
+            // Piccolo accento display LED
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(x + w * 0.28, y + h * 0.095, w * 0.16, h * 0.025);
+
+            // Corrimano laterali
+            ctx.strokeStyle = '#6b7280';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x + w * 0.12, y + h * 0.18);
+            ctx.lineTo(x + w * 0.12, y + h * 0.48);
+            ctx.moveTo(x + w * 0.88, y + h * 0.18);
+            ctx.lineTo(x + w * 0.88, y + h * 0.48);
+            ctx.stroke();
+            break;
         }
 
-        // Pedane laterali zigrinate
-        ctx.fillStyle = '#4a505c';
-        ctx.fillRect(x + 3, beltY, beltX - x - 5, beltH);
-        ctx.fillRect(beltX + beltW + 2, beltY, (x + w) - (beltX + beltW) - 5, beltH);
+        case 'exercise_bike': {
+            const x = -hw, y = -hd, h = d;
+            const cx = x + w / 2;
 
-        // Console / Display superiore
-        ctx.fillStyle = '#3a404a';
-        ctx.fillRect(x + w * 0.08, y + h * 0.04, w * 0.84, h * 0.16);
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(x + w * 0.22, y + h * 0.07, w * 0.56, h * 0.08);
-        // Piccolo accento display LED
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(x + w * 0.28, y + h * 0.095, w * 0.16, h * 0.025);
+            // Piedini stabilizzatori anteriore e posteriore
+            ctx.strokeStyle = '#2d3138';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x + 6, y + h * 0.12);
+            ctx.lineTo(x + w - 6, y + h * 0.12);
+            ctx.moveTo(x + 6, y + h * 0.88);
+            ctx.lineTo(x + w - 6, y + h * 0.88);
+            ctx.stroke();
 
-        // Corrimano laterali
-        ctx.strokeStyle = '#6b7280';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(x + w * 0.12, y + h * 0.18);
-        ctx.lineTo(x + w * 0.12, y + h * 0.48);
-        ctx.moveTo(x + w * 0.88, y + h * 0.18);
-        ctx.lineTo(x + w * 0.88, y + h * 0.48);
-        ctx.stroke();
-        break;
-      }
+            // Telaio centrale
+            ctx.fillStyle = '#374151';
+            ctx.fillRect(cx - w * 0.12, y + h * 0.14, w * 0.24, h * 0.72);
 
-      case 'exercise_bike': {
-        const cx = x + w / 2;
+            // Volano anteriore (disco scuro/metallico)
+            ctx.fillStyle = '#9ca3af';
+            ctx.strokeStyle = '#1f2937';
+            ctx.lineWidth = 1.5;
+            ctx.fillRect(cx - w * 0.08, y + h * 0.08, w * 0.16, h * 0.28);
+            ctx.strokeRect(cx - w * 0.08, y + h * 0.08, w * 0.16, h * 0.28);
 
-        // Piedini stabilizzatori anteriore e posteriore
-        ctx.strokeStyle = '#2d3138';
-        ctx.lineWidth = 6;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(x + 6, y + h * 0.12);
-        ctx.lineTo(x + w - 6, y + h * 0.12);
-        ctx.moveTo(x + 6, y + h * 0.88);
-        ctx.lineTo(x + w - 6, y + h * 0.88);
-        ctx.stroke();
+            // Pedali laterali
+            ctx.fillStyle = '#111827';
+            ctx.fillRect(cx - w * 0.36, y + h * 0.48, w * 0.22, h * 0.10);
+            ctx.fillRect(cx + w * 0.14, y + h * 0.48, w * 0.22, h * 0.10);
 
-        // Telaio centrale
-        ctx.fillStyle = '#374151';
-        ctx.fillRect(cx - w * 0.12, y + h * 0.14, w * 0.24, h * 0.72);
+            // Manubrio a corna
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(x + w * 0.14, y + h * 0.24);
+            ctx.quadraticCurveTo(cx, y + h * 0.10, x + w * 0.86, y + h * 0.24);
+            ctx.stroke();
 
-        // Volano anteriore (disco scuro/metallico)
-        ctx.fillStyle = '#9ca3af';
-        ctx.strokeStyle = '#1f2937';
-        ctx.lineWidth = 1.5;
-        ctx.fillRect(cx - w * 0.08, y + h * 0.08, w * 0.16, h * 0.28);
-        ctx.strokeRect(cx - w * 0.08, y + h * 0.08, w * 0.16, h * 0.28);
+            // Sella ergonomica
+            ctx.fillStyle = '#1f2937';
+            ctx.beginPath();
+            ctx.moveTo(cx, y + h * 0.56);
+            ctx.quadraticCurveTo(cx + w * 0.24, y + h * 0.78, cx, y + h * 0.82);
+            ctx.quadraticCurveTo(cx - w * 0.24, y + h * 0.78, cx, y + h * 0.56);
+            ctx.fill();
+            ctx.lineCap = 'butt';
+            break;
+        }
 
-        // Pedali laterali
-        ctx.fillStyle = '#111827';
-        ctx.fillRect(cx - w * 0.36, y + h * 0.48, w * 0.22, h * 0.10);
-        ctx.fillRect(cx + w * 0.14, y + h * 0.48, w * 0.22, h * 0.10);
+        case 'weight_bench': {
+            const x = -hw, y = -hd, h = d;
+            const cx = x + w / 2;
 
-        // Manubrio a corna
-        ctx.strokeStyle = '#111827';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(x + w * 0.14, y + h * 0.24);
-        ctx.quadraticCurveTo(cx, y + h * 0.10, x + w * 0.86, y + h * 0.24);
-        ctx.stroke();
+            // Montanti / Rack per il bilanciere
+            ctx.fillStyle = '#374151';
+            ctx.fillRect(x + w * 0.26, y + h * 0.22, w * 0.06, h * 0.12);
+            ctx.fillRect(x + w * 0.68, y + h * 0.22, w * 0.06, h * 0.12);
 
-        // Sella ergonomica
-        ctx.fillStyle = '#1f2937';
-        ctx.beginPath();
-        ctx.moveTo(cx, y + h * 0.56);
-        ctx.quadraticCurveTo(cx + w * 0.24, y + h * 0.78, cx, y + h * 0.82);
-        ctx.quadraticCurveTo(cx - w * 0.24, y + h * 0.78, cx, y + h * 0.56);
-        ctx.fill();
-        ctx.lineCap = 'butt';
-        break;
-      }
+            // Panca imbottita centrale
+            const benchW = w * 0.22;
+            ctx.fillStyle = '#1f2937';
+            ctx.strokeStyle = '#111827';
+            ctx.lineWidth = 1.5;
+            // Schienale
+            ctx.fillRect(cx - benchW / 2, y + h * 0.16, benchW, h * 0.44);
+            ctx.strokeRect(cx - benchW / 2, y + h * 0.16, benchW, h * 0.44);
+            // Seduta
+            ctx.fillRect(cx - benchW * 0.46, y + h * 0.62, benchW * 0.92, h * 0.22);
+            ctx.strokeRect(cx - benchW * 0.46, y + h * 0.62, benchW * 0.92, h * 0.22);
 
-      case 'weight_bench': {
-        const cx = x + w / 2;
+            // Barra del bilanciere
+            const barY = y + h * 0.28;
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(x + 4, barY);
+            ctx.lineTo(x + w - 4, barY);
+            ctx.stroke();
 
-        // Montanti / Rack per il bilanciere
-        ctx.fillStyle = '#374151';
-        ctx.fillRect(x + w * 0.26, y + h * 0.22, w * 0.06, h * 0.12);
-        ctx.fillRect(x + w * 0.68, y + h * 0.22, w * 0.06, h * 0.12);
-
-        // Panca imbottita centrale
-        const benchW = w * 0.22;
-        ctx.fillStyle = '#1f2937';
-        ctx.strokeStyle = '#111827';
-        ctx.lineWidth = 1.5;
-        // Schienale
-        ctx.fillRect(cx - benchW / 2, y + h * 0.16, benchW, h * 0.44);
-        ctx.strokeRect(cx - benchW / 2, y + h * 0.16, benchW, h * 0.44);
-        // Seduta
-        ctx.fillRect(cx - benchW * 0.46, y + h * 0.62, benchW * 0.92, h * 0.22);
-        ctx.strokeRect(cx - benchW * 0.46, y + h * 0.62, benchW * 0.92, h * 0.22);
-
-        // Barra del bilanciere
-        const barY = y + h * 0.28;
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(x + 4, barY);
-        ctx.lineTo(x + w - 4, barY);
-        ctx.stroke();
-
-        // Dischi / Pesi laterali (sinistra e destra)
-        ctx.fillStyle = '#111827';
-        // Sinistra
-        ctx.fillRect(x + 8, barY - h * 0.14, w * 0.04, h * 0.28);
-        ctx.fillRect(x + 16, barY - h * 0.11, w * 0.03, h * 0.22);
-        // Destra
-        ctx.fillRect(x + w - 8 - w * 0.04, barY - h * 0.14, w * 0.04, h * 0.28);
-        ctx.fillRect(x + w - 16 - w * 0.03, barY - h * 0.11, w * 0.03, h * 0.22);
-        break;
-      } 
+            // Dischi / Pesi laterali (sinistra e destra)
+            ctx.fillStyle = '#111827';
+            // Sinistra
+            ctx.fillRect(x + 8, barY - h * 0.14, w * 0.04, h * 0.28);
+            ctx.fillRect(x + 16, barY - h * 0.11, w * 0.03, h * 0.22);
+            // Destra
+            ctx.fillRect(x + w - 8 - w * 0.04, barY - h * 0.14, w * 0.04, h * 0.28);
+            ctx.fillRect(x + w - 16 - w * 0.03, barY - h * 0.11, w * 0.03, h * 0.22);
+            break;
+        } 
         
         case 'bicycle': {
             ctx.save();
