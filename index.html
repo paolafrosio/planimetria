@@ -6885,12 +6885,12 @@ if (!this.isLocked(sel)) {
                 }
             });
 
-            if (nMinX >= nMaxX) { nMinX = lMinX + 30; nMaxX = lMaxX - 30; }
-            if (nMinY >= nMaxY) { nMinY = lMinY + 30; nMaxY = lMaxY - 30; }
+       const hasNetX = nMinX < nMaxX;
+const hasNetY = nMinY < nMaxY;
 
-            const lordW = lMaxX - lMinX, lordH = lMaxY - lMinY;
-            const netW = Math.max(0, nMaxX - nMinX), netH = Math.max(0, nMaxY - nMinY);
-
+const lordW = lMaxX - lMinX, lordH = lMaxY - lMinY;
+const netW = hasNetX ? (nMaxX - nMinX) : 0;
+const netH = hasNetY ? (nMaxY - nMinY) : 0;
             const drawDimLineH = (x1, x2, yRef, yLine, style, meta) => {
                 if (Math.abs(x2 - x1) < 15) return;
                 const dir = yLine < yRef ? -1 : 1;
@@ -6995,13 +6995,13 @@ if (!this.isLocked(sel)) {
                 }
             });
 
-            // Totali orizzontali (in alto)
-            if (netW > 40) drawDimLineH(nMinX, nMaxX, nMinY, lMinY - 46, 'net', { mode: 'stretch', axis: 'x', splitCoord: (nMinX + nMaxX) / 2 });
-            if (lordW > 40) drawDimLineH(lMinX, lMaxX, lMinY - 4, lMinY - 70, 'lord', { mode: 'stretch', axis: 'x', splitCoord: (lMinX + lMaxX) / 2 });
+         // Totali orizzontali (in alto)
+            if (hasNetX && netW > 40) drawDimLineH(nMinX, nMaxX, nMinY, lMinY - 46, 'net', { mode: 'stretch', axis: 'x', splitCoord: (nMinX + nMaxX) / 2 });
+            if (lordW > 40) drawDimLineH(lMinX, lMaxX, lMinY - 4, lMinY - (hasNetX ? 70 : 46), 'lord', { mode: 'stretch', axis: 'x', splitCoord: (lMinX + lMaxX) / 2 });
 
             // Totali verticali (a sinistra)
-            if (netH > 40) drawDimLineV(nMinY, nMaxY, nMinX, lMinX - 48, 'net', { mode: 'stretch', axis: 'y', splitCoord: (nMinY + nMaxY) / 2 });
-            if (lordH > 40) drawDimLineV(lMinY, lMaxY, lMinX - 4, lMinX - 72, 'lord', { mode: 'stretch', axis: 'y', splitCoord: (nMinY + nMaxY) / 2 });
+            if (hasNetY && netH > 40) drawDimLineV(nMinY, nMaxY, nMinX, lMinX - 48, 'net', { mode: 'stretch', axis: 'y', splitCoord: (nMinY + nMaxY) / 2 });
+            if (lordH > 40) drawDimLineV(lMinY, lMaxY, lMinX - 4, lMinX - (hasNetY ? 72 : 48), 'lord', { mode: 'stretch', axis: 'y', splitCoord: (lMinY + lMaxY) / 2 });
         }
 
         // 3. QUOTE FISSE PER I BALCONI (Larghezza e Profondità sempre visibili)
