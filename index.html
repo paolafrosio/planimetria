@@ -4742,6 +4742,7 @@ rotateSelected(delta) {
 
     flipOpening(mode) {
         if (!this.selected || this.selected.type !== 'opening') return;
+                if (this.isLocked(this.getSelectedItem())) return this.showToast('Elemento bloccato 🔒');
         const op = this.plan.openings.find(x => x.id === this.selected.id);
         if (!op) return;
         if (mode === 'swing') op.swing = (op.swing || 1) * -1;
@@ -4753,6 +4754,7 @@ rotateSelected(delta) {
     toggleDoubleDoor() {
         const op = this.selected?.type === 'opening' && this.plan.openings.find(x => x.id === this.selected.id);
         if (!op || (op.type !== 'door' && op.type !== 'french_window')) return;
+        if (this.isLocked(op)) return this.showToast('Elemento bloccato 🔒');
         op.double = !op.double;
         op.width = op.double ? Math.max(op.width, 140) : Math.min(op.width, 100);
         this.saveState();
@@ -4762,6 +4764,7 @@ rotateSelected(delta) {
 
     snapFurnitureToNearestWall() {
         if (!this.selected || this.selected.type !== 'furniture') return;
+        if (this.isLocked(f)) return this.showToast('Elemento bloccato 🔒');
         const f = this.plan.furniture.find(x => x.id === this.selected.id);
         if (!f || !this.plan.walls.length) return;
 
@@ -4800,6 +4803,7 @@ rotateSelected(delta) {
 
     alignSelectedFurniture(axis) {
         if (!this.selected || this.selected.type !== 'furniture') return;
+        if (this.isLocked(f)) return this.showToast('Elemento bloccato 🔒');
         const f = this.plan.furniture.find(x => x.id === this.selected.id);
         if (!f) return;
         const room = this.detectedRooms.find(r => this.pointInPolygon({ x: f.x, y: f.y }, r.points));
@@ -4911,6 +4915,7 @@ rotateSelected(delta) {
 
     updateSelectedFurnitureMaterial(mat) {
         if (!this.selected || this.selected.type !== 'furniture') return;
+        if (this.isLocked(f)) return this.showToast('Elemento bloccato 🔒');
         const f = this.plan.furniture.find(x => x.id === this.selected.id);
         if (!f) return;
         f.material = mat;
