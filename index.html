@@ -354,18 +354,16 @@
                 </div>
 
                 <!-- Sezione Rotazione (Arredi) -->
-                <div id="propRotationGroup" class="space-y-2 pt-2 border-t border-slate-100">
-                    <label class="block font-semibold text-slate-600">Rotazione (°)</label>
-                    <div class="flex items-center gap-2">
-                        <input type="range" id="propRotationRange" min="0" max="360" step="15" oninput="app.updateSelectedProp('rotation', parseFloat(this.value))" class="flex-1 accent-blue-600">
-                        <input type="number" id="propRotation" min="0" max="360" onchange="app.updateSelectedProp('rotation', parseFloat(this.value))"
-                            class="w-16 border border-slate-200 rounded-lg px-2 py-1 font-mono-num text-center">
-                    </div>
-                    <div class="flex gap-1.5 pt-1">
-                        <button onclick="app.rotateSelected(-90)" class="flex-1 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg font-medium text-slate-700">↺ -90°</button>
-                        <button onclick="app.rotateSelected(90)" class="flex-1 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-lg font-medium text-slate-700">↻ +90°</button>
-                    </div>
-                </div>
+     <div id="propRotationGroup" class="space-y-1.5 pt-2 border-t border-slate-100">
+    <label class="block font-semibold text-slate-600">Rotazione (°)</label>
+    <div class="flex items-center gap-1.5">
+        <button onclick="app.rotateSelected(-90)" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg font-medium text-slate-700" title="Ruota di -90°">↺</button>
+        <input type="range" id="propRotationRange" min="0" max="360" step="15" oninput="app.updateSelectedProp('rotation', parseFloat(this.value))" class="flex-1 min-w-0 accent-blue-600">
+        <button onclick="app.rotateSelected(90)" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg font-medium text-slate-700" title="Ruota di +90°">↻</button>
+        <input type="number" id="propRotation" min="0" max="360" onchange="app.updateSelectedProp('rotation', parseFloat(this.value))"
+            class="w-14 border border-slate-200 rounded-lg px-1.5 py-1 font-mono-num text-center">
+    </div>
+</div>
 
                 <!-- Sezione Rivestimento / Materiale Universale Arredi -->
                 <div id="propFurnitureMaterialGroup" class="hidden space-y-2.5 pt-2 border-t border-slate-100">
