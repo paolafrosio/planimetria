@@ -5384,10 +5384,10 @@ if (e.code === 'Space') {
     this.setTool('select');
     this.clearSelection();
 }
-            if ((e.key === 'Delete' || e.key === 'Backspace') && this.selected) {
-                e.preventDefault();
-                this.deleteSelected();
-            }
+if ((e.key === 'Delete' || e.key === 'Backspace') && this.selected && this.tool === 'select') {
+    e.preventDefault();
+    this.deleteSelected();
+}
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); this.undo(); }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); this.redo(); }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); this.copySelected(); return; }
