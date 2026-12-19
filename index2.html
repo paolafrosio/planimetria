@@ -4309,14 +4309,12 @@ isLocked(item) {
     if (!item) return false;
     if (item.locked) return true;
     if (this.layerLocks) {
-        const type = this.selected?.type;
         if (this.plan.furniture.includes(item)) {
             return this.isStructuralItem(item.type) ? !!this.layerLocks.structure : !!this.layerLocks.furniture;
         }
         if (this.plan.walls.includes(item) || this.plan.openings.includes(item) || this.plan.labels.includes(item)) {
             return !!this.layerLocks.structure;
         }
-        if (type === 'room') return !!this.layerLocks.structure;
     }
     return false;
 }
