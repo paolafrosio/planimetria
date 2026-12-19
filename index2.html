@@ -2614,10 +2614,12 @@ case 'tree': {
 
     // 1. Ombra morbida proiettata sul prato (in basso a destra)
     ctx.save();
-    ctx.fillStyle = 'rgba(8, 22, 10, 0.45)';
+    const sg = ctx.createRadialGradient(r * 0.16, r * 0.18, r * 0.45, r * 0.16, r * 0.18, r * 1.05);
+    sg.addColorStop(0, 'rgba(8, 22, 10, 0.45)');
+    sg.addColorStop(1, 'rgba(8, 22, 10, 0)');
+    ctx.fillStyle = sg;
     ctx.beginPath();
-    ctx.ellipse(r * 0.16, r * 0.18, r * 0.90, r * 0.87, 0, 0, Math.PI * 2);
-    ctx.filter = 'blur(8px)';
+    ctx.arc(r * 0.16, r * 0.18, r * 1.05, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
@@ -2780,10 +2782,12 @@ case 'outdoor_shrub': {
 
     // 1. Ombra morbida e più ravvicinata (essendo più basso dell'albero)
     ctx.save();
-    ctx.fillStyle = 'rgba(8, 22, 10, 0.42)';
+    const sg = ctx.createRadialGradient(-r * 0.11, -r * 0.12, r * 0.4, r * 0.11, r * 0.12, r * 1.0);
+    sg.addColorStop(0, 'rgba(8, 22, 10, 0.42)');
+    sg.addColorStop(1, 'rgba(8, 22, 10, 0)');
+    ctx.fillStyle = sg;
     ctx.beginPath();
-ctx.ellipse(-r * 0.11, -r * 0.12, r * 0.90, r * 0.87, 0, 0, Math.PI * 2);
-    ctx.filter = 'blur(5px)';
+    ctx.arc(-r * 0.11, -r * 0.12, r * 1.0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
