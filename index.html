@@ -169,10 +169,53 @@
         <span class="hidden sm:inline">Livelli</span>
     </button>
 
-    <div id="layersMenu" class="hidden absolute right-0 mt-1.5 w-60 bg-white rounded-xl shadow-xl border border-slate-200 py-2 z-50 text-xs">
+<div id="layersMenu" class="hidden absolute right-0 mt-1.5 w-64 bg-white rounded-xl shadow-xl border border-slate-200 py-2 z-50 text-xs">
         <div class="px-3 pb-1.5 mb-1 border-b border-slate-100 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Visibilità Livelli
+            Visibilità & Blocco Livelli
         </div>
+
+        <!-- Struttura & Esterni -->
+        <div id="layerRow_structure" class="px-2 py-1 hover:bg-slate-50 flex items-center justify-between gap-1 transition">
+            <button id="layerBtn_structure" onclick="app.toggleLayer('structure')" class="flex-1 px-1 py-1 text-left flex items-center gap-2 font-medium text-slate-700 rounded-md transition">
+                <span class="w-2.5 h-2.5 rounded-sm bg-slate-700 shrink-0"></span>
+                <span>Struttura & Esterni</span>
+            </button>
+            <div class="flex items-center gap-0.5">
+                <button id="layerLock_structure" onclick="app.toggleLayerLock('structure')" class="p-1.5 rounded-md hover:bg-slate-200/70 transition" title="Blocca / Sblocca livello Struttura"></button>
+                <button onclick="app.toggleLayer('structure')" class="p-1.5 rounded-md hover:bg-slate-200/70 transition" title="Mostra / Nascondi livello Struttura">
+                    <span class="layer-eye block text-blue-600"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Arredi -->
+        <div id="layerRow_furniture" class="px-2 py-1 hover:bg-slate-50 flex items-center justify-between gap-1 transition">
+            <button id="layerBtn_furniture" onclick="app.toggleLayer('furniture')" class="flex-1 px-1 py-1 text-left flex items-center gap-2 font-medium text-slate-700 rounded-md transition">
+                <span class="w-2.5 h-2.5 rounded-sm bg-amber-500 shrink-0"></span>
+                <span>Arredi</span>
+            </button>
+            <div class="flex items-center gap-0.5">
+                <button id="layerLock_furniture" onclick="app.toggleLayerLock('furniture')" class="p-1.5 rounded-md hover:bg-slate-200/70 transition" title="Blocca / Sblocca livello Arredi"></button>
+                <button onclick="app.toggleLayer('furniture')" class="p-1.5 rounded-md hover:bg-slate-200/70 transition" title="Mostra / Nascondi livello Arredi">
+                    <span class="layer-eye block text-blue-600"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Misure / Quote (solo visibilità) -->
+        <div id="layerRow_dimensions" class="px-2 py-1 hover:bg-slate-50 flex items-center justify-between gap-1 transition">
+            <button id="layerBtn_dimensions" onclick="app.toggleLayer('dimensions')" class="flex-1 px-1 py-1 text-left flex items-center gap-2 font-medium text-slate-700 rounded-md transition">
+                <span class="w-2.5 h-2.5 rounded-sm bg-blue-600 shrink-0"></span>
+                <span>Misure / Quote</span>
+            </button>
+            <div class="flex items-center gap-0.5">
+                <span class="w-7"></span>
+                <button onclick="app.toggleLayer('dimensions')" class="p-1.5 rounded-md hover:bg-slate-200/70 transition" title="Mostra / Nascondi Misure">
+                    <span class="layer-eye block text-blue-600"></span>
+                </button>
+            </div>
+        </div>
+    </div>
         <button id="layerBtn_structure" onclick="app.toggleLayer('structure')" class="w-full px-3 py-2 text-left hover:bg-slate-50 flex items-center justify-between gap-2 transition">
             <span class="flex items-center gap-2 font-medium text-slate-700">
                 <span class="w-2.5 h-2.5 rounded-sm bg-slate-700"></span>
@@ -3073,6 +3116,10 @@ class FloorPlanApp {
     furniture: true,
     dimensions: true
 };
+        this.layerLocks = {
+            structure: false,
+            furniture: false
+        };
         this.activeCategory = 'all';
         this.searchQuery = '';
 
@@ -4199,20 +4246,39 @@ isStructuralItem(type) {
         this.toggleLayer('dimensions');
     }
 
+    toggleLayerLock(name) {
+        if (!(name in this.layerLocks)) return;
+        this.layerLocks[name] = !this.layerLocks[name];
+        this.updateLayersUI();
+        this.updateInspector();
+        this.render();
+        const label = name === 'structure' ? 'Struttura & Esterni' : 'Arredi';
+        this.showToast(this.layerLocks[name] ? `Livello ${label} bloccato 🔒` : `Livello ${label} sbloccato 🔓`);
+    }
+
     updateLayersUI() {
         const eyeOpen = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>`;
         const eyeClosed = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>`;
+        const lockClosed = `<svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V7a4 4 0 018 0v4"/></svg>`;
+        const lockOpen = `<svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V7a4 4 0 017.5-2"/></svg>`;
 
         ['structure', 'furniture', 'dimensions'].forEach(key => {
-            const btn = document.getElementById(`layerBtn_${key}`);
-            if (!btn) return;
+            const row = document.getElementById(`layerRow_${key}`);
+            if (!row) return;
             const active = this.layers[key];
-            const eyeSpan = btn.querySelector('.layer-eye');
+            const eyeSpan = row.querySelector('.layer-eye');
             if (eyeSpan) {
                 eyeSpan.innerHTML = active ? eyeOpen : eyeClosed;
-                eyeSpan.className = active ? 'layer-eye text-blue-600' : 'layer-eye text-slate-300';
+                eyeSpan.className = active ? 'layer-eye block text-blue-600' : 'layer-eye block text-slate-300';
             }
-            btn.classList.toggle('opacity-55', !active);
+            row.classList.toggle('opacity-55', !active);
+
+            const lockBtn = document.getElementById(`layerLock_${key}`);
+            if (lockBtn) {
+                const locked = !!this.layerLocks[key];
+                lockBtn.innerHTML = locked ? lockClosed : lockOpen;
+                lockBtn.classList.toggle('bg-amber-50', locked);
+            }
         });
     }
 
@@ -4246,7 +4312,19 @@ getSelectedItem() {
 }
 
 isLocked(item) {
-    return !!(item && item.locked);
+    if (!item) return false;
+    if (item.locked) return true;
+    if (this.layerLocks) {
+        const type = this.selected?.type;
+        if (this.plan.furniture.includes(item)) {
+            return this.isStructuralItem(item.type) ? !!this.layerLocks.structure : !!this.layerLocks.furniture;
+        }
+        if (this.plan.walls.includes(item) || this.plan.openings.includes(item) || this.plan.labels.includes(item)) {
+            return !!this.layerLocks.structure;
+        }
+        if (type === 'room') return !!this.layerLocks.structure;
+    }
+    return false;
 }
 
 toggleLockSelected() {
@@ -6909,6 +6987,10 @@ if (!this.isLocked(sel)) {
             }
         }
         if (!hit) return;
+        if (this.layerLocks?.structure) {
+            this.showToast('Livello Struttura bloccato 🔒');
+            return;
+        }
 
         e.stopImmediatePropagation();
 
