@@ -595,7 +595,6 @@ const FURNITURE_CATALOG = [
     { id: 'double_bed', name: 'Letto Matrimoniale', cat: 'bedroom', w: 170, d: 210 },
     { id: 'single_bed', name: 'Letto Singolo', cat: 'bedroom', w: 100, d: 205 },
     { id: 'wardrobe', name: 'Armadio 4 Ante', cat: 'bedroom', w: 200, d: 60 },
-    { id: 'walkin_closet', name: 'Cabina Armadio', cat: 'bedroom', w: 220, d: 140 },
     { id: 'nightstand', name: 'Comodino', cat: 'bedroom', w: 50, d: 42 },
     { id: 'desk', name: 'Scrivania Studio', cat: 'bedroom', w: 140, d: 70 },
     // CUCINA
@@ -620,8 +619,9 @@ const FURNITURE_CATALOG = [
     { id: 'outdoor_tree', name: 'Alberello', cat: 'outdoor', w: 130, d: 130 },
     { id: 'outdoor_shrub', name: 'Arbusto / Siepe', cat: 'outdoor', w: 80, d: 80 },
     { id: 'outdoor_lounger', name: 'Lettino Prendisole', cat: 'outdoor', w: 75, d: 195 },
-    { id: 'outdoor_table', name: 'Tavolo Esterno 4p', cat: 'outdoor', w: 110, d: 110 },
+{ id: 'outdoor_table', name: 'Tavolo Esterno 8p', cat: 'outdoor', w: 165, d: 165 }, 
     { id: 'bbq', name: 'Barbecue', cat: 'outdoor', w: 110, d: 55 },
+    { id: 'car', name: 'Auto', cat: 'outdoor', w: 450, d: 185 },
     // ACCESSORI, LUCI & DECOR
     { id: 'floor_lamp', name: 'Lampada da Terra', cat: 'decor', w: 45, d: 45 },
     { id: 'table_lamp', name: 'Abat-jour / Luce', cat: 'decor', w: 32, d: 32 },
@@ -1677,33 +1677,12 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             ctx.stroke();
             break;
         }
-        case 'walkin_closet': {
-            ctx.fillStyle = materialFill || '#fef3c7';
-            const wingD = Math.min(50, d * 0.36);
-            const sideW = Math.min(50, w * 0.24);
-            ctx.fillRect(-hw, -hd, w, wingD);
-            ctx.strokeRect(-hw, -hd, w, wingD);
-            ctx.fillRect(-hw, -hd + wingD, sideW, d - wingD);
-            ctx.strokeRect(-hw, -hd + wingD, sideW, d - wingD);
-            ctx.fillRect(hw - sideW, -hd + wingD, sideW, d - wingD);
-            ctx.strokeRect(hw - sideW, -hd + wingD, sideW, d - wingD);
-            ctx.shadowColor = 'transparent';
-            ctx.strokeStyle = '#64748b';
-            ctx.setLineDash([4, 3]);
-            ctx.beginPath();
-            ctx.moveTo(-hw + 8, -hd + wingD * 0.5);
-            ctx.lineTo(hw - 8, -hd + wingD * 0.5);
-            ctx.moveTo(-hw + sideW * 0.5, -hd + wingD);
-            ctx.lineTo(-hw + sideW * 0.5, hd - 8);
-            ctx.moveTo(hw - sideW * 0.5, -hd + wingD);
-            ctx.lineTo(hw - sideW * 0.5, hd - 8);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            break;
-        }
-        case 'kitchen_L': {
+
+case 'kitchen_L': {
             const cD = Math.min(65, d * 0.38);
             const sideW = Math.min(65, w * 0.32);
+
+            // Piano della cucina ad L
             ctx.fillStyle = materialFill || '#f1f5f9';
             ctx.beginPath();
             ctx.moveTo(-hw, -hd);
@@ -1716,15 +1695,57 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             ctx.fill();
             ctx.stroke();
             ctx.shadowColor = 'transparent';
+
+            // 1. Lavello Cucina (sul lato orizzontale in alto)
+            const sinkW = Math.min(85, w * 0.42);
+            const sinkD = cD;
+            const sinkCX = Math.max(-hw + sideW + sinkW / 2 + 10, w * 0.14);
+            const sinkCY = -hd + cD / 2;
+
+            ctx.save();
+            ctx.translate(sinkCX, sinkCY);
             ctx.fillStyle = '#e2e8f0';
-            ctx.strokeStyle = strokeSoft;
+            ctx.strokeStyle = strokeMain;
             ctx.beginPath();
-            ctx.roundRect(10, -hd + 10, 44, cD - 18, 4);
-            ctx.fill(); ctx.stroke();
+            ctx.roundRect(-sinkW / 2 + 8, -sinkD / 2 + 10, sinkW * 0.45, sinkD - 18, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.strokeStyle = strokeSoft;
+            for (let i = 0; i < 4; i++) {
+                const gx = 6 + i * ((sinkW * 0.4) / 4);
+                ctx.beginPath();
+                ctx.moveTo(gx, -sinkD / 2 + 12);
+                ctx.lineTo(gx, sinkD / 2 - 10);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            ctx.arc(-sinkW * 0.2, -sinkD / 2 + 7, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 2. Piano Cottura 4F (sul lato verticale a sinistra)
+            const stoveW = sideW;
+            const stoveD = Math.min(60, Math.max(46, d - cD - 24));
+            const stoveCX = -hw + sideW / 2;
+            const stoveCY = -hd + cD + (d - cD) / 2;
+
+            ctx.save();
+            ctx.translate(stoveCX, stoveCY);
             ctx.fillStyle = '#1e293b';
             ctx.beginPath();
-            ctx.roundRect(-hw + 10, 12, sideW - 18, 52, 4);
+            ctx.roundRect(-stoveW / 2 + 6, -stoveD / 2 + 6, stoveW - 12, stoveD - 12, 4);
             ctx.fill();
+            const bx = [-stoveW * 0.22, stoveW * 0.22];
+            const by = [-stoveD * 0.2, stoveD * 0.2];
+            bx.forEach((x, xi) => by.forEach((y, yi) => {
+                ctx.strokeStyle = '#94a3b8';
+                ctx.beginPath();
+                ctx.arc(x, y, (xi + yi) % 2 === 0 ? 8.5 : 6, 0, Math.PI * 2);
+                ctx.stroke();
+            }));
+            ctx.restore();
+
             break;
         }
 
@@ -1787,37 +1808,355 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             break;
         }
         case 'outdoor_table': {
-            const r = Math.min(hw, hd) * 0.72;
-            const drawChairTop = (cx, cy, rotRad) => {
+            ctx.save();
+            ctx.shadowColor = 'transparent';
+
+            // Funzione per disegnare una sedia da esterno con braccioli in legno e tessuto grigio
+            const drawOutdoorChair = (cx, cy, rotRad) => {
                 ctx.save();
                 ctx.translate(cx, cy);
                 ctx.rotate(rotRad);
-                ctx.fillStyle = upSeat;
+
+                const cw = 36;
+                const cd = 32;
+                const armW = 5;
+
+                // Braccioli laterali in legno
+                ctx.fillStyle = '#c49a6c';
                 ctx.strokeStyle = strokeMain;
+                ctx.lineWidth = 1.1;
                 ctx.beginPath();
-                ctx.roundRect(-16, -12, 32, 24, 5);
+                ctx.roundRect(-cw / 2, -cd / 2 + 2, armW, cd - 2, 1.5);
+                ctx.roundRect(cw / 2 - armW, -cd / 2 + 2, armW, cd - 2, 1.5);
                 ctx.fill();
                 ctx.stroke();
+
+                // Seduta in tessuto grigio (leggermente incassata tra i braccioli)
+                ctx.fillStyle = '#9ca3af';
+                ctx.beginPath();
+                ctx.roundRect(-cw / 2 + armW, -cd / 2 + 7, cw - armW * 2, cd - 8, 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Schienale superiore in tessuto grigio più chiaro
+                ctx.fillStyle = '#aeb4bd';
+                ctx.beginPath();
+                ctx.roundRect(-cw / 2 + armW - 1, -cd / 2, cw - armW * 2 + 2, 9, 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Piega/cucitura leggera sullo schienale
+                ctx.strokeStyle = '#6b7280';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(-cw / 2 + armW + 2, -cd / 2 + 8);
+                ctx.lineTo(cw / 2 - armW - 2, -cd / 2 + 8);
+                ctx.stroke();
+
                 ctx.restore();
             };
-            ctx.shadowColor = 'transparent';
-            drawChairTop(0, -r - 8, 0);
-            drawChairTop(0, r + 8, Math.PI);
-            drawChairTop(-r - 8, 0, -Math.PI / 2);
-            drawChairTop(r + 8, 0, Math.PI / 2);
 
-            ctx.fillStyle = materialFill || '#d4b48c';
+            // Posizione delle 2 sedie per ogni lato (8 totali)
+            const tableW = w * 0.66;
+            const tableD = d * 0.66;
+            const tw = tableW / 2;
+            const td = tableD / 2;
+            const offX = tableW * 0.24;
+            const offY = tableD * 0.24;
+            const chairGap = 15;
+
+            // Alto (2 sedie)
+            drawOutdoorChair(-offX, -td - chairGap, 0);
+            drawOutdoorChair(offX, -td - chairGap, 0);
+            // Basso (2 sedie)
+            drawOutdoorChair(-offX, td + chairGap, Math.PI);
+            drawOutdoorChair(offX, td + chairGap, Math.PI);
+            // Sinistra (2 sedie)
+            drawOutdoorChair(-tw - chairGap, -offY, -Math.PI / 2);
+            drawOutdoorChair(-tw - chairGap, offY, -Math.PI / 2);
+            // Destra (2 sedie)
+            drawOutdoorChair(tw + chairGap, -offY, Math.PI / 2);
+            drawOutdoorChair(tw + chairGap, offY, Math.PI / 2);
+
+            // Ombra del piano del tavolo
+            ctx.shadowColor = isSelected ? 'rgba(37, 99, 235, 0.28)' : 'rgba(15, 23, 42, 0.16)';
+            ctx.shadowBlur = isSelected ? 12 : 6;
+            ctx.shadowOffsetY = 2;
+
+            // Cornice esterna del tavolo in legno
+            const baseWood = materialFill || '#b8926a';
+            ctx.fillStyle = baseWood;
             ctx.strokeStyle = strokeMain;
+            ctx.lineWidth = isSelected ? 2 : 1.4;
             ctx.beginPath();
-            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.rect(-tw, -td, tableW, tableD);
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = '#475569';
-            ctx.beginPath();
-            ctx.arc(0, 0, 5, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.shadowColor = 'transparent';
+
+            // Doghe interne verticali in legno
+            const frameT = 5;
+            const innerX = -tw + frameT;
+            const innerY = -td + frameT;
+            const innerW = tableW - frameT * 2;
+            const innerD = tableD - frameT * 2;
+            const planks = 9;
+            const plankW = innerW / planks;
+
+            for (let i = 0; i < planks; i++) {
+                const px = innerX + i * plankW;
+                // Alterna leggermente la tonalità tra le doghe per un effetto naturale
+                ctx.fillStyle = materialFill
+                    ? (i % 2 === 0 ? materialFill : shadeColor(materialFill, -8))
+                    : (i % 2 === 0 ? '#c49d74' : '#b58d63');
+                ctx.fillRect(px, innerY, plankW, innerD);
+
+                // Fuga scura tra le doghe
+                ctx.strokeStyle = 'rgba(62, 42, 22, 0.55)';
+                ctx.lineWidth = 0.9;
+                ctx.strokeRect(px, innerY, plankW, innerD);
+            }
+
+            // Bordo interno cornice
+            ctx.strokeStyle = 'rgba(62, 42, 22, 0.7)';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(innerX, innerY, innerW, innerD);
+
+            ctx.restore();
             break;
         }
+case 'car': {
+            ctx.save();
+            // Scala il disegno da una griglia normalizzata (450 x 185) alle dimensioni reali w x d
+            ctx.scale(w / 450, d / 185);
+
+            const bodyColor = (typeof materialFill === 'string' && materialFill) ? materialFill : '#2563eb';
+            const roofColor = (typeof materialFill === 'string' && materialFill) ? shadeColor(materialFill, 18) : '#3b82f6';
+            const darkEdge = '#1e293b';
+            const glassColor = '#272f3b';
+
+            // 1. Specchietti laterali (sopra e sotto)
+            ctx.fillStyle = bodyColor;
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 2;
+            // Superiore
+            ctx.beginPath();
+            ctx.moveTo(-78, -76);
+            ctx.lineTo(-68, -104);
+            ctx.lineTo(-56, -102);
+            ctx.lineTo(-58, -76);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Inferiore
+            ctx.beginPath();
+            ctx.moveTo(-78, 76);
+            ctx.lineTo(-68, 104);
+            ctx.lineTo(-56, 102);
+            ctx.lineTo(-58, 76);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 2. Carrozzeria SUV / Station Wagon (frontale a sinistra, coda squadrata a destra)
+            ctx.fillStyle = bodyColor;
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(-218, 0);
+            ctx.bezierCurveTo(-218, -52, -206, -78, -162, -80);
+            ctx.lineTo(155, -80);
+            ctx.quadraticCurveTo(210, -80, 214, -52);
+            ctx.lineTo(214, 52);
+            ctx.quadraticCurveTo(210, 80, 155, 80);
+            ctx.lineTo(-162, 80);
+            ctx.bezierCurveTo(-206, 78, -218, 52, -218, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.shadowColor = 'transparent';
+
+            // 3. Fari anteriori sottili sugli angoli (sinistra)
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-206, -42);
+            ctx.quadraticCurveTo(-202, -68, -172, -74);
+            ctx.lineTo(-168, -66);
+            ctx.quadraticCurveTo(-194, -60, -198, -40);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(-206, 42);
+            ctx.quadraticCurveTo(-202, 68, -172, 74);
+            ctx.lineTo(-168, 66);
+            ctx.quadraticCurveTo(-194, 60, -198, 40);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 4. Calandra a doppio rene e stemma frontale
+            ctx.fillStyle = '#334155';
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(-216, -28, 7, 22, 3);
+            ctx.roundRect(-216, 6, 7, 22, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            // Stemma tondo
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(-206, 0, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-206, -5.5); ctx.lineTo(-206, 5.5);
+            ctx.moveTo(-211.5, 0); ctx.lineTo(-200.5, 0);
+            ctx.stroke();
+
+            // 5. Nervature e due prese d'aria sul cofano
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-195, -24); ctx.lineTo(-110, -48);
+            ctx.moveTo(-195, 24);  ctx.lineTo(-110, 48);
+            ctx.moveTo(-192, -10); ctx.lineTo(-108, -18);
+            ctx.moveTo(-192, 10);  ctx.lineTo(-108, 18);
+            ctx.stroke();
+
+            // Prese d'aria rettangolari sul cofano
+            [-32, 32].forEach(vy => {
+                ctx.fillStyle = shadeColor(bodyColor, -28);
+                ctx.strokeStyle = darkEdge;
+                ctx.lineWidth = 1.3;
+                ctx.beginPath();
+                ctx.roundRect(-146, vy - 7, 36, 14, 3);
+                ctx.fill();
+                ctx.stroke();
+                // Lamelle
+                ctx.lineWidth = 1;
+                for (let lx = -140; lx <= -116; lx += 6) {
+                    ctx.beginPath();
+                    ctx.moveTo(lx, vy - 6);
+                    ctx.lineTo(lx, vy + 6);
+                    ctx.stroke();
+                }
+            });
+
+            // 6. Parabrezza anteriore ampio
+            ctx.fillStyle = glassColor;
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-104, -64);
+            ctx.quadraticCurveTo(-112, 0, -104, 64);
+            ctx.lineTo(-46, 56);
+            ctx.quadraticCurveTo(-50, 0, -46, -56);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Riflessi sul parabrezza
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-94, -42); ctx.lineTo(-60, -18);
+            ctx.moveTo(-92, -26); ctx.lineTo(-66, -6);
+            ctx.moveTo(-88, 22);  ctx.lineTo(-60, 42);
+            ctx.stroke();
+
+            // 7. Finestrini laterali (3 per lato come nel disegno)
+            const drawSideWindows = (sign) => {
+                ctx.fillStyle = glassColor;
+                ctx.strokeStyle = darkEdge;
+                ctx.lineWidth = 1.4;
+
+                // Finestrino anteriore
+                ctx.beginPath();
+                ctx.moveTo(-66, sign * 67);
+                ctx.lineTo(24, sign * 69);
+                ctx.lineTo(18, sign * 56);
+                ctx.lineTo(-46, sign * 55);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Finestrino centrale
+                ctx.beginPath();
+                ctx.moveTo(32, sign * 69);
+                ctx.lineTo(110, sign * 67);
+                ctx.lineTo(104, sign * 56);
+                ctx.lineTo(26, sign * 56);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Terzo finestrino posteriore
+                ctx.beginPath();
+                ctx.moveTo(118, sign * 67);
+                ctx.lineTo(176, sign * 62);
+                ctx.lineTo(168, sign * 53);
+                ctx.lineTo(112, sign * 55);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            };
+            drawSideWindows(-1);
+            drawSideWindows(1);
+
+            // 8. Lunotto posteriore rettangolare (coda squadrata)
+            ctx.fillStyle = glassColor;
+            ctx.strokeStyle = darkEdge;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(148, -54);
+            ctx.lineTo(192, -52);
+            ctx.quadraticCurveTo(200, 0, 192, 52);
+            ctx.lineTo(148, 54);
+            ctx.quadraticCurveTo(152, 0, 148, -54);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Riflesso sul lunotto
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(160, -34); ctx.lineTo(186, -12);
+            ctx.moveTo(162, 16);  ctx.lineTo(184, 34);
+            ctx.stroke();
+
+            // 9. Tetto lungo e piatto (più chiaro con leggera sfumatura)
+            ctx.fillStyle = roofColor;
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-46, -54);
+            ctx.lineTo(146, -54);
+            ctx.quadraticCurveTo(152, 0, 146, 54);
+            ctx.lineTo(-46, 54);
+            ctx.quadraticCurveTo(-50, 0, -46, -54);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Leggero riflesso diagonale sul tetto
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+            ctx.lineWidth = 14;
+            ctx.beginPath();
+            ctx.moveTo(-10, 42); ctx.lineTo(80, -42);
+            ctx.stroke();
+
+            ctx.restore();
+            break;
+        }
+            
         case 'bbq': {
             ctx.fillStyle = materialFill || '#334155';
             ctx.beginPath();
@@ -1837,45 +2176,44 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
             }
             break;
         }
-       case 'outdoor_tiles': {
-    ctx.shadowColor = 'transparent';
-    if (materialFill && typeof materialFill === 'object' && materialFill.pattern) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(-hw, -hd, w, d);
-        ctx.clip();
-        ctx.rotate((materialFill.angle * Math.PI) / 180);
-        const sc = (materialFill.scale || 100) / 100;
-        ctx.scale(sc, sc);
-        ctx.fillStyle = materialFill.pattern;
-        const span = Math.max(w, d, 3000) / sc;
-        ctx.fillRect(-span, -span, span * 2, span * 2);
-        ctx.restore();
-    } else {
-        ctx.fillStyle = (typeof materialFill === 'string' ? materialFill : null) || '#f8fafc';
-        ctx.fillRect(-hw, -hd, w, d);
+case 'outdoor_tiles': {
+            ctx.shadowColor = 'transparent';
+            if (materialFill && typeof materialFill === 'object' && materialFill.pattern) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(-hw, -hd, w, d);
+                ctx.clip();
+                ctx.rotate((materialFill.angle * Math.PI) / 180);
+                const sc = (materialFill.scale || 100) / 100;
+                ctx.scale(sc, sc);
+                ctx.fillStyle = materialFill.pattern;
+                const span = Math.max(w, d, 3000) / sc;
+                ctx.fillRect(-span, -span, span * 2, span * 2);
+                ctx.restore();
+            } else if (typeof materialFill === 'string' && materialFill) {
+                ctx.fillStyle = materialFill;
+                ctx.fillRect(-hw, -hd, w, d);
+            } else if (window.app?.floorPatterns?.outdoor_stones) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(-hw, -hd, w, d);
+                ctx.clip();
+                ctx.fillStyle = window.app.floorPatterns.outdoor_stones;
+                ctx.fillRect(-hw, -hd, w, d);
+                ctx.restore();
+            } else {
+                // Fallback rapido per le miniature del catalogo
+                ctx.fillStyle = '#d2c9ba';
+                ctx.fillRect(-hw, -hd, w, d);
+            }
 
-        // Griglia piastrelle standard 50x50 cm
-        ctx.strokeStyle = '#cbd5e1';
-        ctx.lineWidth = 1;
-        const step = 50;
-        ctx.beginPath();
-        for (let x = -hw + step; x < hw; x += step) {
-            ctx.moveTo(x, -hd); ctx.lineTo(x, hd);
+            // Bordo perimetrale
+            ctx.strokeStyle = isSelected ? '#2563eb' : '#78716c';
+            ctx.lineWidth = isSelected ? 2 : 1.5;
+            ctx.strokeRect(-hw, -hd, w, d);
+            break;
         }
-        for (let y = -hd + step; y < hd; y += step) {
-            ctx.moveTo(-hw, y); ctx.lineTo(hw, y);
-        }
-        ctx.stroke();
-    }
-
-    // Bordo perimetrale
-    ctx.strokeStyle = isSelected ? '#2563eb' : '#94a3b8';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(-hw, -hd, w, d);
-    break;
-}
-   case 'outdoor_grass': {
+case 'outdoor_grass': {
     ctx.save();
     ctx.shadowColor = 'transparent';
 
@@ -1886,78 +2224,23 @@ function drawFurnitureSymbol(ctx, type, w, d, isSelected = false, materialFill =
     if (materialFill && typeof materialFill !== 'string') {
         ctx.fillStyle = materialFill;
         ctx.fillRect(-hw, -hd, w, d);
-    } else {
-        if (typeof materialFill === 'string' && materialFill) {
-            ctx.fillStyle = materialFill;
-        } else {
-            const bgGrad = ctx.createLinearGradient(-hw, -hd, hw, hd);
-            bgGrad.addColorStop(0, '#65c446');
-            bgGrad.addColorStop(0.5, '#48a832');
-            bgGrad.addColorStop(1, '#348e22');
-            ctx.fillStyle = bgGrad;
-        }
+    } else if (typeof materialFill === 'string' && materialFill) {
+        ctx.fillStyle = materialFill;
         ctx.fillRect(-hw, -hd, w, d);
-
-        const hash = (n) => {
-            const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-            return x - Math.floor(x);
-        };
-
-        const patchStep = 90;
-        let pIdx = 1;
-        for (let x = -hw; x < hw + patchStep; x += patchStep) {
-            for (let y = -hd; y < hd + patchStep; y += patchStep) {
-                const h1 = hash(pIdx++);
-                const h2 = hash(pIdx++);
-                const px = x + (h1 - 0.5) * 40;
-                const py = y + (h2 - 0.5) * 40;
-                const pr = 35 + h1 * 45;
-
-                ctx.beginPath();
-                ctx.arc(px, py, pr, 0, Math.PI * 2);
-                ctx.fillStyle = h2 > 0.5
-                    ? 'rgba(220, 252, 231, 0.28)'
-                    : 'rgba(22, 163, 74, 0.12)';
-                ctx.fill();
-            }
-        }
-
-        ctx.strokeStyle = 'rgba(21, 128, 61, 0.42)';
-        ctx.lineWidth = 1.1;
-        ctx.lineCap = 'round';
-
-        const tuftStep = 34;
-        let tIdx = 100;
-        ctx.beginPath();
-        for (let x = -hw + 12; x < hw - 8; x += tuftStep) {
-            for (let y = -hd + 14; y < hd - 8; y += tuftStep) {
-                const r1 = hash(tIdx++);
-                const r2 = hash(tIdx++);
-                if (r1 < 0.28) continue;
-
-                const tx = x + (r1 - 0.5) * 18;
-                const ty = y + (r2 - 0.5) * 18;
-                const h = 4.5 + r2 * 3.5;
-
-                ctx.moveTo(tx - 1, ty);
-                ctx.lineTo(tx - 3.5, ty - h * 0.85);
-                ctx.moveTo(tx, ty);
-                ctx.lineTo(tx + (r1 - 0.5) * 2, ty - h);
-                ctx.moveTo(tx + 1, ty);
-                ctx.lineTo(tx + 3.5, ty - h * 0.85);
-            }
-        }
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(20, 83, 45, 0.18)';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(-hw, -hd, w, d);
+    } else if (window.app?.floorPatterns?.grass) {
+        // Usa la nuova texture ad alta densità creata in initFloorPatterns
+        ctx.fillStyle = window.app.floorPatterns.grass;
+        ctx.fillRect(-hw, -hd, w, d);
+    } else {
+        // Fallback rapido per le miniature del catalogo
+        ctx.fillStyle = '#18521b';
+        ctx.fillRect(-hw, -hd, w, d);
     }
 
     ctx.restore();
 
-    ctx.strokeStyle = isSelected ? '#2563eb' : '#4ade80';
-    ctx.lineWidth = isSelected ? 2 : 1.2;
+    ctx.strokeStyle = isSelected ? '#2563eb' : '#14532d';
+    ctx.lineWidth = isSelected ? 2 : 1.4;
     ctx.strokeRect(-hw, -hd, w, d);
     break;
 }
@@ -1966,93 +2249,164 @@ case 'tree': {
     const r = Math.min(hw, hd);
     ctx.save();
 
-    // 1. Ombra morbida proiettata sul terreno
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
-    ctx.shadowBlur = r * 0.18;
-    ctx.shadowOffsetX = r * 0.12;
-    ctx.shadowOffsetY = r * 0.14;
-
-    // Forma organica della chioma (contorno naturale a lobi)
-    const drawCanopyPath = (radius, lobes, wobble) => {
-        ctx.beginPath();
-        const steps = 64;
-        for (let i = 0; i <= steps; i++) {
-            const a = (i / steps) * Math.PI * 2;
-            const mod = 1
-                + Math.sin(a * lobes) * wobble
-                + Math.cos(a * (lobes + 3) + 1.1) * (wobble * 0.6);
-            const px = Math.cos(a) * radius * mod;
-            const py = Math.sin(a) * radius * mod;
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-    };
-
-    // 2. Chioma principale con gradiente di luce naturale (luce da alto-sinistra)
-    const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
-    grad.addColorStop(0, '#86efac');   // verde chiaro soleggiato
-    grad.addColorStop(0.55, '#22c55e'); // verde medio
-    grad.addColorStop(1, '#15803d');    // verde scuro bordo in ombra
-
-    drawCanopyPath(r * 0.92, 7, 0.055);
-    ctx.fillStyle = grad;
-    ctx.fill();
-
-    // Disattiva ombra esterna per i dettagli interni
-    ctx.shadowColor = 'transparent';
-
-    // Bordo esterno sottile
-    ctx.strokeStyle = isSelected ? '#2563eb' : '#14532d';
-    ctx.lineWidth = isSelected ? 2 : 1.2;
-    ctx.stroke();
-
-    // 3. Ciuffo di fogliame interno decentrato (dà volume 3D)
+    // 1. Ombra morbida proiettata sul prato (in basso a destra)
     ctx.save();
-    ctx.translate(-r * 0.12, -r * 0.12);
-    drawCanopyPath(r * 0.62, 5, 0.07);
-    ctx.fillStyle = 'rgba(187, 247, 208, 0.28)';
+    ctx.fillStyle = 'rgba(8, 22, 10, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.16, r * 0.18, r * 0.90, r * 0.87, 0, 0, Math.PI * 2);
+    ctx.filter = 'blur(8px)';
     ctx.fill();
     ctx.restore();
 
-    // 4. Ramificazioni interne stilizzate (stile CAD architettonico)
-    ctx.strokeStyle = 'rgba(20, 83, 45, 0.35)';
-    ctx.lineCap = 'round';
-    const branches = 6;
-    for (let i = 0; i < branches; i++) {
-        const angle = (i / branches) * Math.PI * 2 + 0.35;
-        const len = r * (0.48 + (i % 2) * 0.12);
-        const endX = Math.cos(angle) * len;
-        const endY = Math.sin(angle) * len;
+    // 2. Genera la chioma ad alta risoluzione una sola volta in cache
+    if (!window._realisticTreeCanvasV4) {
+        const size = 512;
+        const half = size / 2;
+        const maxR = half * 0.88;
+        const off = document.createElement('canvas');
+        off.width = size;
+        off.height = size;
+        const g = off.getContext('2d');
 
-        // Ramo principale
-        ctx.lineWidth = Math.max(1.2, r * 0.035);
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(
-            Math.cos(angle + 0.25) * (len * 0.5),
-            Math.sin(angle + 0.25) * (len * 0.5),
-            endX,
-            endY
-        );
-        ctx.stroke();
+        let seed = 9187;
+        const rand = () => {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+        };
 
-        // Rametto secondario
-        ctx.lineWidth = Math.max(0.8, r * 0.02);
-        ctx.beginPath();
-        ctx.moveTo(endX * 0.55, endY * 0.55);
-        ctx.lineTo(
-            Math.cos(angle - 0.35) * (len * 0.85),
-            Math.sin(angle - 0.35) * (len * 0.85)
-        );
-        ctx.stroke();
+        g.translate(half, half);
+
+        // Genera i centri dei "ciuffi" principali per una forma organica a lobi frastagliati
+        const clusters = [];
+        for (let i = 0; i < 48; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.6) * maxR * 0.72;
+            clusters.push({
+                x: Math.cos(a) * d,
+                y: Math.sin(a) * d,
+                rad: 38 + rand() * 34
+            });
+        }
+        // Aggiunge lobi sul perimetro esterno per il contorno naturale frastagliato
+        const rimCount = 16;
+        for (let i = 0; i < rimCount; i++) {
+            const a = (i / rimCount) * Math.PI * 2 + (rand() - 0.5) * 0.25;
+            const d = maxR * (0.62 + rand() * 0.16);
+            clusters.push({
+                x: Math.cos(a) * d,
+                y: Math.sin(a) * d,
+                rad: 26 + rand() * 22
+            });
+        }
+
+        // Palette verde bosco/smeraldo freddo con tocchi di muschio e salvia-grigio
+        const darkPalette  = ['#142e1b', '#193822', '#1f4228', '#122918', '#22452b'];
+        const midPalette   = ['#275231', '#2f6138', '#386e40', '#417845', '#345c3c', '#4a6e4c'];
+        const sagePalette  = ['#5c7d5e', '#6d8c6c', '#4e6e50', '#799677'];
+        const lightPalette = ['#689e3c', '#7cb342', '#89bf4b', '#558735'];
+
+        // Strato 1: Sottofondo denso scuro (elimina la trasparenza sul prato)
+        for (const c of clusters) {
+            for (let i = 0; i < 45; i++) {
+                const a = rand() * Math.PI * 2;
+                const d = Math.pow(rand(), 0.65) * c.rad;
+                const lr = 6 + rand() * 10;
+                g.fillStyle = darkPalette[Math.floor(rand() * darkPalette.length)];
+                g.beginPath();
+                g.ellipse(
+                    c.x + Math.cos(a) * d,
+                    c.y + Math.sin(a) * d,
+                    lr, lr * (0.6 + rand() * 0.35),
+                    rand() * Math.PI, 0, Math.PI * 2
+                );
+                g.fill();
+            }
+        }
+
+        // Strato 2: Fogliame medio fittissimo (corpo principale della chioma)
+        for (const c of clusters) {
+            for (let i = 0; i < 55; i++) {
+                const a = rand() * Math.PI * 2;
+                const d = Math.pow(rand(), 0.7) * (c.rad * 0.92);
+                const lr = 3.5 + rand() * 6.5;
+                g.fillStyle = midPalette[Math.floor(rand() * midPalette.length)];
+                g.globalAlpha = 0.8 + rand() * 0.2;
+                g.beginPath();
+                g.ellipse(
+                    c.x + Math.cos(a) * d,
+                    c.y + Math.sin(a) * d,
+                    lr, lr * (0.55 + rand() * 0.35),
+                    rand() * Math.PI, 0, Math.PI * 2
+                );
+                g.fill();
+            }
+        }
+
+        // Strato 3: Micro-foglioline frastagliate sui bordi per dare l'effetto realistico
+        for (let i = 0; i < 1600; i++) {
+            const c = clusters[Math.floor(rand() * clusters.length)];
+            const a = rand() * Math.PI * 2;
+            const d = c.rad * (0.4 + rand() * 0.78);
+            const fx = c.x + Math.cos(a) * d;
+            const fy = c.y + Math.sin(a) * d;
+            if (Math.hypot(fx, fy) > maxR * 1.06) continue;
+            const lw = 2.0 + rand() * 3.8;
+            const lh = 1.2 + rand() * 2.2;
+            g.fillStyle = rand() > 0.3
+                ? midPalette[Math.floor(rand() * midPalette.length)]
+                : darkPalette[Math.floor(rand() * darkPalette.length)];
+            g.globalAlpha = 0.75 + rand() * 0.25;
+            g.beginPath();
+            g.ellipse(fx, fy, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        // Strato 4: Macchie morbide di riflessi verde salvia/grigio (tipiche della foto)
+        for (let i = 0; i < 380; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.72) * maxR * 0.86;
+            const lw = 2.5 + rand() * 5.0;
+            const lh = 1.5 + rand() * 3.0;
+            g.fillStyle = sagePalette[Math.floor(rand() * sagePalette.length)];
+            g.globalAlpha = 0.45 + rand() * 0.35;
+            g.beginPath();
+            g.ellipse(Math.cos(a) * d, Math.sin(a) * d, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        // Strato 5: Tocchi sparsi di luce brillante (concentrati leggermente verso alto-sinistra)
+        for (let i = 0; i < 520; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.75) * maxR * 0.88;
+            const fx = Math.cos(a) * d - maxR * 0.08;
+            const fy = Math.sin(a) * d - maxR * 0.08;
+            const lw = 1.6 + rand() * 3.2;
+            const lh = 1.0 + rand() * 1.9;
+            g.fillStyle = lightPalette[Math.floor(rand() * lightPalette.length)];
+            g.globalAlpha = 0.6 + rand() * 0.35;
+            g.beginPath();
+            g.ellipse(fx, fy, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        g.globalAlpha = 1;
+        window._realisticTreeCanvasV4 = off;
     }
 
-    // 5. Centro del tronco
-    ctx.beginPath();
-    ctx.arc(0, 0, Math.max(2.5, r * 0.07), 0, Math.PI * 2);
-    ctx.fillStyle = '#78350f';
-    ctx.fill();
+    // 3. Disegna l'albero dalla cache centrato e scalato
+    const drawSize = r * 2.15;
+    ctx.drawImage(window._realisticTreeCanvasV4, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+
+    // 4. Cerchio sottile di selezione solo quando è selezionato
+    if (isSelected) {
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.98, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
 
     ctx.restore();
     break;
@@ -2061,84 +2415,168 @@ case 'outdoor_shrub': {
     const r = Math.min(hw, hd);
     ctx.save();
 
-    // 1. Ombra morbida sul terreno
-    ctx.shadowColor = 'rgba(15, 23, 42, 0.2)';
-    ctx.shadowBlur = r * 0.16;
-    ctx.shadowOffsetX = r * 0.08;
-    ctx.shadowOffsetY = r * 0.1;
+    // 1. Ombra morbida e più ravvicinata (essendo più basso dell'albero)
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 22, 10, 0.42)';
+    ctx.beginPath();
+ctx.ellipse(-r * 0.11, -r * 0.12, r * 0.90, r * 0.87, 0, 0, Math.PI * 2);
+    ctx.filter = 'blur(5px)';
+    ctx.fill();
+    ctx.restore();
 
-    // Funzione per contorno organico tondeggiante (senza spigoli)
-    const drawOrganicBush = (radius, lobes, phase) => {
-        ctx.beginPath();
-        const steps = 48;
-        for (let i = 0; i <= steps; i++) {
-            const a = (i / steps) * Math.PI * 2;
-            const mod = 1
-                + Math.sin(a * lobes + phase) * 0.075
-                + Math.cos(a * (lobes + 2) - phase) * 0.045;
-            const px = Math.cos(a) * radius * mod;
-            const py = Math.sin(a) * radius * mod;
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
+    // 2. Genera la texture dell'arbusto una sola volta in cache
+    if (!window._realisticShrubCanvas) {
+        const size = 256;
+        const half = size / 2;
+        const maxR = half * 0.88;
+        const off = document.createElement('canvas');
+        off.width = size;
+        off.height = size;
+        const g = off.getContext('2d');
+
+        let seed = 3147;
+        const rand = () => {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+        };
+
+        g.translate(half, half);
+
+        // Ciuffi principali più compatti e leggermente irregolari
+        const clusters = [];
+        for (let i = 0; i < 24; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.65) * maxR * 0.62;
+            clusters.push({
+                x: Math.cos(a) * d,
+                y: Math.sin(a) * d,
+                rad: 24 + rand() * 18
+            });
         }
-        ctx.closePath();
-    };
+        // Bordo esterno frastagliato
+        const rimCount = 12;
+        for (let i = 0; i < rimCount; i++) {
+            const a = (i / rimCount) * Math.PI * 2 + (rand() - 0.5) * 0.3;
+            const d = maxR * (0.58 + rand() * 0.16);
+            clusters.push({
+                x: Math.cos(a) * d,
+                y: Math.sin(a) * d,
+                rad: 16 + rand() * 14
+            });
+        }
 
-    // 2. Base della chioma con gradiente naturale (o colore personalizzato se scelto)
-    drawOrganicBush(r * 0.92, 6, 0.4);
-    if (typeof materialFill === 'string' && materialFill) {
-        ctx.fillStyle = materialFill;
-    } else {
-        const grad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r);
-        grad.addColorStop(0, '#a3e635');   // verde lime illuminato
-        grad.addColorStop(0.55, '#65a30d'); // verde oliva medio
-        grad.addColorStop(1, '#3f6212');    // verde scuro in ombra
-        ctx.fillStyle = grad;
+        // Stessa palette bosco/salvia fredda dell'alberello, leggermente più brillante sulle punte
+        const darkPalette  = ['#142e1b', '#1b3d24', '#22472b', '#122918'];
+        const midPalette   = ['#2a5735', '#34693e', '#3e7847', '#48824c', '#386340'];
+        const sagePalette  = ['#5c7d5e', '#6f8f6e', '#527354'];
+        const lightPalette = ['#73a843', '#84ba4e', '#93c75a', '#609438'];
+
+        // Strato 1: Sottofondo denso scuro
+        for (const c of clusters) {
+            for (let i = 0; i < 35; i++) {
+                const a = rand() * Math.PI * 2;
+                const d = Math.pow(rand(), 0.65) * c.rad;
+                const lr = 4 + rand() * 6;
+                g.fillStyle = darkPalette[Math.floor(rand() * darkPalette.length)];
+                g.beginPath();
+                g.ellipse(
+                    c.x + Math.cos(a) * d,
+                    c.y + Math.sin(a) * d,
+                    lr, lr * (0.6 + rand() * 0.35),
+                    rand() * Math.PI, 0, Math.PI * 2
+                );
+                g.fill();
+            }
+        }
+
+        // Strato 2: Fogliame medio fitto
+        for (const c of clusters) {
+            for (let i = 0; i < 42; i++) {
+                const a = rand() * Math.PI * 2;
+                const d = Math.pow(rand(), 0.7) * (c.rad * 0.92);
+                const lr = 2.5 + rand() * 4.5;
+                g.fillStyle = midPalette[Math.floor(rand() * midPalette.length)];
+                g.globalAlpha = 0.82 + rand() * 0.18;
+                g.beginPath();
+                g.ellipse(
+                    c.x + Math.cos(a) * d,
+                    c.y + Math.sin(a) * d,
+                    lr, lr * (0.55 + rand() * 0.35),
+                    rand() * Math.PI, 0, Math.PI * 2
+                );
+                g.fill();
+            }
+        }
+
+        // Strato 3: Micro-foglioline frastagliate sui bordi
+        for (let i = 0; i < 650; i++) {
+            const c = clusters[Math.floor(rand() * clusters.length)];
+            const a = rand() * Math.PI * 2;
+            const d = c.rad * (0.4 + rand() * 0.75);
+            const fx = c.x + Math.cos(a) * d;
+            const fy = c.y + Math.sin(a) * d;
+            if (Math.hypot(fx, fy) > maxR * 1.05) continue;
+            const lw = 1.6 + rand() * 2.8;
+            const lh = 1.0 + rand() * 1.8;
+            g.fillStyle = rand() > 0.3
+                ? midPalette[Math.floor(rand() * midPalette.length)]
+                : darkPalette[Math.floor(rand() * darkPalette.length)];
+            g.globalAlpha = 0.78 + rand() * 0.22;
+            g.beginPath();
+            g.ellipse(fx, fy, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        // Strato 4: Riflessi verde salvia/grigio
+        for (let i = 0; i < 160; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.72) * maxR * 0.85;
+            const lw = 1.8 + rand() * 3.2;
+            const lh = 1.2 + rand() * 2.0;
+            g.fillStyle = sagePalette[Math.floor(rand() * sagePalette.length)];
+            g.globalAlpha = 0.45 + rand() * 0.35;
+            g.beginPath();
+            g.ellipse(Math.cos(a) * d, Math.sin(a) * d, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        // Strato 5: Tocchi di luce verso alto-sinistra
+        for (let i = 0; i < 240; i++) {
+            const a = rand() * Math.PI * 2;
+            const d = Math.pow(rand(), 0.75) * maxR * 0.86;
+            const fx = Math.cos(a) * d - maxR * 0.08;
+            const fy = Math.sin(a) * d - maxR * 0.08;
+            const lw = 1.4 + rand() * 2.4;
+            const lh = 0.9 + rand() * 1.5;
+            g.fillStyle = lightPalette[Math.floor(rand() * lightPalette.length)];
+            g.globalAlpha = 0.6 + rand() * 0.35;
+            g.beginPath();
+            g.ellipse(fx, fy, lw, lh, rand() * Math.PI, 0, Math.PI * 2);
+            g.fill();
+        }
+
+        g.globalAlpha = 1;
+        window._realisticShrubCanvas = off;
     }
-    ctx.fill();
 
-    // Disattiva ombra per i dettagli interni
-    ctx.shadowColor = 'transparent';
+    // 3. Disegna l'arbusto dalla cache centrato e scalato
+    const drawSize = r * 2.15;
+    ctx.drawImage(window._realisticShrubCanvas, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
 
-    // Bordo esterno sottile e naturale
-    ctx.strokeStyle = isSelected ? '#2563eb' : '#365314';
-    ctx.lineWidth = isSelected ? 2 : 1.1;
-    ctx.stroke();
-
-    // 3. Ciuffi di fogliame interni sovrapposti per dare volume
-    ctx.save();
-    ctx.translate(-r * 0.14, -r * 0.14);
-    drawOrganicBush(r * 0.58, 5, 1.5);
-    ctx.fillStyle = 'rgba(217, 249, 157, 0.35)';
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(r * 0.16, r * 0.12);
-    drawOrganicBush(r * 0.46, 5, 2.8);
-    ctx.fillStyle = 'rgba(54, 83, 20, 0.22)';
-    ctx.fill();
-    ctx.restore();
-
-    // 4. Piccoli puntini / bacche o fiorellini discreti per arricchire la texture
-    const specks = [
-        { x: -0.35, y: -0.2, s: 0.05 },
-        { x: -0.1,  y: -0.42, s: 0.04 },
-        { x: 0.25,  y: -0.28, s: 0.045 },
-        { x: -0.28, y: 0.22, s: 0.04 },
-        { x: 0.15,  y: 0.3,  s: 0.045 }
-    ];
-    ctx.fillStyle = 'rgba(254, 249, 195, 0.55)';
-    for (const sp of specks) {
+    // 4. Cerchio tratteggiato di selezione
+    if (isSelected) {
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
         ctx.beginPath();
-        ctx.arc(r * sp.x, r * sp.y, Math.max(1.2, r * sp.s), 0, Math.PI * 2);
-        ctx.fill();
+        ctx.arc(0, 0, r * 0.98, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
     }
 
     ctx.restore();
     break;
 }
-
 case 'balcony': {
             ctx.shadowColor = 'transparent';
             if (materialFill && typeof materialFill === 'object' && materialFill.pattern) {
@@ -2153,22 +2591,70 @@ case 'balcony': {
                 ctx.fillRect(-3000, -3000, 6000, 6000);
                 ctx.restore();
             } else {
-                // Soletta / pavimento neutro del balcone
-                ctx.fillStyle = materialFill || '#f1f5f9';
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(-hw, -hd, w, d);
+                ctx.clip();
+
+                // Colore di base delle fughe (grigio molto chiaro)
+                ctx.fillStyle = '#e5e7eb';
                 ctx.fillRect(-hw, -hd, w, d);
 
-                // Tratteggio piastrelle / giunti soletta
-                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-                ctx.lineWidth = 1;
-                const step = 40;
-                ctx.beginPath();
-                for (let x = -hw + step; x < hw; x += step) {
-                    ctx.moveTo(x, -hd); ctx.lineTo(x, hd);
+                // Modulo ripetibile 180x180 cm stile "opus" (quadrati grandi, piccoli e rettangoli)
+                const mod = 180;
+                const tiles = [
+                    // [x, y, larghezza, altezza, tono di grigio]
+                    [0,   0,   60, 60, '#b5b2ab'],
+                    [60,  0,   30, 60, '#a6a39c'],
+                    [90,  0,   60, 30, '#c0bcb4'],
+                    [150, 0,   30, 60, '#aba8a1'],
+                    [90,  30,  30, 30, '#b8b4ac'],
+                    [120, 30,  30, 60, '#9f9c95'],
+
+                    [0,   60,  30, 60, '#a9a69f'],
+                    [30,  60,  60, 60, '#bdb9b0'],
+                    [90,  60,  30, 30, '#a3a099'],
+                    [150, 60,  30, 30, '#b6b3ac'],
+                    [90,  90,  60, 60, '#b2afa8'],
+                    [150, 90,  30, 60, '#c2beb5'],
+
+                    [0,   120, 60, 30, '#bcb8af'],
+                    [60,  120, 30, 60, '#a7a49d'],
+                    [0,   150, 30, 30, '#a19e97'],
+                    [30,  150, 30, 30, '#b4b0a9'],
+                    [90,  150, 30, 30, '#bfbbb2'],
+                    [120, 150, 60, 30, '#aaa7a0']
+                ];
+
+                const gap = 1.6;
+                const startX = Math.floor(-hw / mod) * mod;
+                const startY = Math.floor(-hd / mod) * mod;
+
+                for (let ox = startX; ox < hw; ox += mod) {
+                    for (let oy = startY; oy < hd; oy += mod) {
+                        for (const [tx, ty, tw, th, col] of tiles) {
+                            const x = ox + tx + gap / 2;
+                            const y = oy + ty + gap / 2;
+                            const rw = tw - gap;
+                            const rh = th - gap;
+
+                            // Riempimento piastrella
+                            ctx.fillStyle = materialFill || col;
+                            ctx.fillRect(x, y, rw, rh);
+
+                            // Leggera sfumatura effetto pietra naturale (solo se non c'è un colore fisso)
+                            if (!materialFill) {
+                                const grad = ctx.createLinearGradient(x, y, x + rw, y + rh);
+                                grad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+                                grad.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+                                grad.addColorStop(1, 'rgba(40, 38, 35, 0.10)');
+                                ctx.fillStyle = grad;
+                                ctx.fillRect(x, y, rw, rh);
+                            }
+                        }
+                    }
                 }
-                for (let y = -hd + step; y < hd; y += step) {
-                    ctx.moveTo(-hw, y); ctx.lineTo(hw, y);
-                }
-                ctx.stroke();
+                ctx.restore();
             }
 
             // Linea di attacco al muro (lato superiore -hd)
@@ -2584,16 +3070,233 @@ window.addEventListener('beforeunload', (e) => {
             }
         });
 
-        this.floorPatterns.grass = makeOffscreen(96, 96, (g, W, H) => {
-            g.fillStyle = '#5a9a43'; g.fillRect(0, 0, W, H);
-            g.strokeStyle = '#3f762b'; g.lineWidth = 1.2;
-            for (let i = 0; i < 48; i++) {
-                const x = (i * 29) % W, y = (i * 47) % H;
-                g.beginPath(); g.moveTo(x, y); g.lineTo(x + (i % 3) - 1, y - 6); g.stroke();
+this.floorPatterns.grass = makeOffscreen(128, 128, (ctx, W, H) => {
+            // Funzione pseudo-casuale deterministica
+            const hash = (n) => {
+                const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+                return s - Math.floor(s);
+            };
+
+            // 1. Base verde prato compatta
+            ctx.fillStyle = '#2d7209';
+            ctx.fillRect(0, 0, W, H);
+
+            // 2. Micro-variazioni di fondo (toglie l'effetto piatto)
+            for (let i = 0; i < 400; i++) {
+                const x = hash(i * 1.3) * W;
+                const y = hash(i * 2.1 + 10) * H;
+                const r = 4 + hash(i * 3.7) * 10;
+                ctx.fillStyle = hash(i * 5.1) > 0.5
+                    ? 'rgba(75, 148, 18, 0.25)'
+                    : 'rgba(22, 62, 4, 0.28)';
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Funzione per disegnare un filo corto con wrapping seamless (senza bordi)
+            const drawBlade = (x, y, len, angle, width, color) => {
+                const dx = Math.sin(angle) * len;
+                const dy = -Math.cos(angle) * len;
+                ctx.strokeStyle = color;
+                ctx.lineWidth = width;
+                ctx.lineCap = 'round';
+
+                // Disegna anche sui bordi opposti per rendere il pattern seamless
+                for (let ox = -W; ox <= W; ox += W) {
+                    for (let oy = -H; oy <= H; oy += H) {
+                        const bx = x + ox;
+                        const by = y + oy;
+                        if (bx + len < 0 || bx - len > W || by + len < 0 || by - len > H) continue;
+                        ctx.beginPath();
+                        ctx.moveTo(bx, by);
+                        ctx.quadraticCurveTo(bx + dx * 0.4, by + dy * 0.6, bx + dx, by + dy);
+                        ctx.stroke();
+                    }
+                }
+            };
+
+            // Palette estratta dai toni caldi e rigogliosi dell'immagine
+            const darkBlades  = ['#1b4d05', '#215906', '#286608'];
+            const midBlades   = ['#337d0b', '#3b8c0e', '#439912'];
+            const lightBlades = ['#4fa816', '#5cb81a', '#6bc421'];
+
+            // 3. Strato di fondo scuro (crea profondità fitta)
+            for (let i = 0; i < 900; i++) {
+                drawBlade(
+                    hash(i * 7.1 + 100) * W,
+                    hash(i * 9.3 + 200) * H,
+                    5 + hash(i * 3.1) * 7,
+                    (hash(i * 11.7) - 0.5) * 0.75,
+                    1.0 + hash(i * 4.3) * 0.8,
+                    darkBlades[Math.floor(hash(i * 13.1) * darkBlades.length)]
+                );
+            }
+
+            // 4. Strato intermedio fitto (il corpo del prato)
+            for (let i = 0; i < 1100; i++) {
+                drawBlade(
+                    hash(i * 5.7 + 300) * W,
+                    hash(i * 8.9 + 400) * H,
+                    4 + hash(i * 2.7) * 7,
+                    (hash(i * 12.3) - 0.5) * 0.85,
+                    0.8 + hash(i * 6.1) * 0.8,
+                    midBlades[Math.floor(hash(i * 15.7) * midBlades.length)]
+                );
+            }
+
+            // 5. Strato superiore luminoso (le punte al sole)
+            for (let i = 0; i < 550; i++) {
+                drawBlade(
+                    hash(i * 6.3 + 500) * W,
+                    hash(i * 10.1 + 600) * H,
+                    3 + hash(i * 3.9) * 5,
+                    (hash(i * 14.9) - 0.5) * 0.9,
+                    0.7 + hash(i * 2.9) * 0.6,
+                    lightBlades[Math.floor(hash(i * 17.3) * lightBlades.length)]
+                );
             }
         });
-    }
 
+        this.floorPatterns.outdoor_stones = makeOffscreen(240, 240, (ctx, W, H) => {
+            const hash = (n) => {
+                const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+                return s - Math.floor(s);
+            };
+
+            // 1. Base fughe (grigio-tortora scuro)
+            ctx.fillStyle = '#8b8378';
+            ctx.fillRect(0, 0, W, H);
+
+            // Leggera grana sulla malta delle fughe
+            for (let i = 0; i < 600; i++) {
+                ctx.fillStyle = hash(i * 3.1) > 0.5
+                    ? 'rgba(255, 255, 255, 0.05)'
+                    : 'rgba(40, 35, 30, 0.08)';
+                ctx.fillRect(hash(i * 1.7) * W, hash(i * 2.3) * H, 2, 2);
+            }
+
+            // 2. Genera i centri delle pietre su una griglia "jitterata" (seamless)
+            const cols = 6;
+            const rows = 6;
+            const cellW = W / cols;
+            const cellH = H / rows;
+            const sites = [];
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const seed = r * 31 + c * 17 + 5;
+                    const ox = (hash(seed) - 0.5) * 0.58;
+                    const oy = (hash(seed + 100) - 0.5) * 0.58;
+                    sites.push({
+                        x: (c + 0.5 + ox) * cellW,
+                        y: (r + 0.5 + oy) * cellH,
+                        seed
+                    });
+                }
+            }
+
+            // Funzione per ritagliare una cella di Voronoi contro il piano bisettore
+            const clipPoly = (poly, px, py, nx, ny) => {
+                const out = [];
+                for (let i = 0; i < poly.length; i++) {
+                    const a = poly[i];
+                    const b = poly[(i + 1) % poly.length];
+                    const da = (a.x - px) * nx + (a.y - py) * ny;
+                    const db = (b.x - px) * nx + (b.y - py) * ny;
+                    if (da <= 0) out.push(a);
+                    if ((da < 0 && db > 0) || (da > 0 && db < 0)) {
+                        const t = da / (da - db);
+                        out.push({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
+                    }
+                }
+                return out;
+            };
+
+            // Disegna una pietra con angoli smussati e sfumatura naturale
+            const drawRoundedStone = (poly, cx, cy, seed) => {
+                if (poly.length < 3) return;
+                const shrunk = poly.map(p => ({
+                    x: cx + (p.x - cx) * 0.86,
+                    y: cy + (p.y - cy) * 0.86
+                }));
+
+                const stoneColors = ['#ddd6c9', '#d2c9ba', '#cfc5b6', '#e0d9cc', '#c9bfaf'];
+                const baseCol = stoneColors[Math.floor(hash(seed + 7) * stoneColors.length)];
+
+                ctx.save();
+                ctx.beginPath();
+                for (let i = 0; i < shrunk.length; i++) {
+                    const prev = shrunk[(i - 1 + shrunk.length) % shrunk.length];
+                    const curr = shrunk[i];
+                    const next = shrunk[(i + 1) % shrunk.length];
+                    const mx1 = (prev.x + curr.x) / 2;
+                    const my1 = (prev.y + curr.y) / 2;
+                    const mx2 = (curr.x + next.x) / 2;
+                    const my2 = (curr.y + next.y) / 2;
+                    if (i === 0) ctx.moveTo(mx1, my1);
+                    ctx.quadraticCurveTo(curr.x, curr.y, mx2, my2);
+                }
+                ctx.closePath();
+
+                ctx.fillStyle = baseCol;
+                ctx.fill();
+                ctx.clip();
+
+                const grad = ctx.createLinearGradient(cx - 22, cy - 22, cx + 22, cy + 22);
+                grad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+                grad.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+                grad.addColorStop(1, 'rgba(70, 62, 52, 0.16)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(cx - 45, cy - 45, 90, 90);
+
+                for (let k = 0; k < 18; k++) {
+                    const px = cx + (hash(seed + k * 5.3) - 0.5) * 44;
+                    const py = cy + (hash(seed + k * 8.1 + 3) - 0.5) * 44;
+                    ctx.fillStyle = hash(seed + k) > 0.45
+                        ? 'rgba(110, 100, 88, 0.16)'
+                        : 'rgba(255, 255, 255, 0.18)';
+                    ctx.beginPath();
+                    ctx.arc(px, py, 0.7 + hash(seed + k * 2) * 1.1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            };
+
+            // 3. Costruisci ogni cella tenendo conto dei bordi opposti (tiling seamless)
+            for (const s of sites) {
+                let poly = [
+                    { x: s.x - cellW * 1.2, y: s.y - cellH * 1.2 },
+                    { x: s.x + cellW * 1.2, y: s.y - cellH * 1.2 },
+                    { x: s.x + cellW * 1.2, y: s.y + cellH * 1.2 },
+                    { x: s.x - cellW * 1.2, y: s.y + cellH * 1.2 }
+                ];
+
+                for (const other of sites) {
+                    for (let ox = -W; ox <= W; ox += W) {
+                        for (let oy = -H; oy <= H; oy += H) {
+                            const nx = (other.x + ox) - s.x;
+                            const ny = (other.y + oy) - s.y;
+                            if (Math.hypot(nx, ny) < 1) continue;
+                            if (Math.abs(nx) > cellW * 2.2 || Math.abs(ny) > cellH * 2.2) continue;
+                            const mx = s.x + nx / 2;
+                            const my = s.y + ny / 2;
+                            poly = clipPoly(poly, mx, my, nx, ny);
+                        }
+                    }
+                }
+
+                for (let ox = -W; ox <= W; ox += W) {
+                    for (let oy = -H; oy <= H; oy += H) {
+                        const shifted = poly.map(p => ({ x: p.x + ox, y: p.y + oy }));
+                        drawRoundedStone(shifted, s.x + ox, s.y + oy, s.seed);
+                    }
+                }
+            }
+        });
+    } // <-- chiusura corretta di initFloorPatterns()
+        
     /* ------------------------------------------------------------------ */
     /*  UNITÀ DI MISURA                                                    */
     /* ------------------------------------------------------------------ */
@@ -4041,11 +4744,19 @@ deleteSelected() {
             }
         }
 
+const layerOrder = {
+            outdoor_grass: 0,
+            outdoor_tiles: 1,
+            balcony: 2,
+            rug: 3,
+            round_rug: 3
+        };
         const orderedFurn = [...this.plan.furniture]
             .filter(f => this.isStructuralItem(f.type) ? this.layers.structure : this.layers.furniture)
             .sort((a, b) => {
-                const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles', 'outdoor_grass'].includes(t);
-                return (isBase(b.type) ? 0 : 1) - (isBase(a.type) ? 0 : 1);
+                const orderA = layerOrder[a.type] ?? 10;
+                const orderB = layerOrder[b.type] ?? 10;
+                return orderB - orderA;
             });
 
         for (const f of orderedFurn) {
@@ -4902,7 +5613,7 @@ if (this.layers.structure) {
     this.drawOpenings(ctx);             // 5. Porte e finestre
 }
 this.drawFurniture(ctx, 'normal');      // 6. Balconi e arredi
-
+if (this.layers.structure) this.drawOpeningArcs(ctx);
         if (this.layers.dimensions && this.selected?.type === 'furniture') {
             this.drawSelectedClearances(ctx);
         } else if (this.layers.dimensions && this.selected?.type === 'wall') {
@@ -5234,84 +5945,125 @@ this.drawFurniture(ctx, 'normal');      // 6. Balconi e arredi
                 ctx.fillRect(hingeX - 5, hingeY, 5, swing * op.width);
             }
 
-            ctx.strokeStyle = isSelected ? '#60a5fa' : '#94a3b8';
-            ctx.lineWidth = 1.2;
-            ctx.setLineDash([4, 3]);
-            ctx.beginPath();
-            if (hinge > 0 && swing > 0) ctx.arc(hingeX, hingeY, op.width, 0, Math.PI / 2);
-            if (hinge > 0 && swing < 0) ctx.arc(hingeX, hingeY, op.width, -Math.PI / 2, 0);
-            if (hinge < 0 && swing > 0) ctx.arc(hingeX, hingeY, op.width, Math.PI / 2, Math.PI);
-            if (hinge < 0 && swing < 0) ctx.arc(hingeX, hingeY, op.width, Math.PI, Math.PI * 1.5);
-            ctx.stroke();
-            ctx.setLineDash([]);
         }
         ctx.restore();
     }
 
     // Portafinestre e porte a doppia anta
-    drawLeafOpening(ctx, op) {
-        const w = this.plan.walls.find(x => x.id === op.wallId);
-        if (!w) return;
-        const sel = this.selected?.type === 'opening' && this.selected.id === op.id;
-        const { hw, ht } = this.beginOpening(ctx, op, w, sel);
-        const sw = op.swing || 1, hg = op.hinge || 1;
+drawLeafOpening(ctx, op) {
+    const w = this.plan.walls.find(x => x.id === op.wallId);
+    if (!w) return;
+    const sel = this.selected?.type === 'opening' && this.selected.id === op.id;
+    const { hw, ht } = this.beginOpening(ctx, op, w, sel);
+    const sw = op.swing || 1, hg = op.hinge || 1;
 
-        if (op.type === 'french_window') {
-            ctx.strokeStyle = sel ? '#2563eb' : '#1e293b'; ctx.strokeRect(-hw, -ht, op.width, w.thickness);
-            ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-hw, -3, op.width, 6);
-            ctx.strokeStyle = '#0284c7'; ctx.strokeRect(-hw, -3, op.width, 6);
-        }
-        const leaves = op.double ? [[-hw, 1, hw], [hw, -1, hw]] : [[hg > 0 ? -hw : hw, hg, op.width]];
-        for (const [hx, dir, r] of leaves) {
-            const hy = sw > 0 ? ht : -ht;
-            ctx.fillStyle = sel ? '#2563eb' : '#334155';
-            ctx.fillRect(dir > 0 ? hx : hx - 5, hy, 5, sw * r);
-            ctx.strokeStyle = sel ? '#60a5fa' : '#94a3b8';
-            ctx.setLineDash([4, 3]); ctx.beginPath();
-            const a0 = sw > 0 ? 0 : Math.PI, a1 = sw > 0 ? Math.PI / 2 : 1.5 * Math.PI;
-            ctx.arc(hx, hy, r, dir > 0 ? a0 : Math.PI - a1, dir > 0 ? a1 : Math.PI - a0);
-            ctx.stroke(); ctx.setLineDash([]);
-        }
-        ctx.restore();
+    if (op.type === 'french_window') {
+        ctx.strokeStyle = sel ? '#2563eb' : '#1e293b'; ctx.strokeRect(-hw, -ht, op.width, w.thickness);
+        ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-hw, -3, op.width, 6);
+        ctx.strokeStyle = '#0284c7'; ctx.strokeRect(-hw, -3, op.width, 6);
     }
 
+    const leaves = op.double ? [[-hw, 1, hw], [hw, -1, hw]] : [[hg > 0 ? -hw : hw, hg, op.width]];
+    for (const [hx, dir, r] of leaves) {
+        const hy = sw > 0 ? ht : -ht;
+        ctx.fillStyle = sel ? '#2563eb' : '#334155';
+        ctx.fillRect(dir > 0 ? hx : hx - 5, hy, 5, sw * r);
+
+    }
+    ctx.restore();
+}
+
+drawOpeningArcs(ctx) {
+    for (const op of this.plan.openings) {
+        if (op.type !== 'door' && op.type !== 'french_window') continue;
+        const w = this.plan.walls.find(x => x.id === op.wallId);
+        if (!w) continue;
+
+        const sel = this.selected?.type === 'opening' && this.selected.id === op.id;
+        const hw = op.width / 2;
+        const ht = w.thickness / 2;
+        const sw = op.swing || 1;
+        const hg = op.hinge || 1;
+
+        ctx.save();
+        ctx.translate(w.x1 + (w.x2 - w.x1) * op.t, w.y1 + (w.y2 - w.y1) * op.t);
+        ctx.rotate(Math.atan2(w.y2 - w.y1, w.x2 - w.x1));
+
+        ctx.strokeStyle = sel ? '#2563eb' : 'rgba(100, 116, 139, 0.8)';
+        ctx.lineWidth = sel ? 1.5 : 1.2;
+        ctx.setLineDash([4, 3]);
+
+        const leaves = op.double
+            ? [[-hw, 1, hw], [hw, -1, hw]]
+            : [[hg > 0 ? -hw : hw, hg, op.width]];
+
+        for (const [hx, dir, r] of leaves) {
+            const hy = sw > 0 ? ht : -ht;
+            ctx.beginPath();
+            if (dir > 0 && sw > 0) ctx.arc(hx, hy, r, 0, Math.PI / 2);
+            if (dir > 0 && sw < 0) ctx.arc(hx, hy, r, -Math.PI / 2, 0);
+            if (dir < 0 && sw > 0) ctx.arc(hx, hy, r, Math.PI / 2, Math.PI);
+            if (dir < 0 && sw < 0) ctx.arc(hx, hy, r, Math.PI, Math.PI * 1.5);
+            ctx.stroke();
+        }
+
+        ctx.setLineDash([]);
+        ctx.restore();
+    }
+}
+    
 /* ---- Arredi ---- */
 drawFurniture(ctx, layerMode = 'normal') {
-        const items = this.plan.furniture.filter(f => {
-            if (layerMode === 'grass') return f.type === 'outdoor_grass' && this.layers.structure;
-            if (layerMode === 'tiles') return f.type === 'outdoor_tiles' && this.layers.structure;
-            if (f.type === 'outdoor_grass' || f.type === 'outdoor_tiles') return false;
-            const isStruct = this.isStructuralItem(f.type);
-            if (isStruct && !this.layers.structure) return false;
-            if (!isStruct && !this.layers.furniture) return false;
-            return true;
-        });
+const items = this.plan.furniture.filter(f => {
+    if (layerMode === 'grass') return f.type === 'outdoor_grass' && this.layers.structure;
+    if (layerMode === 'tiles') return (f.type === 'outdoor_tiles' || f.type === 'balcony') && this.layers.structure;
+    if (f.type === 'outdoor_grass' || f.type === 'outdoor_tiles' || f.type === 'balcony') return false;
+    const isStruct = this.isStructuralItem(f.type);
+    if (isStruct && !this.layers.structure) return false;
+    if (!isStruct && !this.layers.furniture) return false;
+    return true;
+});
+const layerOrder = {
+            outdoor_grass: 0,
+            outdoor_tiles: 1,
+            balcony: 2,
+            rug: 3,
+            round_rug: 3
+        };
         const sortedFurniture = [...items].sort((a, b) => {
-            const isBase = t => ['balcony', 'rug', 'round_rug', 'outdoor_tiles'].includes(t);
-            return (isBase(a.type) ? 0 : 1) - (isBase(b.type) ? 0 : 1);
+            const orderA = layerOrder[a.type] ?? 10;
+            const orderB = layerOrder[b.type] ?? 10;
+            return orderA - orderB;
         });
         for (const f of sortedFurniture) {
             const isSelected = this.selected?.type === 'furniture' && this.selected.id === f.id;
             const matFill = this.getFurnitureMaterialFill(f);
 
-            let balconyStyle = null;
-            if (['balcony', 'outdoor_tiles'].includes(f.type) && f.floor && f.floor !== 'none') {
-                let pat = f.floor === 'custom'
-                    ? this.floorPatterns['custom_' + f.id]
-                    : this.floorPatterns[f.floor];
+let balconyStyle = null;
+            if (['balcony', 'outdoor_tiles'].includes(f.type)) {
+                let pat = null;
+                if (f.floor && f.floor !== 'none') {
+                    pat = f.floor === 'custom'
+                        ? this.floorPatterns['custom_' + f.id]
+                        : this.floorPatterns[f.floor];
 
-                if (!pat && f.floor === 'custom' && f.customFloorImg) {
-                    const img = new Image();
-                    img.onload = () => {
-                        const c = document.createElement('canvas');
-                        c.width = 256;
-                        c.height = 256;
-                        c.getContext('2d').drawImage(img, 0, 0, 256, 256);
-                        this.floorPatterns['custom_' + f.id] = this.ctx.createPattern(c, 'repeat');
-                        this.render();
-                    };
-                    img.src = f.customFloorImg;
+                    if (!pat && f.floor === 'custom' && f.customFloorImg) {
+                        const img = new Image();
+                        img.onload = () => {
+                            const c = document.createElement('canvas');
+                            c.width = 256;
+                            c.height = 256;
+                            c.getContext('2d').drawImage(img, 0, 0, 256, 256);
+                            this.floorPatterns['custom_' + f.id] = this.ctx.createPattern(c, 'repeat');
+                            this.render();
+                        };
+                        img.src = f.customFloorImg;
+                    }
+                } else if (f.type === 'outdoor_tiles') {
+                    // Usa la texture di default così scala e orientamento funzionano subito
+                    pat = this.floorPatterns.outdoor_stones;
                 }
+
                 if (pat) {
                     balconyStyle = {
                         pattern: pat,
@@ -6240,6 +6992,7 @@ if (this.layers.structure) {
     this.drawOpenings(this.ctx);
 }
 this.drawFurniture(this.ctx, 'normal');
+            if (this.layers.structure) this.drawOpeningArcs(this.ctx);
             if (this.showDimensions) this.drawDimensions(this.ctx);
             this.drawLabels(this.ctx);
             this.ctx.restore();
