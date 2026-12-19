@@ -4543,13 +4543,18 @@ if (this.isLocked(this.getSelectedItem())) return this.showToast('Elemento blocc
         if (this.selected.type === 'wall') {
             const w = this.plan.walls.find(x => x.id === this.selected.id);
             if (!w) return;
-            if (prop === 'length' && val > 0) {
-                // I muri collegati, arredi ed etichette a valle seguono l'allungamento
-                this.propagateWallLength(w, this.unitInputToCm(val));
-                const newLen = this.unitInputToCm(val);
-                const ang = Math.atan2(w.y2 - w.y1, w.x2 - w.x1);
-                w.x2 = Math.round(w.x1 + Math.cos(ang) * newLen);
-                w.y2 = Math.round(w.y1 + Math.sin(ang) * newLen);
+if (prop === 'length') {
+    const newLen = this.unitInputToCm(val);
+    const curLen = Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
+    if (isNaN(newLen) || newLen < 10 || Math.abs(newLen - curLen) < 0.5) {
+        this.updateInspector();
+        return;
+    }
+    this.propagateWallLength(w, newLen);
+    const ang = Math.atan2(w.y2 - w.y1, w.x2 - w.x1);
+    w.x2 = Math.round(w.x1 + Math.cos(ang) * newLen);
+    w.y2 = Math.round(w.y1 + Math.sin(ang) * newLen);
+            
             } else if (prop === 'thickness' && val >= 5) {
                 w.thickness = val;
             }
