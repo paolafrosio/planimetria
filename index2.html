@@ -3933,8 +3933,9 @@ loadFromLocalStorage() {
             const cycle = [];
             let curr = i;
             let guard = 0;
-            while (!halfEdges[curr].visited && guard < 120) {
-                halfEdges[curr].visited = true;
+
+            while (!halfEdges[curr].visited && guard < halfEdges.length + 1) {
+            halfEdges[curr].visited = true;
                 cycle.push(vertices[halfEdges[curr].from]);
                 const target = halfEdges[curr].to;
                 const revAngle = Math.atan2(
