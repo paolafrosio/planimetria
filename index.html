@@ -7282,10 +7282,10 @@ if (!this.isLocked(sel)) {
                  ctx.arc(g.type === 'v' ? g.x : g.x1, g.type === 'v' ? g.y1 : g.y, 3.5, 0, Math.PI * 2);
                  ctx.fill();
 
-                 // Etichetta: disegnane al massimo UNA per verticale e UNA per orizzontale
+// Etichetta: disegnala solo per le Smart Guides (evita il doppione col muro in corso)
                  const alreadyDrawn = g.type === 'v' ? drawnLabelV : drawnLabelH;
                  const guideLen = g.type === 'v' ? Math.abs(g.y2 - g.y1) : Math.abs(g.x2 - g.x1);
-                 if (!alreadyDrawn && guideLen > 12) {
+                 if (g.isSmart && !alreadyDrawn && guideLen > 12) {
                      if (g.type === 'v') drawnLabelV = true;
                      else drawnLabelH = true;
 
