@@ -5128,7 +5128,7 @@ hitTestAllFurniture(pt) {
         return hits;
     }
 
-    hitTest(pt) {
+   hitTest(pt) {
         if (this.layers.structure) {
             for (let i = this.plan.labels.length - 1; i >= 0; i--) {
                 const l = this.plan.labels[i];
@@ -5138,11 +5138,15 @@ hitTestAllFurniture(pt) {
             }
         }
 
+        const isGround = (t) => t === 'outdoor_grass' || t === 'outdoor_tiles';
+
         const orderedFurn = this.sortFurnitureForDraw(
             this.plan.furniture.filter(f => this.isStructuralItem(f.type) ? this.layers.structure : this.layers.furniture)
         ).reverse();
 
+        // 1. Arredi normali, balconi, tappeti, pilastri, scale
         for (const f of orderedFurn) {
+            if (isGround(f.type)) continue;
             const rad = -((f.rotation || 0) * Math.PI) / 180;
             const dx = pt.x - f.x;
             const dy = pt.y - f.y;
@@ -5153,6 +5157,7 @@ hitTestAllFurniture(pt) {
             }
         }
 
+        // 2. Infissi, muri e pavimenti interni delle stanze
         if (this.layers.structure) {
             for (const op of this.plan.openings) {
                 const w = this.plan.walls.find(x => x.id === op.wallId);
@@ -5174,6 +5179,19 @@ hitTestAllFurniture(pt) {
                 if (this.pointInPolygon(pt, r.points)) {
                     return { type: 'room', id: r.id };
                 }
+            }
+        }
+
+        // 3. Piastrellato esterno e prato (solo se non hai cliccato dentro una stanza)
+        for (const f of orderedFurn) {
+            if (!isGround(f.type)) continue;
+            const rad = -((f.rotation || 0) * Math.PI) / 180;
+            const dx = pt.x - f.x;
+            const dy = pt.y - f.y;
+            const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+            const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+            if (Math.abs(lx) <= f.w / 2 + 4 && Math.abs(ly) <= f.d / 2 + 4) {
+                return { type: 'furniture', id: f.id };
             }
         }
 
