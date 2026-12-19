@@ -5107,34 +5107,7 @@ getFurnitureOrder(item) {
             return (b.w * b.d) - (a.w * a.d);
         });
     }
-    
- hitTest(pt) {
-        if (this.layers.structure) {
-            for (let i = this.plan.labels.length - 1; i >= 0; i--) {
-                const l = this.plan.labels[i];
-                if (Math.abs(pt.x - l.x) <= 55 && Math.abs(pt.y - l.y) <= 20) {
-                    return { type: 'label', id: l.id };
-                }
-            }
-        }
-hitTestAllFurniture(pt) {
-        const orderedFurn = this.sortFurnitureForDraw(
-            this.plan.furniture.filter(f => this.isStructuralItem(f.type) ? this.layers.structure : this.layers.furniture)
-        ).reverse();
 
-        const hits = [];
-        for (const f of orderedFurn) {
-            const rad = -((f.rotation || 0) * Math.PI) / 180;
-            const dx = pt.x - f.x;
-            const dy = pt.y - f.y;
-            const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
-            const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
-            if (Math.abs(lx) <= f.w / 2 + 4 && Math.abs(ly) <= f.d / 2 + 4) {
-                hits.push({ type: 'furniture', id: f.id });
-            }
-        }
-        return hits;
-    }
 
 hitTestAllFurniture(pt) {
         const orderedFurn = this.sortFurnitureForDraw(
