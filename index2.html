@@ -82,7 +82,7 @@
                     </button>
                     <div class="border-t border-slate-100 my-1"></div>
                     <button onclick="app.exportPNG(); app.closeMenus()" class="w-full px-3.5 py-2 text-left hover:bg-blue-50 text-blue-700 font-medium flex items-center gap-2">
-                        <span>🖼️</span> Esporta Immagine HD (.png)
+                        <span>🖼️</span> Esporta vista attuale (.png)
                     </button>
                   <button onclick="app.printScale(50); app.closeMenus()" class="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700"><span>🖨️</span> Stampa / PDF Scala 1:50</button>
 <button onclick="app.printScale(100); app.closeMenus()" class="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2 text-slate-700"><span>🖨️</span> Stampa / PDF Scala 1:100</button>
@@ -7593,7 +7593,7 @@ if (clearStorage) {
         const url = this.canvas.toDataURL('image/png');
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'planimetria-hd.png';
+        a.download = 'planimetria-vista.png';
         a.click();
         this.selected = prevSel;
         this.render();
