@@ -3765,7 +3765,14 @@ this.floorPatterns.grass = makeOffscreen(128, 128, (ctx, W, H) => {
     saveToLocalStorage() {
         try {
             localStorage.setItem('homeplan_2d_autosave_v2', JSON.stringify(this.plan));
-        } catch (e) {}
+            this._autosaveWarned = false;
+        } catch (e) {
+            // Avvisa una sola volta, finché il problema non si risolve
+            if (!this._autosaveWarned) {
+                this._autosaveWarned = true;
+                this.showToast('⚠️ Salvataggio automatico non riuscito: esporta il progetto (.json)');
+            }
+        }
     }
 
 loadFromLocalStorage() {
