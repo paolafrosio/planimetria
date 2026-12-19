@@ -7242,32 +7242,56 @@ if (!this.isLocked(sel)) {
         if (this.tool === 'wall' && this.snapPreview) {
             ctx.save();
 
-            // --- DISEGNO DELLE GUIDE DI ALLINEAMENTO ---
-            if (this.activeGuides && this.activeGuides.length > 0) {
-                for (const g of this.activeGuides) {
-                    // Magenta per allineamento con altri muri, Ciano per ortogonalità muro corrente
-                    ctx.strokeStyle = g.isSmart ? '#ec4899' : '#06b6d4';
-                    ctx.lineWidth = 1.3;
-                    ctx.setLineDash([5, 4]);
-                    ctx.beginPath();
-                    if (g.type === 'v') {
-                        ctx.moveTo(g.x, g.y1);
-                        ctx.lineTo(g.x, g.y2);
-                    } else {
-                        ctx.moveTo(g.x1, g.y);
-                        ctx.lineTo(g.x2, g.y);
-                    }
-                    ctx.stroke();
+           // --- DISEGNO DELLE GUIDE DI ALLINEAMENTO CON MISURA ---
+         if (this.activeGuides && this.activeGuides.length > 0) {
+             for (const g of this.activeGuides) {
+                 const col = g.isSmart ? '#ec4899' : '#06b6d4';
+                 ctx.strokeStyle = col;
+                 ctx.lineWidth = 1.3;
+                 ctx.setLineDash([5, 4]);
+                 ctx.beginPath();
+                 if (g.type === 'v') {
+                     ctx.moveTo(g.x, g.y1);
+                     ctx.lineTo(g.x, g.y2);
+                 } else {
+                     ctx.moveTo(g.x1, g.y);
+                     ctx.lineTo(g.x2, g.y);
+                 }
+                 ctx.stroke();
 
-                    // Pallino di riferimento sul vertice da cui parte la guida
-                    ctx.setLineDash([]);
-                    ctx.fillStyle = g.isSmart ? '#ec4899' : '#06b6d4';
-                    ctx.beginPath();
-                    ctx.arc(g.type === 'v' ? g.x : g.x1, g.type === 'v' ? g.y1 : g.y, 3.5, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                ctx.setLineDash([]);
-            }
+                 // Pallino di riferimento sul vertice da cui parte la guida
+                 ctx.setLineDash([]);
+                 ctx.fillStyle = col;
+                 ctx.beginPath();
+                 ctx.arc(g.type === 'v' ? g.x : g.x1, g.type === 'v' ? g.y1 : g.y, 3.5, 0, Math.PI * 2);
+                 ctx.fill();
+
+                 // Etichetta con la distanza progressiva dallo spigolo
+                 const guideLen = g.type === 'v' ? Math.abs(g.y2 - g.y1) : Math.abs(g.x2 - g.x1);
+                 if (guideLen > 12) {
+                     const mx = g.type === 'v' ? g.x + 28 : (g.x1 + g.x2) / 2;
+                     const my = g.type === 'v' ? (g.y1 + g.y2) / 2 : g.y - 16;
+                     const txt = this.formatDim(guideLen);
+
+                     ctx.font = '600 10px "JetBrains Mono", monospace';
+                     ctx.textAlign = 'center';
+                     ctx.textBaseline = 'middle';
+                     const tw = ctx.measureText(txt).width + 10;
+
+                     ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+                     ctx.strokeStyle = col;
+                     ctx.lineWidth = 1;
+                     ctx.beginPath();
+                     ctx.roundRect(mx - tw / 2, my - 9, tw, 18, 4);
+                     ctx.fill();
+                     ctx.stroke();
+
+                     ctx.fillStyle = col;
+                     ctx.fillText(txt, mx, my);
+                 }
+             }
+             ctx.setLineDash([]);
+         }
 
             // --- ANTEPRIMA MURO ---
             if (this.wallChainStart) {
