@@ -5525,6 +5525,7 @@ if (this.selected && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].include
       // --- Maniglie di rotazione / ridimensionamento dell'arredo selezionato ---
 window.addEventListener('mousedown', e => {
     if (e.button !== 0) return;
+    if (e.target !== this.canvas) return;
     const f = this.selected?.type === 'furniture' && this.plan.furniture.find(x => x.id === this.selected.id);
     if (!f || this.isLocked(f)) return;
             const r = this.canvas.getBoundingClientRect();
